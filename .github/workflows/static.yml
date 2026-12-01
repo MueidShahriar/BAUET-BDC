@@ -51,7 +51,8 @@ jobs:
                 per_page: 100
               });
               if (data.artifacts.some(artifact => artifact.name === 'github-pages' && !artifact.expired)) {
-                core.info('GitHub Pages artifact is available.');
+                core.info('GitHub Pages artifact is indexed; waiting for Pages metadata to propagate.');
+                await new Promise(resolve => setTimeout(resolve, 10000));
                 return;
               }
               if (attempt < 10) {
