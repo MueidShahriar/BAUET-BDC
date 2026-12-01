@@ -1160,9 +1160,9 @@ body.admin-dashboard-page.admin-mode #admin-panel .admin-overview-value {
         padding-top: calc(var(--header-height, 4rem) + 1.5rem) !important;
     }
 
-    body.admin-dashboard-page.admin-mode:not(.admin-section-view) :is(.home-main, main.max-w-6xl) {
-        width: min(100%, 96rem);
-        max-width: 96rem;
+    body.admin-mode:is(.admin-dashboard-page, .admin-section-page) :is(.home-main, main.max-w-6xl) {
+        width: 100%;
+        max-width: none;
     }
 
     body.admin-dashboard-page.admin-mode:not(.admin-section-view) #admin-panel {

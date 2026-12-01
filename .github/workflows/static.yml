@@ -11,6 +11,7 @@ on:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -38,6 +39,27 @@ jobs:
         with:
           # Upload entire repository
           path: '.'
+      - name: Wait for Pages artifact to be indexed
+        uses: actions/github-script@v8
+        with:
+          script: |
+            for (let attempt = 1; attempt <= 10; attempt += 1) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: context.runId,
+                per_page: 100
+              });
+              if (data.artifacts.some(artifact => artifact.name === 'github-pages' && !artifact.expired)) {
+                core.info('GitHub Pages artifact is available.');
+                return;
+              }
+              if (attempt < 10) {
+                core.info(`Pages artifact is not indexed yet; retrying (${attempt}/10).`);
+                await new Promise(resolve => setTimeout(resolve, 3000));
+              }
+            }
+            core.setFailed('GitHub Pages artifact was not indexed after 10 attempts.');
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

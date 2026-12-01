@@ -173,11 +173,11 @@ body:not(.home-page) :is(
 }
 
 #page-loader .logo-fill {
-    animation-duration: 1000ms;
+    animation-duration: 750ms;
 }
 
 .admin-dashboard-landing #page-loader .logo-fill {
-    animation-duration: 2500ms;
+    animation-duration: 900ms;
 }
 
 @keyframes loadUp {
