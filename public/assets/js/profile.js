@@ -18,7 +18,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { firebaseConfig } from "./modules/firebase-config.js";
 import state from "./modules/state.js";
-import { finishPreloader } from "./modules/preloader.js?v=11";
+import { finishPreloader } from "./modules/preloader.js?v=12";
 import {
   initLanguageSystem,
   updatePageLanguage,
@@ -44,6 +44,7 @@ const database = getDatabase(app);
 const notLoggedIn = document.getElementById("not-logged-in");
 const profileContent = document.getElementById("profile-content");
 const profileForm = document.getElementById("profile-form");
+const profileAdminSidebar = document.getElementById("profile-admin-sidebar");
 
 const avatarText = document.getElementById("profile-avatar-text");
 const displayName = document.getElementById("profile-display-name");
@@ -94,6 +95,7 @@ const deleteModal = document.getElementById("delete-confirm-modal");
 
 function updateProfileNavbar(isAdmin) {
   document.body.classList.toggle("admin-mode", isAdmin);
+  if (profileAdminSidebar) profileAdminSidebar.hidden = !isAdmin;
   syncAdminNavbar(isAdmin);
   document.getElementById("profile-brand-link")
     ?.setAttribute("href", isAdmin ? "admin.html" : "../index.html");

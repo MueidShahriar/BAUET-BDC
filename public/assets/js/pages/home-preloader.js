@@ -1,4 +1,4 @@
-import { initPreloader } from '../modules/preloader.js?v=11';
+import { initPreloader } from '../modules/preloader.js?v=12';
 
 const loader = document.getElementById('page-loader');
 

@@ -93,6 +93,93 @@ body:has(.profile-main) {
     color: var(--profile-ink);
 }
 
+.profile-admin-sidebar {
+    display: none;
+}
+
+.profile-admin-content {
+    min-width: 0;
+}
+
+@media (min-width: 1024px) {
+    body.admin-mode .profile-main {
+        width: min(100%, 96rem);
+    }
+
+    body.admin-mode .profile-admin-layout {
+        display: grid;
+        grid-template-columns: clamp(12.5rem, 16vw, 15rem) minmax(0, 1fr);
+        align-items: start;
+        gap: clamp(0.9rem, 2vw, 1.4rem);
+    }
+
+    body.admin-mode .profile-admin-sidebar:not([hidden]) {
+        position: sticky;
+        top: calc(var(--header-height, 4rem) + 1.5rem);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.7rem;
+        overflow: hidden;
+        border: 1px solid var(--profile-border);
+        border-radius: 1.1rem;
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: 0 5px 18px rgba(56, 29, 47, 0.045);
+    }
+
+    .profile-admin-sidebar a {
+        display: flex;
+        min-width: 0;
+        min-height: 3.45rem;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid transparent;
+        border-radius: 0.85rem;
+        color: #685b67;
+        font-size: 0.9rem;
+        font-weight: 750;
+        line-height: 1.25;
+        text-decoration: none;
+    }
+
+    .profile-admin-sidebar a i {
+        display: grid;
+        width: 2.15rem;
+        height: 2.15rem;
+        flex: 0 0 2.15rem;
+        place-items: center;
+        border-radius: 0.65rem;
+        background: #f8edf2;
+        color: #8e3858;
+        font-size: 0.9rem;
+    }
+
+    .profile-admin-sidebar a:hover {
+        border-color: #ead5df;
+        background: #fff8fa;
+        color: var(--profile-ink);
+    }
+
+    .profile-admin-sidebar a.active {
+        border-color: #ecc9d5;
+        background: linear-gradient(135deg, #fff2f6 0%, #f9e7ee 100%);
+        box-shadow: inset 3px 0 #a52547, 0 6px 16px rgba(112, 27, 58, 0.08);
+        color: #842039;
+    }
+
+    .profile-admin-sidebar a.active i {
+        background: #a52547;
+        color: #fff;
+        box-shadow: 0 5px 12px rgba(165, 37, 71, 0.2);
+    }
+
+    .profile-admin-sidebar a:focus-visible {
+        outline: 2px solid #a52547;
+        outline-offset: 2px;
+    }
+}
+
 .profile-main #not-logged-in .profile-empty-state {
     width: min(100%, 36rem);
     margin-inline: auto;

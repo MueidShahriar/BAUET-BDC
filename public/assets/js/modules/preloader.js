@@ -10,6 +10,10 @@ export async function finishPreloader() {
     );
     if (fill) await fill.finished.catch(() => {});
 
+    loader.style.transition = 'none';
+    loader.style.opacity = '1';
+    loader.hidden = true;
+    loader.setAttribute('aria-hidden', 'true');
     loader.style.display = 'none';
     document.body.classList.remove('loading');
     document.dispatchEvent(new Event('preloader:done'));
