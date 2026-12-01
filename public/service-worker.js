@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v258';
+const CACHE_VERSION = 'v259';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   '/assets/js/pages/blood-request.js?v=6',
   '/assets/js/modules/blood-request-api.js?v=1',
   '/assets/js/pages/static-page.js?v=30',
+  '/assets/js/pages/admin-preloader.js?v=3',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/modules/preloader.js?v=13',
   '/assets/js/modules/carousel.js?v=4',
