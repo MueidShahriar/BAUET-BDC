@@ -1,5 +1,5 @@
 import state from './state.js';
-import { t } from './language-ui.js?v=7';
+import { t } from './language-ui.js?v=8';
 import {
     sortEventsByDate,
     normalizeDonorId,

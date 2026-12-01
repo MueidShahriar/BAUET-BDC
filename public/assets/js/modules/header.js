@@ -1,4 +1,4 @@
-import { initLanguageSystem, t } from './language-ui.js?v=7';
+import { initLanguageSystem, t } from './language-ui.js?v=8';
 
 const wideViewport = window.matchMedia('(min-width: 1024px)');
 const pagesPrefix = window.location.pathname.includes('/pages/') ? '' : 'pages/';
@@ -89,13 +89,14 @@ export function syncAdminNavbar(isAdmin) {
     header.querySelectorAll('a[id]').forEach(link => {
         if (publicLinks.test(link.id)) link.classList.toggle('hidden', isAdmin);
     });
+    const hasAdminSidebar = Boolean(document.querySelector('.admin-tabs, #profile-admin-sidebar'));
     const isDashboard = window.location.pathname.endsWith('/admin.html');
     header.querySelectorAll('#nav-dashboard-link').forEach(link => {
-        link.classList.toggle('hidden', !isAdmin || isDashboard);
+        link.classList.toggle('hidden', !isAdmin || hasAdminSidebar || isDashboard);
     });
     header.querySelector('#admin-mobile-link')?.classList.add('hidden');
     header.querySelectorAll('#nav-admin-profile-link').forEach(link => {
-        link.classList.toggle('hidden', !isAdmin || link.getAttribute('aria-current') === 'page');
+        link.classList.toggle('hidden', !isAdmin || hasAdminSidebar || link.getAttribute('aria-current') === 'page');
     });
     header.querySelector('#admin-mobile-profile-link')?.classList.add('hidden');
     header.querySelector('.admin-mobile-sections')?.classList.toggle('hidden', !isAdmin);

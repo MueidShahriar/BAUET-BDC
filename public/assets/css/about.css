@@ -2,16 +2,16 @@
     width: 100%;
     max-width: 100% !important;
     padding-inline: 1rem !important;
-    --about-flow-duration: 520ms;
-    --about-flow-distance: 20px;
+    --scroll-flow-duration: 520ms;
+    --scroll-flow-distance: 20px;
 }
 
 .about-page .float-in {
     transition-property: opacity, transform;
-    transition-duration: var(--about-flow-duration);
+    transition-duration: var(--scroll-flow-duration);
     transition-delay: 0ms;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    transform: translate3d(0, var(--about-flow-distance), 0) scale(0.99);
+    transform: translate3d(0, var(--scroll-flow-distance), 0) scale(0.99);
 }
 
 .about-page .float-in.is-visible {
@@ -209,6 +209,11 @@
 @media (min-width: 1024px) {
     .about-page {
         padding-inline: 1.5rem !important;
+    }
+
+    .about-hero__content,
+    .about-hero__lead {
+        max-width: none;
     }
 }
 

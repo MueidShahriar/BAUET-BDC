@@ -303,6 +303,7 @@ body > header.site-navbar #mobile-menu .navbar-panel .hidden {
 @media (min-width: 1024px) {
     .site-navbar .navbar-row {
         min-height: 4.5rem;
+        max-width: none;
         gap: 0.85rem;
     }
 

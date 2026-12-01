@@ -144,7 +144,7 @@ body.admin-mode #admin-panel .admin-overview-card {
 }
 
 /* Rich red cards use a light clinical pattern for contrast. */
-:where(.about-hero-card, .home-contact-card) {
+:where(.about-hero-card, .home-contact-card, .donation-guide-hero) {
     background-color: #65152d;
     background-image:
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='76' viewBox='0 0 96 76'%3E%3Cpath d='M22 17v14M15 24h14M74 51v12M68 57h12' stroke='%23ffffff' stroke-opacity='.12' stroke-width='1' stroke-linecap='round'/%3E%3Cellipse cx='69' cy='19' rx='11' ry='7' fill='none' stroke='%23ffffff' stroke-opacity='.08'/%3E%3Cpath d='M3 67l18-13 14 7 16-17 19 9 22-16' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E"),

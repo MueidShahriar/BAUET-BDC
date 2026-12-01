@@ -1,7 +1,7 @@
-const aboutPage = document.querySelector('.about-page');
+const flowPages = document.querySelectorAll('.about-page, .donation-guide-page');
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-if (aboutPage && !reduceMotion) {
+if (flowPages.length && !reduceMotion) {
     const defaultDuration = 520;
     const defaultDistance = 20;
     let previousY = window.scrollY;
@@ -15,8 +15,10 @@ if (aboutPage && !reduceMotion) {
         const duration = Math.round(defaultDuration - intensity * 280);
         const distance = Math.round(defaultDistance - intensity * 12);
 
-        aboutPage.style.setProperty('--about-flow-duration', `${duration}ms`);
-        aboutPage.style.setProperty('--about-flow-distance', `${distance}px`);
+        flowPages.forEach((page) => {
+            page.style.setProperty('--scroll-flow-duration', `${duration}ms`);
+            page.style.setProperty('--scroll-flow-distance', `${distance}px`);
+        });
     }
 
     function measureScroll() {

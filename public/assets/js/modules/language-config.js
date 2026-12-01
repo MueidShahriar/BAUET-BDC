@@ -18,7 +18,7 @@ export const translations = {
         heroDescription: "Be a hero in your community. Register as a donor, find blood matches and join our events to help save lives every day.",
         btnBecomeDonor: "Become a Donor",
         btnSearchDonors: "Search Donors",
-        homeTitleFirst: "Donate blood.",
+        homeTitleFirst: "Donate blood,",
         homeTitleSecond: "Save lives.",
         homeIntro: "Find a blood donor by blood group and location, or register to give through the BAUET donor network.",
         homeFindDonor: "Find a donor",

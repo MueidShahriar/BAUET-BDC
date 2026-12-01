@@ -527,6 +527,19 @@ main {
     max-width: 100% !important;
 }
 
+@media (min-width: 1024px) {
+    body:not(.admin-section-page):not(.admin-dashboard-page) > main:is(
+        .max-w-5xl,
+        .max-w-6xl,
+        .about-page,
+        .page-shell,
+        .request-shell
+    ) {
+        width: 100%;
+        max-width: none !important;
+    }
+}
+
 body::-webkit-scrollbar {
     width: 8px;
     height: 8px;
