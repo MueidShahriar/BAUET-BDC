@@ -207,7 +207,9 @@ export function renderDonorTicker(donors = [], recentDonations = [], options = {
     const list = container.closest('.home-donor-list');
     const emptyEl = document.getElementById(emptyId);
 
-    section?.classList.remove('hidden');
+    if (section) {
+        section.classList.toggle('hidden', document.body.classList.contains('admin-mode'));
+    }
 
     const limit = Number(container.dataset.limit || 10);
     const ranked = donors.length

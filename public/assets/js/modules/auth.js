@@ -93,6 +93,11 @@ export function updateLoginButtonState(database, ref, onValue, afterRoleResolved
             if (roleApplied || (!isAdmin && (isAdminFlag === undefined || !userData))) return;
             roleApplied = true;
             state.currentUserRole = isAdmin ? 'admin' : (userData.role || 'member');
+            if (isAdmin && !isAdminPage && document.body.classList.contains('home-page')) {
+                showAuthRedirectOverlay();
+                window.location.replace(getAdminHref());
+                return;
+            }
             syncAdminNavbar(isAdmin);
             if (adminPanel) {
                 adminPanel.hidden = !isAdmin;

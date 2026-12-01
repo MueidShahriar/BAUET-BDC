@@ -4604,6 +4604,11 @@ body.admin-mode section#community-stats {
     display: none !important;
 }
 
+body.home-page #admin-panel,
+body.admin-mode section#donor-leaderboard {
+    display: none !important;
+}
+
 body.admin-mode section#search {
     display: none !important;
 }
