@@ -15,13 +15,14 @@
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=150">
     <link rel="stylesheet" href="../assets/css/index.css?v=127">
-    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=50">
+    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=51">
 
     <meta name="description"
         content="Admin dashboard for managing donors, events, and recent donations.">
     <link rel="stylesheet" href="../assets/css/footer.css?v=3">
     <link rel="stylesheet" href="../assets/css/site-navbar.css?v=11">
     <link rel="stylesheet" href="../assets/css/login.css?v=4">
+    <script type="module" src="../assets/js/pages/admin-preloader.js?v=1"></script>
     <script type="module" src="../assets/js/modules/header.js?v=17"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=3">
@@ -129,7 +130,10 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 sm:px-4 lg:px-6">
-
+        <div id="admin-access-status" class="admin-access-status" role="status" aria-live="polite">
+            <span class="loading-banner__spinner" aria-hidden="true"></span>
+            <span>Checking admin access…</span>
+        </div>
         <section id="admin-panel" class="hidden" hidden aria-label="Admin workspace">
 
             <div class="admin-workspace">
