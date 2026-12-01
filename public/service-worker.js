@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v257';
+const CACHE_VERSION = 'v258';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -8,7 +8,7 @@ const PRECACHE_URLS = [
   '/pages/request-blood.html',
   '/manifest.webmanifest',
   '/assets/css/tailwind.css?v=1',
-  '/assets/css/common.css?v=150',
+  '/assets/css/common.css?v=151',
   '/assets/css/card-textures.css?v=3',
   '/assets/css/site-navbar.css?v=11',
   '/assets/css/login.css?v=4',
@@ -28,12 +28,12 @@ const PRECACHE_URLS = [
   '/assets/css/home.css?v=5',
   '/assets/css/home-sections.css?v=3',
   '/assets/css/events.css?v=2',
-  '/assets/js/app.js?v=79',
+  '/assets/js/app.js?v=80',
   '/assets/js/pages/blood-request.js?v=6',
   '/assets/js/modules/blood-request-api.js?v=1',
-  '/assets/js/pages/static-page.js?v=29',
-  '/assets/js/pages/home-preloader.js?v=8',
-  '/assets/js/modules/preloader.js?v=12',
+  '/assets/js/pages/static-page.js?v=30',
+  '/assets/js/pages/home-preloader.js?v=9',
+  '/assets/js/modules/preloader.js?v=13',
   '/assets/js/modules/carousel.js?v=4',
   '/assets/js/modules/dashboard.js?v=3',
   '/assets/js/modules/leaderboard.js?v=7',
@@ -44,13 +44,13 @@ const PRECACHE_URLS = [
   '/assets/js/modules/blood-request-admin.js?v=4',
   '/assets/js/modules/footer.js?v=3',
   '/assets/js/modules/back-to-top.js?v=11',
-  '/assets/js/profile.js?v=31',
+  '/assets/js/profile.js?v=32',
   '/assets/js/modules/auth-errors.js?v=2',
   '/assets/js/modules/birthday-wish.js?v=6',
   '/assets/js/modules/language-ui.js?v=7',
   '/assets/js/modules/language-config.js?v=6',
   '/assets/js/viewport.js',
-  '/assets/js/pages/search.js?v=32',
+  '/assets/js/pages/search.js?v=33',
   '/assets/js/modules/search.js?v=4',
   '/assets/js/modules/utils.js',
   '/assets/js/modules/state.js',

@@ -1,9 +1,3 @@
-import { initPreloader } from '../modules/preloader.js?v=12';
+import { initPreloader } from '../modules/preloader.js?v=13';
 
-const loader = document.getElementById('page-loader');
-
-if (loader) {
-    loader.hidden = false;
-    document.body.classList.add('loading');
-    initPreloader({ maxWaitMs: 900 });
-}
+initPreloader();

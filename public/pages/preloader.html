@@ -68,15 +68,15 @@
             width: 100%;
             height: 100%;
             clip-path: inset(100% 0 0 0);
-            animation: loadUp 800ms ease-in-out forwards;
+            animation: pageLoadUp 3s linear forwards;
         }
 
-        @keyframes loadUp {
+        @keyframes pageLoadUp {
             0% {
                 clip-path: inset(100% 0 0 0);
             }
             100% {
-                clip-path: inset(0 0 0 0);
+                clip-path: inset(10% 0 0 0);
             }
         }
 
@@ -99,7 +99,7 @@
     </div>
 
     <script type="module">
-        import { initPreloader } from '../assets/js/modules/preloader.js?v=12';
+        import { initPreloader } from '../assets/js/modules/preloader.js?v=13';
         initPreloader();
     </script>
     <script type="module" src="../assets/js/visitor-stats-page.js"></script>

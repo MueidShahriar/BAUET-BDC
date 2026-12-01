@@ -173,11 +173,13 @@ body:not(.home-page) :is(
 }
 
 #page-loader .logo-fill {
-    animation-duration: 750ms;
+    animation-name: pageLoadUp;
+    animation-duration: 3s;
+    animation-timing-function: linear;
 }
 
 .admin-dashboard-landing #page-loader .logo-fill {
-    animation-duration: 900ms;
+    animation-duration: 3s;
 }
 
 @keyframes loadUp {
@@ -186,6 +188,15 @@ body:not(.home-page) :is(
     }
     100% {
         clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes pageLoadUp {
+    0% {
+        clip-path: inset(100% 0 0 0);
+    }
+    100% {
+        clip-path: inset(10% 0 0 0);
     }
 }
 

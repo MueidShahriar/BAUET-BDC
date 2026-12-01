@@ -3,12 +3,40 @@ export async function finishPreloader() {
     if (!loader || loader.dataset.finishing === 'true') return;
 
     loader.dataset.finishing = 'true';
-    // Wait for the fill that's already running. A slow page or auth check
-    // can finish after the animation without starting another timer.
-    const fill = loader.querySelector('.logo-fill')?.getAnimations?.().find(
-        animation => animation.animationName === 'loadUp'
-    );
-    if (fill) await fill.finished.catch(() => {});
+    if (document.readyState !== 'complete') {
+        await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+    }
+
+    const fill = loader.querySelector('.logo-fill');
+    if (fill && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const currentClipPath = window.getComputedStyle(fill).clipPath;
+        fill.getAnimations?.().find(animation => animation.animationName === 'pageLoadUp')?.cancel();
+        fill.style.animation = 'none';
+        fill.style.transition = 'none';
+        fill.style.clipPath = currentClipPath;
+        void fill.offsetWidth;
+
+        const topInset = Number.parseFloat(currentClipPath.match(/inset\(\s*([\d.]+)%/)?.[1] ?? '100');
+        const transitionDuration = Math.max(250, Math.min(700, topInset * 7));
+        fill.style.transition = `clip-path ${transitionDuration}ms ease-out`;
+
+        await new Promise(resolve => {
+            let timeoutId;
+            const finish = () => {
+                window.clearTimeout(timeoutId);
+                fill.removeEventListener('transitionend', onTransitionEnd);
+                resolve();
+            };
+            const onTransitionEnd = event => {
+                if (event.target === fill && event.propertyName === 'clip-path') finish();
+            };
+            fill.addEventListener('transitionend', onTransitionEnd);
+            timeoutId = window.setTimeout(finish, transitionDuration + 50);
+            requestAnimationFrame(() => {
+                fill.style.clipPath = 'inset(0% 0 0 0)';
+            });
+        });
+    }
 
     loader.style.transition = 'none';
     loader.style.opacity = '1';
@@ -25,16 +53,9 @@ export function initPreloader({ waitForAuth = false, maxWaitMs = 0 } = {}) {
         return;
     }
 
-    let fallbackTimer;
-    const finishAfterLoad = () => {
-        window.clearTimeout(fallbackTimer);
-        window.removeEventListener('load', finishAfterLoad);
-        finishPreloader();
-    };
     if (document.readyState === 'complete') {
-        finishAfterLoad();
+        finishPreloader();
     } else {
-        window.addEventListener('load', finishAfterLoad, { once: true });
-        if (maxWaitMs > 0) fallbackTimer = window.setTimeout(finishAfterLoad, maxWaitMs);
+        window.addEventListener('load', finishPreloader, { once: true });
     }
 }
