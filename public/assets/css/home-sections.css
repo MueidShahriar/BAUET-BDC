@@ -163,7 +163,7 @@ body.home-page #recentDonorCarousel .carousel-inner {
     padding: 0;
 }
 
-body.home-page #recentDonorCarousel .recent-carousel-nav {
+body.home-page #recent-donor .recent-carousel-nav {
     display: flex;
     justify-content: flex-end;
     align-items: center;
@@ -175,7 +175,7 @@ body.home-page #recentDonorCarousel .recent-carousel-nav[hidden] {
     display: none;
 }
 
-body.home-page #recentDonorCarousel .recent-carousel-nav button {
+body.home-page #recent-donor .recent-carousel-nav :is(button, .recent-carousel-nav__placeholder) {
     position: static;
     display: grid;
     place-items: center;
@@ -226,6 +226,90 @@ body.home-page .recent-carousel-position {
     font-size: 0.8rem;
     font-variant-numeric: tabular-nums;
     text-align: center;
+}
+
+/* The loading card uses the same responsive grid and surfaces as a real slide. */
+body.home-page #recent-loading {
+    margin: 0;
+}
+
+.recent-card--skeleton .recent-card__summary-copy {
+    flex: 1;
+    min-width: 0;
+    container: recent-skeleton-copy / inline-size;
+}
+
+.recent-card--skeleton .recent-card__headline span,
+.recent-card--skeleton .recent-card__stat-value {
+    display: flex;
+    align-items: center;
+    min-block-size: 1lh;
+}
+
+.recent-card--skeleton .recent-card__stat-label {
+    min-block-size: 1lh;
+}
+
+.recent-card--skeleton .recent-card__date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+body.home-page #recent-loading .recent-card__date span {
+    display: flex;
+    align-items: center;
+    min-block-size: calc(1lh + 0.3rem + 2px);
+}
+
+.recent-card--skeleton .recent-card__avatar::before,
+.recent-card--skeleton .recent-card__headline span::before,
+.recent-card--skeleton .recent-card__date::before,
+.recent-card--skeleton .recent-card__date span::before,
+.recent-card--skeleton .recent-card__stat-label::before,
+.recent-card--skeleton .recent-card__stat-label::after,
+.recent-card--skeleton .recent-card__stat-value::before,
+#recent-loading .recent-carousel-nav > span::before {
+    content: "";
+    display: block;
+    flex: none;
+    block-size: 0.7em;
+    border-radius: 999px;
+    background: #eadde0;
+}
+
+.recent-card--skeleton .recent-card__avatar::before {
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+.recent-card--skeleton .recent-card__headline span:first-child::before { inline-size: 88%; }
+.recent-card--skeleton .recent-card__headline span:last-child::before { inline-size: 58%; }
+
+@container recent-skeleton-copy (min-width: 20rem) {
+    .recent-card--skeleton .recent-card__headline span + span { display: none; }
+}
+
+.recent-card--skeleton .recent-card__date::before { inline-size: 5em; }
+.recent-card--skeleton .recent-card__date span::before { inline-size: 10ch; }
+.recent-card--skeleton .recent-card__stat-label::before { inline-size: 0.7em; }
+.recent-card--skeleton .recent-card__stat-label::after { inline-size: min(75%, 5.75rem); }
+.recent-card--skeleton .recent-card__stat-value::before { inline-size: min(58%, 4rem); }
+.recent-card--skeleton .recent-card__stat--wide .recent-card__stat-value::before { inline-size: min(65%, 8rem); }
+.recent-card--skeleton :is(.recent-card__stat--blood, .recent-card__stat--age) .recent-card__stat-value::before { inline-size: 1.6em; }
+#recent-loading .recent-carousel-nav__placeholder::before { inline-size: 0.7em; }
+#recent-loading .recent-carousel-position::before { inline-size: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+    #recent-loading :is(.recent-card--skeleton, .recent-carousel-nav) {
+        animation: recent-donation-skeleton-pulse 1.25s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes recent-donation-skeleton-pulse {
+    from { opacity: 0.72; }
+    to { opacity: 1; }
 }
 
 @media (min-width: 850px) {

@@ -113,6 +113,29 @@ function pickPublicFields(source, fields) {
   return record;
 }
 
+// The public chart needs a bucket, not a donor's exact age or birth date.
+function getPublicAgeGroup(donor) {
+  const group = String(donor.ageGroup || donor.AgeGroup || '').replace(/\s+/g, '');
+  if (group.includes('18') && group.includes('25')) return '18-25';
+  if (group.includes('26') && group.includes('35')) return '26-35';
+  if (group.includes('36') && group.includes('45')) return '36-45';
+  if (group.includes('46') || group.includes('50') || group.includes('+')) return '46+';
+
+  let age = [donor.age, donor.Age, donor.donorAge].map(Number).find(value => Number.isFinite(value) && value > 0);
+  if (age === undefined) {
+    const birthDate = new Date(donor.dateOfBirth || donor.dob || donor.birthDate || '');
+    const birthYear = Number(donor.birthYear || donor.birth_year);
+    const yearsFromDate = Math.floor((Date.now() - birthDate.getTime()) / (365.25 * 86400000));
+    age = yearsFromDate > 0 ? yearsFromDate :
+      (birthYear > 1900 ? new Date().getFullYear() - birthYear : 0);
+  }
+  if (age < 18) return null;
+  if (age <= 25) return '18-25';
+  if (age <= 35) return '26-35';
+  if (age <= 45) return '36-45';
+  return '46+';
+}
+
 function servePublicRecords(databasePath, project) {
   let pending;
   let expiresAt = 0;
@@ -141,6 +164,8 @@ function servePublicRecords(databasePath, project) {
 
 app.get('/api/public/donors', servePublicRecords('donors', donor => {
   const record = pickPublicFields(donor, publicDonorFields);
+  const ageGroup = getPublicAgeGroup(donor);
+  if (ageGroup) record.ageGroup = ageGroup;
   record.isPhoneHidden = Boolean(donor.isPhoneHidden) || String(donor.gender || '').trim().toLowerCase() === 'female';
   if (!record.isPhoneHidden && donor.isActive !== false) {
     Object.assign(record, pickPublicFields(donor, ['phone', 'contact']));

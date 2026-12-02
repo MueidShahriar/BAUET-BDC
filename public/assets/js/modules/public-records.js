@@ -1,3 +1,5 @@
+import { fetchWithLocalFallback } from './blood-request-api.js?v=2';
+
 const REFRESH_MS = 30000;
 
 export function watchPublicRecords(dataset, onRecords, onError) {
@@ -9,11 +11,15 @@ export function watchPublicRecords(dataset, onRecords, onError) {
         if (refreshing || document.hidden) return;
         refreshing = true;
         try {
-            const response = await fetch(`/api/public/${dataset}`, { signal: AbortSignal.timeout?.(10000) });
-            if (!response.ok) throw new Error('Public data could not be loaded right now.');
+            const response = await fetchWithLocalFallback(`/api/public/${dataset}`, {
+                signal: AbortSignal.timeout?.(10000)
+            }, true);
+            if (!response.ok) throw new Error(`Public ${dataset} request failed (HTTP ${response.status}).`);
             const data = await response.text();
             if (lastResponse === data) return;
-            onRecords(JSON.parse(data));
+            const records = JSON.parse(data);
+            if (!Array.isArray(records)) throw new Error(`Invalid public ${dataset} response.`);
+            onRecords(records);
             lastResponse = data;
         } catch (error) {
             if (lastResponse === undefined && !reportedError) {
@@ -26,6 +32,7 @@ export function watchPublicRecords(dataset, onRecords, onError) {
     }
 
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
     window.setInterval(refresh, REFRESH_MS);
     refresh();
 }

@@ -35,7 +35,7 @@ import {
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
-} from "./modules/carousel.js?v=6";
+} from "./modules/carousel.js?v=7";
 import {
     setSearchLoading, runSearch, initSearch
 } from "./modules/search.js?v=34";
@@ -51,8 +51,8 @@ import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initFeedback } from "./modules/feedback.js";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=9";
-import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=4";
-import { watchPublicRecords } from "./modules/public-records.js?v=1";
+import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=5";
+import { watchPublicRecords } from "./modules/public-records.js?v=2";
 
 const app = initializeApp(firebaseConfig);
 const loadAnalytics = () => {
@@ -671,9 +671,9 @@ function handleDonors(data) {
         if (firstDonorLoad && !isAdminRoute && state.recentDonationsList.length) {
             renderRecentDonorsCarousel(state.recentDonationsList);
         }
-        refreshDashboardCharts();
         setCountTarget('donor-count', state.donorsList.length);
         updateAdminOverviewCounts({ donors: memberCount, admins: adminCount });
+        runInitStep('donor charts', refreshDashboardCharts);
         refreshLeaderboard();
         ensureUniqueDonorIds();
     } catch (error) {
@@ -693,6 +693,8 @@ function handleDonorLoadError(err) {
     scheduleAdminListRender('members');
     try {
         setSearchErrorState('Donor data could not be loaded right now.');
+        const donorCount = document.getElementById('donor-count');
+        if (donorCount && !donorCount.hasAttribute('data-count-to')) donorCount.textContent = '—';
         state.donorsList = [];
         state.donorsByGroup.clear();
         refreshLeaderboard();
@@ -761,7 +763,7 @@ function handleRecentDonations(data) {
         adminListStatus.recent = 'ready';
         scheduleAdminListRender('recent');
         renderRecentDonorsCarousel(list);
-        refreshDashboardCharts();
+        runInitStep('donor charts', refreshDashboardCharts);
         if (state.livesHelped == null) {
             updateAdminOverviewCounts({ donations: list.length });
         }
@@ -772,7 +774,7 @@ function handleRecentDonations(data) {
         state.recentDonationsList = [];
         adminListStatus.recent = 'error';
         scheduleAdminListRender('recent');
-        renderRecentDonorsCarousel([]);
+        renderRecentDonorsCarousel([], { unavailable: true });
         setRecentLoading(false);
         refreshLeaderboard();
     } finally {
@@ -788,7 +790,7 @@ function handleRecentLoadError(err) {
     scheduleAdminListRender('recent');
     try {
         state.recentDonationsList = [];
-        renderRecentDonorsCarousel([]);
+        renderRecentDonorsCarousel([], { unavailable: true });
         setRecentLoading(false);
         refreshLeaderboard();
     } catch (error) {

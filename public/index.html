@@ -20,8 +20,8 @@
     <link rel="stylesheet" href="assets/css/common.css?v=153">
     <link rel="stylesheet" href="assets/css/index.css?v=128">
     <link rel="stylesheet" href="assets/css/admin-dashboard.css?v=65">
-    <link rel="stylesheet" href="assets/css/home.css?v=11">
-    <link rel="stylesheet" href="assets/css/home-sections.css?v=6">
+    <link rel="stylesheet" href="assets/css/home.css?v=12">
+    <link rel="stylesheet" href="assets/css/home-sections.css?v=7">
 
     <meta name="description"
         content="Find blood donors by group and location, register as a donor and explore donation drives with the BAUET Blood Donation Club.">
@@ -43,7 +43,7 @@
     </div>
     <script type="module" src="assets/js/pages/home-preloader.js?v=9"></script>
     <script src="assets/js/viewport.js" defer></script>
-    <script type="module" src="assets/js/app.js?v=85"></script>
+    <script type="module" src="assets/js/app.js?v=86"></script>
 
     <a class="home-skip-link" href="#home-content" data-i18n="homeSkipLink">Skip to content</a>
     <header class="site-header site-navbar fixed">
@@ -192,13 +192,51 @@
 
         <section id="recent-donor" class="home-section" aria-labelledby="recent-donations-title">
             <h2 id="recent-donations-title" class="home-section-title" data-i18n="recentDonationsTitle">Recent donations</h2>
-            <div id="recent-loading" class="home-card-skeletons" role="status" aria-live="polite" aria-label="Fetching recent donations">
+            <div id="recent-loading" role="status" aria-live="polite">
                 <span class="sr-only" data-i18n="recentLoading">Fetching recent donations...</span>
-                <div class="ui-card-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
-                <div class="ui-card-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
-                <div class="ui-card-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+                <div class="recent-card recent-card--skeleton mx-auto w-full" aria-hidden="true">
+                    <div class="recent-card__summary">
+                        <div class="recent-card__avatar"></div>
+                        <div class="recent-card__summary-copy">
+                            <p class="recent-card__headline"><span></span><span></span></p>
+                            <p class="recent-card__date"><span></span></p>
+                        </div>
+                    </div>
+                    <div class="recent-card__divider"></div>
+                    <div class="recent-card__stats">
+                        <div class="recent-card__stat recent-card__stat--wide recent-card__stat--donation-center">
+                            <span class="recent-card__stat-label"></span>
+                            <span class="recent-card__stat-value"></span>
+                        </div>
+                        <div class="recent-card__stat recent-card__stat--accent recent-card__stat--blood">
+                            <span class="recent-card__stat-label"></span>
+                            <span class="recent-card__stat-value"></span>
+                        </div>
+                        <div class="recent-card__stat recent-card__stat--batch">
+                            <span class="recent-card__stat-label"></span>
+                            <span class="recent-card__stat-value"></span>
+                        </div>
+                        <div class="recent-card__stat recent-card__stat--age">
+                            <span class="recent-card__stat-label"></span>
+                            <span class="recent-card__stat-value"></span>
+                        </div>
+                        <div class="recent-card__stat recent-card__stat--department">
+                            <span class="recent-card__stat-label"></span>
+                            <span class="recent-card__stat-value"></span>
+                        </div>
+                        <div class="recent-card__stat recent-card__stat--weight">
+                            <span class="recent-card__stat-label"></span>
+                            <span class="recent-card__stat-value"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="recent-carousel-nav" aria-hidden="true">
+                    <span class="recent-carousel-nav__placeholder"></span>
+                    <span class="recent-carousel-position"></span>
+                    <span class="recent-carousel-nav__placeholder"></span>
+                </div>
             </div>
-            <div id="recentDonorCarousel" class="carousel" data-native-carousel>
+            <div id="recentDonorCarousel" class="carousel" data-native-carousel aria-busy="true">
                 <div class="carousel-inner" aria-live="polite" aria-atomic="true"></div>
                 <div class="recent-carousel-nav" hidden>
                     <button class="carousel-control-prev" data-slide="prev" type="button">

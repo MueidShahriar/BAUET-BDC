@@ -1,7 +1,7 @@
 import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 import { firebaseConfig } from '../modules/firebase-config.js';
-import { requestBloodApi } from '../modules/blood-request-api.js?v=1';
+import { requestBloodApi } from '../modules/blood-request-api.js?v=2';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const REQUEST_ID_PATTERN = /^BAUET BDC-\d{4}$/;

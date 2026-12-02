@@ -285,7 +285,7 @@ function initNativeCarousel(carousel) {
     updateNativeControls(carousel);
 }
 
-export function renderRecentDonorsCarousel(donors = []) {
+export function renderRecentDonorsCarousel(donors = [], { unavailable = false } = {}) {
     const carousel = document.getElementById('recentDonorCarousel');
     if (!carousel) return;
     const useNativeControls = carousel.hasAttribute('data-native-carousel');
@@ -294,14 +294,14 @@ export function renderRecentDonorsCarousel(donors = []) {
     if (!carouselInner || (!useNativeControls && !carouselIndicators)) return;
 
     if (!Array.isArray(donors) || donors.length === 0) {
-        carousel.dataset.state = 'empty';
+        carousel.dataset.state = unavailable ? 'unavailable' : 'empty';
         if (useNativeControls) {
             nativeDonations = [];
             nativeActiveIndex = 0;
             const message = document.createElement('p');
             message.className = 'home-donation-empty';
-            message.dataset.i18n = 'recentDonationEmpty';
-            message.textContent = t('recentDonationEmpty');
+            message.dataset.i18n = unavailable ? 'adminListLoadError' : 'recentDonationEmpty';
+            message.textContent = t(message.dataset.i18n);
             carouselInner.replaceChildren(message);
             updateNativeControls(carousel);
             return;
@@ -398,9 +398,9 @@ export function initCarousel() {
     if (!initialCarousel) return;
     if (initialCarousel.hasAttribute('data-native-carousel')) {
         initNativeCarousel(initialCarousel);
-    } else {
-        initialCarousel.classList.remove('show-controls');
+        return;
     }
+    initialCarousel.classList.remove('show-controls');
 
     window.setTimeout(() => {
         if (!state.recentLoaderState) return;

@@ -22,7 +22,7 @@ import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { buildDonorIndex } from "../modules/utils.js?v=1";
 import { initSearch, runSearch } from "../modules/search.js?v=34";
 import { initFeedback } from "../modules/feedback.js";
-import { watchPublicRecords } from "../modules/public-records.js?v=1";
+import { watchPublicRecords } from "../modules/public-records.js?v=2";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);

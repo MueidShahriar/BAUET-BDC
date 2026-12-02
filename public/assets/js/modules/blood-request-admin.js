@@ -1,4 +1,4 @@
-import { requestBloodApi } from './blood-request-api.js?v=1';
+import { requestBloodApi } from './blood-request-api.js?v=2';
 
 const STATUS_OPTIONS = ['Pending', 'Verified', 'In Progress', 'Fulfilled', 'Cancelled', 'Expired'];
 const STATUS_TRANSITIONS = {

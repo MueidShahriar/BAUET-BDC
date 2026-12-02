@@ -22,10 +22,12 @@ async function fetchFrom(origin, path, options) {
     });
 }
 
-async function fetchWithLocalFallback(path, options) {
+export async function fetchWithLocalFallback(path, options, expectJson = false) {
     try {
         const response = await fetchFrom(activeApiOrigin, path, options);
-        if (![404, 405].includes(response.status) || !canRetryOnLocalNode()) return response;
+        const isPreviewHtml = expectJson && response.ok &&
+            !response.headers.get('content-type')?.includes('application/json');
+        if ((!isPreviewHtml && ![404, 405].includes(response.status)) || !canRetryOnLocalNode()) return response;
     } catch (error) {
         if (!canRetryOnLocalNode()) throw error;
     }
