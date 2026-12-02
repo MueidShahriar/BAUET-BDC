@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v268';
+const CACHE_VERSION = 'v269';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -21,7 +21,7 @@ const PRECACHE_URLS = [
   '/assets/css/donationGuide.css?v=2',
   '/assets/js/modules/join-form.js?v=6',
   '/assets/css/index.css?v=127',
-  '/assets/css/admin-dashboard.css?v=56',
+  '/assets/css/admin-dashboard.css?v=57',
   '/assets/css/admin-form-polish.css?v=4',
   '/assets/css/request-blood.css?v=8',
   '/assets/css/profile.css?v=8',

@@ -447,13 +447,6 @@ body.admin-mode #admin-panel {
     margin: 0 0 0.9rem;
 }
 
-body.admin-mode:is(.admin-dashboard-page, .admin-section-page) #admin-panel > .admin-dashboard-header,
-body.admin-mode:is(.admin-dashboard-page, .admin-section-page) #admin-panel .admin-section-header {
-    position: sticky;
-    top: calc(var(--header-height, 4rem) + 0.4rem);
-    z-index: 30;
-}
-
 @media (min-width: 691px) {
     body.admin-mode #admin-panel .admin-section-header .admin-dashboard-heading h1 {
         font-size: clamp(1.35rem, 2.2vw, 1.7rem);
