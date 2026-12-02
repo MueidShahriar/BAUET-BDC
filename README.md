@@ -20,7 +20,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Version-Unreleased-2563eb?style=flat-square" alt="Version: unreleased" />
-    <img src="https://img.shields.io/badge/License-Not%20Specified-lightgrey?style=flat-square" alt="License not specified" />
+    <img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue?style=flat-square" alt="License: MIT OR Apache-2.0" />
     <img src="https://img.shields.io/badge/PWA-Supported-6d28d9?style=flat-square&logo=pwa" alt="Progressive Web App supported" />
     <img src="https://img.shields.io/badge/Backend-Node.js%20%7C%20Express-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js and Express backend" />
     <img src="https://img.shields.io/badge/Database-Firebase-ffca28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase database" />
@@ -166,6 +166,8 @@ Blood-Donation-Community/
 ├── server.js                        # Node.js server and AI endpoint
 ├── service-worker.js                # PWA caching and offline support
 ├── package.json                     # Dependencies and npm scripts
+├── LICENSE-MIT                      # MIT License terms
+├── LICENSE-APACHE                   # Apache License 2.0 terms
 └── README.md
 ```
 
@@ -417,11 +419,14 @@ For questions about the club or the application:
 
 ## License
 
-**No open-source license has been specified in the project information provided for this README.**
+This project is dual-licensed under either of the following licenses, at your option:
 
-Until the project owner adds a `LICENSE` file, the project should be treated as having no granted open-source reuse permissions. Public availability on GitHub does not, by itself, grant permission to copy, modify, redistribute, or use the code.
+- [MIT License](LICENSE-MIT)
+- [Apache License 2.0](LICENSE-APACHE)
 
-If the intention is to publish the project as open source, the maintainer should select and add an appropriate license. The [MIT License](https://choosealicense.com/licenses/mit/) is one common permissive option, but it should only be added after the project owner approves it.
+You may use, modify, and distribute this project under the terms of either license. See the linked license files for the complete terms and conditions.
+
+Copyright © 2026 Mueid16.
 
 ---
 
