@@ -74,6 +74,12 @@ const feedbackRef      = ref(database, 'feedback');
 const DEFAULT_RECENT_DONATION_CENTER = 'Mojumdar Clinic, Bagatipara';
 const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback))?\.html$/i.test(window.location.pathname || '');
 const isLeaderboardRoute = /\/pages\/leaderboard\.html$/i.test(window.location.pathname || '');
+const initialAdminDataPending = new Set(['donors', 'events', 'stats', 'recentDonations', 'feedback']);
+function markInitialAdminDataReady(source) {
+    if (!initialAdminDataPending.delete(source) || initialAdminDataPending.size) return;
+    document.documentElement.dataset.adminInitialDataReady = 'true';
+    document.dispatchEvent(new Event('admin:data-ready'));
+}
 const leaderboardInitialData = {
     donorsReady: false,
     recentDonationsReady: false,
@@ -657,6 +663,7 @@ onValue(donorsRef, (snapshot) => {
         scheduleAdminListRender('members');
         setSearchErrorState('Donor data could not be shown right now. Please refresh and try again.');
     } finally {
+        markInitialAdminDataReady('donors');
         markLeaderboardDataReady('donors');
     }
 }, err => {
@@ -670,6 +677,7 @@ onValue(donorsRef, (snapshot) => {
     } catch (error) {
         console.error('Failed to render empty leaderboard:', error);
     } finally {
+        markInitialAdminDataReady('donors');
         markLeaderboardDataReady('donors');
     }
 });
@@ -689,10 +697,12 @@ onValue(eventsRef, (snapshot) => {
     renderPublicEvents();
     setCountTarget('event-count', state.eventsList.length);
     updateAdminOverviewCounts({ events: state.eventsList.length });
+    markInitialAdminDataReady('events');
 }, err => {
     console.error("Failed to load events:", err);
     adminListStatus.events = 'error';
     scheduleAdminListRender('events');
+    markInitialAdminDataReady('events');
 });
 
 onValue(statsRef, (snapshot) => {
@@ -702,7 +712,11 @@ onValue(statsRef, (snapshot) => {
         setCountTarget('lives-helped-count', state.livesHelped);
         updateAdminOverviewCounts({ donations: state.livesHelped });
     }
-}, err => console.error("Failed to load stats:", err));
+    markInitialAdminDataReady('stats');
+}, err => {
+    console.error("Failed to load stats:", err);
+    markInitialAdminDataReady('stats');
+});
 
 onValue(recentDonationsRef, (snapshot) => {
     try {
@@ -745,6 +759,7 @@ onValue(recentDonationsRef, (snapshot) => {
         refreshLeaderboard();
     } finally {
         scheduleAdminListRender('members');
+        markInitialAdminDataReady('recentDonations');
         markLeaderboardDataReady('recentDonations');
     }
 }, err => {
@@ -760,6 +775,7 @@ onValue(recentDonationsRef, (snapshot) => {
         console.error('Failed to render leaderboard without donation data:', error);
     } finally {
         scheduleAdminListRender('members');
+        markInitialAdminDataReady('recentDonations');
         markLeaderboardDataReady('recentDonations');
     }
 });
@@ -787,10 +803,12 @@ onValue(feedbackRef, (snapshot) => {
         state.feedbackList = [];
         scheduleAdminListRender('feedback');
     }
+    markInitialAdminDataReady('feedback');
 }, err => {
     console.error('Failed to load feedback entries:', err);
     state.feedbackList = [];
     scheduleAdminListRender('feedback');
+    markInitialAdminDataReady('feedback');
 });
 
 function initContactScroll() {

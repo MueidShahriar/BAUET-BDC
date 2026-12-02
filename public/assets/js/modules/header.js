@@ -178,11 +178,6 @@ initHeader();
 initMobileMenu();
 initMobileQuickActions();
 initPwaExperience();
-if (document.querySelector('#page-loader.admin-page-preloader')) {
-    import('./preloader.js?v=9')
-        .then(({ initPreloader }) => initPreloader({ waitForAuth: true, maxWaitMs: 15000 }))
-        .catch(error => console.warn('Could not initialize admin preloader:', error));
-}
 if (document.querySelector('[data-standalone-navbar]')) {
     initLanguageSystem();
     initStandaloneAdminNavbar().catch(error => console.warn('Could not load admin navigation:', error));

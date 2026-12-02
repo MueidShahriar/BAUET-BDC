@@ -18,7 +18,6 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { firebaseConfig } from "./modules/firebase-config.js";
 import state from "./modules/state.js";
-import { finishPreloader } from "./modules/preloader.js?v=13";
 import {
   initLanguageSystem,
   updatePageLanguage,
@@ -119,8 +118,8 @@ initVisitorTracker(database, false);
 initFeedback(feedbackRef, push);
 initChatbot();
 
-function hideLoader() {
-  finishPreloader();
+function hideProfileSkeleton() {
+  document.getElementById("profile-loading-skeleton")?.remove();
 }
 
 function getHomeHref() {
@@ -394,7 +393,7 @@ document.getElementById("profile-blood-request-notification-list")?.addEventList
 
 setTimeout(() => {
   if (!authStateResolved) {
-    hideLoader();
+    hideProfileSkeleton();
     notLoggedIn?.classList.remove("hidden");
     profileContent?.classList.add("hidden");
   }
@@ -411,7 +410,7 @@ onAuthStateChanged(auth, (user) => {
     state.currentUserProfile = null;
     updateBirthdayWish(null);
     updateProfileNavbar(false);
-    hideLoader();
+    hideProfileSkeleton();
     notLoggedIn?.classList.remove("hidden");
     profileContent?.classList.add("hidden");
     logoutHeaderBtn?.classList.add("hidden");
@@ -437,7 +436,7 @@ onAuthStateChanged(auth, (user) => {
       currentDonorData = { ...data, uid: user.uid };
       populateProfile(data, user.email);
       refreshDonationCount();
-      hideLoader();
+      hideProfileSkeleton();
       notLoggedIn?.classList.add("hidden");
       profileContent?.classList.remove("hidden");
 
@@ -451,7 +450,7 @@ onAuthStateChanged(auth, (user) => {
       }
     },
     () => {
-      hideLoader();
+      hideProfileSkeleton();
       notLoggedIn?.classList.remove("hidden");
       profileContent?.classList.add("hidden");
       showToast("Failed to load profile data. Please try again.", "error");
