@@ -1,5 +1,5 @@
 import state from './state.js';
-import { normalizeBloodGroup, isDonorEligible, getInitials, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageMarkup, formatPhoneForDisplay } from './utils.js';
+import { normalizeBloodGroup, isDonorEligible, getInitials, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageMarkup, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
 
 function getContactHref() {
     const path = window.location.pathname || '';
@@ -18,15 +18,6 @@ function formatDate(value) {
 function normalizePhone(value) {
     const digits = String(value || '').replace(/\D/g, '');
     return digits.replace(/^880(?=1\d{9})/, '0');
-}
-
-function escapeHtml(value) {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
 }
 
 function requestBloodHref(bloodGroup = '') {
@@ -77,6 +68,7 @@ function renderDonorCardPublic(d) {
     const location = getTextValue(d.location, '—');
     const rawPhone = getTextValue(d.phone, '—');
     const phone = formatPhoneForDisplay(rawPhone);
+    const phoneNumber = rawPhone.replace(/[^+\d]/g, '');
     const contactNote = getTextValue(d.publicComment, 'Contact Admin');
     const eligibility = getEligibilityMeta(d.lastDonateDate);
     const statusDot = `
@@ -88,31 +80,31 @@ function renderDonorCardPublic(d) {
             tabindex="0">
         </span>`;
     const avatarHtml = d.profilePhoto
-        ? `<img src="${d.profilePhoto}" alt="" class="donor-card__avatar-image w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white" loading="lazy" decoding="async" />`
+        ? `<img src="${escapeHtml(d.profilePhoto)}" alt="" class="donor-card__avatar-image w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white" loading="lazy" decoding="async" />`
         : getDefaultAvatarImageMarkup(d.gender, 'w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white donor-card__avatar-image');
     const contactHref = getContactHref();
     const isPhoneHidden = Boolean(d.isPhoneHidden) || String(d.gender || '').trim().toLowerCase() === 'female';
     const contactDesktop = isPhoneHidden
         ? `<a href="${contactHref}" class="flex items-center gap-1 text-red-700 hover:text-red-800 transition-colors">
             <i class="fa-solid fa-circle-info text-red-500"></i>
-            <span class="text-xs font-semibold no-underline">${contactNote}</span>
+            <span class="text-xs font-semibold no-underline">${escapeHtml(contactNote)}</span>
            </a>`
         : `<div class="flex items-center gap-1">
                 <i class="fa-solid fa-phone text-red-500"></i>
                 <span class="font-bold">Contact:</span>
-                <a class="text-xs text-gray-600 underline" href="${rawPhone === '—' ? contactHref : `tel:${rawPhone}`}">${phone}</a>
+                <a class="text-xs text-gray-600 underline" href="${phoneNumber ? `tel:${phoneNumber}` : contactHref}">${escapeHtml(phone)}</a>
            </div>`;
     const contactMobileRow = isPhoneHidden
         ? `<div class="info-row sm:hidden">
                 <i class="icon fa-solid fa-circle-info text-red-500"></i>
                 <div class="info-text">
-                    <a href="${contactHref}" class="value text-red-700 font-semibold hover:text-red-800 transition-colors">${contactNote}</a>
+                    <a href="${contactHref}" class="value text-red-700 font-semibold hover:text-red-800 transition-colors">${escapeHtml(contactNote)}</a>
                 </div>
            </div>`
         : `<div class="info-row sm:hidden">
                 <i class="icon fa-solid fa-phone text-red-500"></i>
                 <div class="info-text">
-                    <a class="value font-semibold tracking-wide text-gray-700" href="${rawPhone === '—' ? contactHref : `tel:${rawPhone}`}">${phone}</a>
+                    <a class="value font-semibold tracking-wide text-gray-700" href="${phoneNumber ? `tel:${phoneNumber}` : contactHref}">${escapeHtml(phone)}</a>
                 </div>
            </div>`;
     return `
@@ -122,7 +114,7 @@ function renderDonorCardPublic(d) {
                 <div class="flex items-center gap-2 mb-1">
                     ${avatarHtml}
                     <div class="donor-card__name-row">
-                        <div class="font-bold text-red-700 truncate donor-card__name-text">${donorName}</div>
+                        <div class="font-bold text-red-700 truncate donor-card__name-text">${escapeHtml(donorName)}</div>
                         ${statusDot}
                         <span class="donor-status-tooltip" aria-hidden="true">${eligibility.tooltip}</span>
                     </div>
@@ -132,7 +124,7 @@ function renderDonorCardPublic(d) {
                         <i class="icon fa-solid fa-droplet text-red-500"></i>
                         <div class="info-text">
                             <span class="label">Blood Group:</span>
-                            <span class="value">${bloodGroup}</span>
+                            <span class="value">${escapeHtml(bloodGroup)}</span>
                         </div>
                     </div>
                     <div class="info-row sm:hidden">
@@ -146,7 +138,7 @@ function renderDonorCardPublic(d) {
                         <i class="icon fa-solid fa-location-dot text-red-500"></i>
                         <div class="info-text">
                             <span class="label donor-location-label">Current Location:</span>
-                            <span class="value donor-location-value">${location}</span>
+                            <span class="value donor-location-value">${escapeHtml(location)}</span>
                         </div>
                     </div>
                     ${contactMobileRow}
@@ -155,12 +147,12 @@ function renderDonorCardPublic(d) {
                     <div class="flex items-center gap-1">
                         <i class="fa-solid fa-droplet text-red-500"></i>
                         <span class="font-bold">Blood Group:</span>
-                        <span>${bloodGroup}</span>
+                        <span>${escapeHtml(bloodGroup)}</span>
                     </div>
                     <div class="flex items-center gap-1 donor-card__location-row">
                         <i class="fa-solid fa-location-dot text-red-500"></i>
                         <span class="font-bold donor-location-label">Current Location:</span>
-                        <span class="donor-location-value">${location}</span>
+                        <span class="donor-location-value">${escapeHtml(location)}</span>
                     </div>
                     
                 </div>
@@ -232,6 +224,7 @@ export function runSearch() {
     searchResults.innerHTML = '';
     const normalized = normalizeBloodGroup(blood);
     let filtered = (blood && blood !== 'all' && blood !== 'select') ? (state.donorsByGroup.get(normalized) || []) : state.donorsList;
+    if (!document.body.classList.contains('admin-mode')) filtered = filtered.filter(d => d.isActive !== false);
     if (phoneQuery) {
         filtered = filtered.filter(d => normalizePhone(d.phone || d.contact).includes(phoneQuery));
     }

@@ -1,6 +1,7 @@
+import { loadJsPdf } from './pdf-report.js?v=2';
 
 import { t } from './language-ui.js?v=8';
-import { formatPhoneForDisplay } from './utils.js';
+import { formatPhoneForDisplay } from './utils.js?v=1';
 
 const logoUrl = new URL('../../../image/bauet-bdc-logo.webp', import.meta.url).href;
 const signatureUrl = new URL('../../../image/sign.png', import.meta.url).href;
@@ -138,9 +139,9 @@ function generateCertificateId(donorData) {
 }
 
 export function downloadCertificate(canvas, donorName) {
-    import('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
-        .then((module) => {
-            const { jsPDF } = window.jspdf;
+    loadJsPdf()
+        .then(jsPDF => {
+            if (!jsPDF) throw new Error('Unable to load jsPDF');
             
             const scale = 2;
             const highResCanvas = document.createElement('canvas');

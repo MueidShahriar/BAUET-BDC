@@ -1,5 +1,5 @@
 import state from './state.js';
-import { isDonorEligible, normalizeBloodGroup, formatPhoneForDisplay } from './utils.js';
+import { isDonorEligible, normalizeBloodGroup, formatPhoneForDisplay } from './utils.js?v=1';
 
 function getPageHref(page) {
     const path = window.location.pathname || '';
@@ -1210,8 +1210,8 @@ export function initChatbot() {
         </div>
         <div class="chatbot-composer" style="padding:0.85rem;background:rgba(255,255,255,0.96);border-top:1px solid rgba(241,245,249,0.95);flex-shrink:0">
             <form id="chatbot-form" style="display:flex;gap:0.5rem;align-items:center">
-                <input id="chatbot-input" type="text" placeholder="Ask me anything..." autocomplete="off" style="flex:1;padding:0.75rem 0.95rem;border:1.5px solid #e5e7eb;border-radius:0.95rem;font-size:0.82rem;outline:none;transition:border-color 0.2s;font-family:Inter,sans-serif;background:#f9fafb" onfocus="this.style.borderColor='#fca5a5';this.style.background='#fff'" onblur="this.style.borderColor='#e5e7eb';this.style.background='#f9fafb'" />
-                <button type="submit" style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;box-shadow:0 14px 28px rgba(220,38,38,0.22)" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
+                <input id="chatbot-input" type="text" placeholder="Ask me anything..." autocomplete="off" style="flex:1;padding:0.75rem 0.95rem;border:1.5px solid #e5e7eb;border-radius:0.95rem;font-size:0.82rem;outline:none;transition:border-color 0.2s;font-family:Inter,sans-serif;background:#f9fafb" />
+                <button type="submit" style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;box-shadow:0 14px 28px rgba(220,38,38,0.22)">
                     <i class="fa-solid fa-paper-plane" style="font-size:0.8rem"></i>
                 </button>
             </form>
@@ -1228,6 +1228,17 @@ export function initChatbot() {
     const closeBtn = document.getElementById('chatbot-close');
     const chatForm = document.getElementById('chatbot-form');
     const chatInput = document.getElementById('chatbot-input');
+    chatInput.addEventListener('focus', () => {
+        chatInput.style.borderColor = '#fca5a5';
+        chatInput.style.background = '#fff';
+    });
+    chatInput.addEventListener('blur', () => {
+        chatInput.style.borderColor = '#e5e7eb';
+        chatInput.style.background = '#f9fafb';
+    });
+    const sendButton = chatWindow.querySelector('#chatbot-form button[type="submit"]');
+    sendButton.addEventListener('mouseenter', () => { sendButton.style.transform = 'translateY(-1px)'; });
+    sendButton.addEventListener('mouseleave', () => { sendButton.style.transform = 'translateY(0)'; });
     const messagesDiv = document.getElementById('chatbot-messages');
     const mobileChat = window.matchMedia('(max-width: 640px)');
 

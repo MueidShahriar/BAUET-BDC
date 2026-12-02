@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=153">
     <link rel="stylesheet" href="../assets/css/profile.css">
@@ -59,7 +59,7 @@
     <script type="module" src="../assets/js/modules/header.js?v=18"></script>
     <link rel="stylesheet" href="../assets/css/footer.css?v=4">
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
-    <link rel="stylesheet" href="../assets/css/card-textures.css?v=3">
+    <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
 </head>
 
 <body class="bg-gray-50 text-gray-900 loading" style="font-family:'Inter',sans-serif;">
@@ -269,7 +269,7 @@
             btn.classList.add('generating');
 
             try {
-                const { loadJsPdf } = await import('../assets/js/modules/pdf-report.js');
+                const { loadJsPdf } = await import('../assets/js/modules/pdf-report.js?v=2');
                 const jsPdfCtor = await loadJsPdf();
                 if (!jsPdfCtor) throw new Error('jsPDF failed to load');
 

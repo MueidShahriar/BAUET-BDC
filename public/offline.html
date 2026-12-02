@@ -34,10 +34,11 @@
             </ul>
             <p class="offline-note">When your connection returns, use Search to find eligible donors or Request Blood to submit and track a verified request.</p>
             <div class="offline-actions">
-                <button type="button" onclick="location.reload()">Try again</button>
+                <button type="button" id="offline-retry">Try again</button>
                 <a class="secondary" href="/pages/donationGuide.html">Full donation guide</a>
             </div>
         </section>
     </main>
+    <script>document.getElementById('offline-retry').addEventListener('click', () => location.reload());</script>
 </body>
 </html>

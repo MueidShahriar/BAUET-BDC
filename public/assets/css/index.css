@@ -3108,6 +3108,13 @@ img,
     white-space: nowrap;
 }
 
+@media (max-width: 639px) {
+    .donor-card .donor-location-value {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
 #search-blood {
     box-sizing: border-box;
     height: 48px !important;

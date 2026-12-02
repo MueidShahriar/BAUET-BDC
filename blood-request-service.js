@@ -228,8 +228,7 @@ function safeFileStem(name) {
 }
 
 function clientIp(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return forwarded || req.ip || req.socket?.remoteAddress || 'unknown';
+  return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
 function enforceRateLimit(req) {
@@ -731,6 +730,7 @@ function registerBloodRequestRoutes(app) {
 }
 
 module.exports = {
+  getAdminApp,
   registerBloodRequestRoutes,
   validateSubmission,
   normalizePhone,

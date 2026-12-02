@@ -1,6 +1,6 @@
 import state from './state.js';
 import { chartLabels, chartColors, getPieChartOptions } from './chart-config.js';
-import { inferAgeValue, toggleEmptyState } from './utils.js';
+import { inferAgeValue, toggleEmptyState } from './utils.js?v=1';
 import { flushPendingCounts } from './stats-counter.js?v=3';
 
 const CHART_RETRY_DELAY_MS = 350;
@@ -238,6 +238,8 @@ export function refreshDashboardCharts() {
 function loadHomepageCharts() {
     const script = document.createElement('script');
     script.src = lazyChartSection.dataset.chartSrc;
+    script.integrity = lazyChartSection.dataset.chartIntegrity;
+    script.crossOrigin = 'anonymous';
     script.addEventListener('load', refreshDashboardCharts, { once: true });
     script.addEventListener('error', () => {
         setDashboardChartsLoading(false);

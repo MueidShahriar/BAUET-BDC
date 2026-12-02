@@ -11,7 +11,7 @@ import {
 import { firebaseConfig } from "./modules/firebase-config.js";
 import { chartLabels, chartColors, getPieChartOptions } from "./modules/chart-config.js";
 import { initLanguageSystem, t } from "./modules/language-ui.js?v=8";
-import { createMonthlyReportDownloader } from "./modules/pdf-report.js?v=1";
+import { createMonthlyReportDownloader } from "./modules/pdf-report.js?v=2";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
@@ -22,36 +22,37 @@ import {
     openModal, closeModal, showModalMessage, attachConfirmHandler
 } from "./modules/modals.js";
 import {
-    normalizeBloodGroup, buildDonorIndex, formatDateDisplay,
-    getDonationDetailData, groupRecentDonationsByMonth, isDonorEligible,
+    buildDonorIndex, formatDateDisplay,
+    getDonationDetailData, groupRecentDonationsByMonth,
     normalizeDonorId, getDonorIdNumber, getMaxDonorIdNumber, DONOR_ID_COUNTER_SEED,
     formatPhoneForDisplay
-} from "./modules/utils.js";
+} from "./modules/utils.js?v=1";
 import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3";
 import {
     ensureDashboardCharts, refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=4";
-import { renderPublicEvents, initEventControls } from "./modules/events-render.js";
+} from "./modules/dashboard.js?v=5";
+import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
-} from "./modules/carousel.js?v=5";
+} from "./modules/carousel.js?v=6";
 import {
-    renderSearchResults, setSearchLoading, runSearch, initSearch
-} from "./modules/search.js?v=4";
+    setSearchLoading, runSearch, initSearch
+} from "./modules/search.js?v=34";
 import {
     adminListStatus,
     renderAdminMembersList, renderAdminEventsList,
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=16";
+} from "./modules/admin.js?v=17";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=21";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initFeedback } from "./modules/feedback.js";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
-import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=8";
+import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=9";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=4";
+import { watchPublicRecords } from "./modules/public-records.js?v=1";
 
 const app = initializeApp(firebaseConfig);
 const loadAnalytics = () => {
@@ -74,7 +75,19 @@ const feedbackRef      = ref(database, 'feedback');
 const DEFAULT_RECENT_DONATION_CENTER = 'Mojumdar Clinic, Bagatipara';
 const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback))?\.html$/i.test(window.location.pathname || '');
 const isLeaderboardRoute = /\/pages\/leaderboard\.html$/i.test(window.location.pathname || '');
-const initialAdminDataPending = new Set(['donors', 'events', 'stats', 'recentDonations', 'feedback']);
+const standaloneAdminSources = {
+    events: ['events'],
+    recent: ['donors', 'recentDonations'],
+    members: ['donors', 'recentDonations'],
+    search: ['donors'],
+    feedback: ['feedback']
+};
+const adminSources = standaloneAdminSources[document.body.dataset.adminSection] ||
+    ['donors', 'events', 'stats', 'recentDonations', 'feedback'];
+const initialAdminDataPending = new Set(adminSources);
+let stopAdminDonors;
+let stopAdminRecent;
+let stopAdminFeedback;
 function markInitialAdminDataReady(source) {
     if (!initialAdminDataPending.delete(source) || initialAdminDataPending.size) return;
     document.documentElement.dataset.adminInitialDataReady = 'true';
@@ -125,6 +138,10 @@ function updateAdminOverviewCounts({ donors, donations, events, admins } = {}) {
 }
 
 function refreshLeaderboard() {
+    if (isLeaderboardRoute) {
+        initLeaderboardFilters(state.donorsList || [], state.recentDonationsList || []);
+        return;
+    }
     const container = document.getElementById('leaderboard-list');
     const rawLimit = container?.dataset?.limit || '';
     let limit = 5;
@@ -138,7 +155,6 @@ function refreshLeaderboard() {
     renderDonorTicker(state.donorsList || [], state.recentDonationsList || [], {
         loading: adminListStatus.members === 'loading'
     });
-    initLeaderboardFilters(state.donorsList || [], state.recentDonationsList || []);
 }
 
 function getRecentDonationCenterForDonor(donor) {
@@ -501,8 +517,28 @@ function deleteFeedback(feedbackId) {
 
 function callUpdateLogin() {
     updateLoginButtonState(database, ref, onValue, (role) => {
-        if (isAdminRoute && role === 'admin') finishPreloader();
-        if (role === 'admin') initBloodRequestAdmin({ database, auth, ref, onValue, update });
+        if (isAdminRoute && role === 'admin') {
+            finishPreloader();
+            if (adminSources.includes('donors') && !stopAdminDonors) {
+                stopAdminDonors = onValue(donorsRef, snapshot => handleDonors(snapshot.val()), handleDonorLoadError);
+            }
+            if (adminSources.includes('recentDonations') && !stopAdminRecent) {
+                stopAdminRecent = onValue(recentDonationsRef, snapshot => handleRecentDonations(snapshot.val()), handleRecentLoadError);
+            }
+            if (adminSources.includes('feedback') && !stopAdminFeedback) {
+                stopAdminFeedback = onValue(feedbackRef, handleFeedback, handleFeedbackLoadError);
+            }
+            initBloodRequestAdmin({ database, auth, ref, onValue, update });
+        } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
+            stopAdminDonors?.();
+            stopAdminRecent?.();
+            stopAdminFeedback?.();
+            stopAdminDonors = stopAdminRecent = stopAdminFeedback = undefined;
+            state.donorsList = [];
+            state.donorsByGroup.clear();
+            state.feedbackList = [];
+            state.recentDonationsList = [];
+        }
         scheduleAdminListRender();
         requestAnimationFrame(() => ensureUniqueDonorIds());
     });
@@ -526,7 +562,7 @@ function runInitStep(label, callback) {
 
 function scheduleChatbotInit() {
     const loadChatbot = () => {
-        import("./modules/chatbot.js?v=10")
+        import("./modules/chatbot.js?v=11")
             .then(({ initChatbot }) => initChatbot())
             .catch(error => console.error('Failed to load chatbot:', error));
     };
@@ -616,18 +652,10 @@ async function ensureUniqueDonorIds() {
     }
 }
 
-onValue(donorsRef, (snapshot) => {
+function handleDonors(data) {
     try {
         const firstDonorLoad = adminListStatus.members === 'loading';
-        const data = snapshot.val();
-        state.donorsList = [];
-        if (data && typeof data === 'object') {
-            for (const key in data) {
-                if (Object.prototype.hasOwnProperty.call(data, key)) {
-                    state.donorsList.push({ id: key, ...data[key] });
-                }
-            }
-        }
+        state.donorsList = Object.entries(data || {}).map(([key, donor]) => ({ ...donor, id: key }));
         state.donorsList.forEach((donor) => {
             donor.rawDonorId = donor.donorId;
             donor.donorId = normalizeDonorId(donor.rawDonorId);
@@ -636,22 +664,13 @@ onValue(donorsRef, (snapshot) => {
         const adminCount = state.donorsList.filter(d => (d.role || 'member') === 'admin').length;
         const memberCount = Math.max(0, state.donorsList.length - adminCount);
 
-        const blood = document.getElementById('search-blood')?.value;
-        const eligibleOnly = document.getElementById('eligible-only')?.checked;
-        const resultsEl = document.getElementById('search-results');
-        if (blood === 'select') {
-            if (resultsEl) resultsEl.innerHTML = '';
-            setSearchLoading(false);
-        } else if (resultsEl) {
-            const normalized = normalizeBloodGroup(blood);
-            let filtered = (blood && blood !== 'all' && blood !== 'select')
-                ? (state.donorsByGroup.get(normalized) || []) : state.donorsList;
-            if (eligibleOnly) filtered = filtered.filter(d => isDonorEligible(d.lastDonateDate));
-            renderSearchResults(filtered);
-        }
+        if (isAdminRoute) runSearch();
         adminListStatus.members = 'ready';
         scheduleAdminListRender('members');
         if (firstDonorLoad && state.currentUserRole === 'admin') fillRecentDonorFromId({ onlyEmpty: true });
+        if (firstDonorLoad && !isAdminRoute && state.recentDonationsList.length) {
+            renderRecentDonorsCarousel(state.recentDonationsList);
+        }
         refreshDashboardCharts();
         setCountTarget('donor-count', state.donorsList.length);
         updateAdminOverviewCounts({ donors: memberCount, admins: adminCount });
@@ -666,13 +685,16 @@ onValue(donorsRef, (snapshot) => {
         markInitialAdminDataReady('donors');
         markLeaderboardDataReady('donors');
     }
-}, err => {
+}
+
+function handleDonorLoadError(err) {
     console.error("Failed to load donors:", err);
     adminListStatus.members = 'error';
     scheduleAdminListRender('members');
     try {
         setSearchErrorState('Donor data could not be loaded right now.');
         state.donorsList = [];
+        state.donorsByGroup.clear();
         refreshLeaderboard();
     } catch (error) {
         console.error('Failed to render empty leaderboard:', error);
@@ -680,9 +702,14 @@ onValue(donorsRef, (snapshot) => {
         markInitialAdminDataReady('donors');
         markLeaderboardDataReady('donors');
     }
-});
+}
 
-onValue(eventsRef, (snapshot) => {
+if (!isAdminRoute) {
+    watchPublicRecords('donors', handleDonors, handleDonorLoadError);
+    watchPublicRecords('recent-donations', handleRecentDonations, handleRecentLoadError);
+}
+
+if (!isAdminRoute || adminSources.includes('events')) onValue(eventsRef, (snapshot) => {
     const data = snapshot.val();
     state.eventsList = [];
     if (data && typeof data === 'object') {
@@ -705,7 +732,7 @@ onValue(eventsRef, (snapshot) => {
     markInitialAdminDataReady('events');
 });
 
-onValue(statsRef, (snapshot) => {
+if (!isAdminRoute || adminSources.includes('stats')) onValue(statsRef, (snapshot) => {
     const d = snapshot.val();
     if (d && d.livesHelped != null) {
         state.livesHelped = Number(d.livesHelped) || 0;
@@ -718,22 +745,13 @@ onValue(statsRef, (snapshot) => {
     markInitialAdminDataReady('stats');
 });
 
-onValue(recentDonationsRef, (snapshot) => {
+function handleRecentDonations(data) {
     try {
-        const data = snapshot.val();
-        const list = [];
-        if (data) {
-            for (const key in data) {
-                if (Object.prototype.hasOwnProperty.call(data, key)) {
-                    const donation = { id: key, ...data[key] };
-                    const normalizedDonationId = normalizeDonorId(donation.donorId);
-                    if (normalizedDonationId) {
-                        donation.donorId = normalizedDonationId;
-                    }
-                    list.push(donation);
-                }
-            }
-        }
+        const list = Object.entries(data || {}).map(([id, record]) => ({
+            ...record,
+            id,
+            donorId: normalizeDonorId(record.donorId) || record.donorId
+        }));
         list.sort((a, b) => {
             const ad = a.date ? new Date(a.date).getTime() : 0;
             const bd = b.date ? new Date(b.date).getTime() : 0;
@@ -762,7 +780,9 @@ onValue(recentDonationsRef, (snapshot) => {
         markInitialAdminDataReady('recentDonations');
         markLeaderboardDataReady('recentDonations');
     }
-}, err => {
+}
+
+function handleRecentLoadError(err) {
     console.error("Failed to load recent donations:", err);
     adminListStatus.recent = 'error';
     scheduleAdminListRender('recent');
@@ -778,9 +798,9 @@ onValue(recentDonationsRef, (snapshot) => {
         markInitialAdminDataReady('recentDonations');
         markLeaderboardDataReady('recentDonations');
     }
-});
+}
 
-onValue(feedbackRef, (snapshot) => {
+function handleFeedback(snapshot) {
     try {
         const data = snapshot.val();
         const list = [];
@@ -804,12 +824,14 @@ onValue(feedbackRef, (snapshot) => {
         scheduleAdminListRender('feedback');
     }
     markInitialAdminDataReady('feedback');
-}, err => {
+}
+
+function handleFeedbackLoadError(err) {
     console.error('Failed to load feedback entries:', err);
     state.feedbackList = [];
     scheduleAdminListRender('feedback');
     markInitialAdminDataReady('feedback');
-});
+}
 
 function initContactScroll() {
     const fastScrollTo = (el, duration = 250) => {

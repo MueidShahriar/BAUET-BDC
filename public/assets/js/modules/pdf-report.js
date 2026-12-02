@@ -1,9 +1,27 @@
-import { formatPhoneForDisplay } from './utils.js';
+import { formatPhoneForDisplay } from './utils.js?v=1';
+
+let pdfLibraryPromise;
 
 export async function loadJsPdf() {
   if (window.jspdf?.jsPDF) return window.jspdf.jsPDF;
-  await import("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-  return window.jspdf?.jsPDF || null;
+  if (!pdfLibraryPromise) {
+    pdfLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+      script.crossOrigin = 'anonymous';
+      script.integrity = 'sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3';
+      script.addEventListener('load', () => resolve(window.jspdf?.jsPDF), { once: true });
+      script.addEventListener('error', () => {
+        script.remove();
+        reject(new Error('Unable to load jsPDF'));
+      }, { once: true });
+      document.head.append(script);
+    }).catch(error => {
+      pdfLibraryPromise = undefined;
+      throw error;
+    });
+  }
+  return pdfLibraryPromise;
 }
 
 export function createMonthlyReportDownloader({

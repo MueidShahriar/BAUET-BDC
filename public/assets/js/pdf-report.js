@@ -1,6 +1,6 @@
 export async function loadJsPdf() {
     if (window.jspdf?.jsPDF) return window.jspdf.jsPDF;
-    await import('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    await import('https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js');
     return window.jspdf?.jsPDF || null;
 }
 

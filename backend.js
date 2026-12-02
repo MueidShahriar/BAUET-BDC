@@ -1,16 +1,34 @@
 const express = require('express');
+const compression = require('compression');
 const path = require('path');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
-const { registerBloodRequestRoutes } = require('./blood-request-service');
+const { getDatabase } = require('firebase-admin/database');
+const { getAdminApp, registerBloodRequestRoutes } = require('./blood-request-service');
+const { headers: [{ headers: securityHeaders }] } = require('./vercel.json');
 
 dotenv.config();
 
 const app = express();
-app.use(cors());
-app.use(express.json({ limit: '8mb' }));
-app.use('/api', (_req, res, next) => {
+app.disable('x-powered-by');
+if (process.env.VERCEL === '1') app.set('trust proxy', 1);
+
+app.use((req, res, next) => {
+  for (const { key, value } of securityHeaders) {
+    const isLocalPolicy = key === 'Content-Security-Policy' && process.env.VERCEL !== '1';
+    res.setHeader(key, isLocalPolicy ? `${value} http://localhost:3000` : value);
+  }
+  if (req.secure && process.env.VERCEL !== '1') res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  next();
+});
+
+// Allow the existing local Live Server preview to reach the Node API on another port.
+app.use(cors({
+  origin: (origin, callback) => callback(null, process.env.VERCEL !== '1' &&
+    /^http:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?$/.test(origin || ''))
+}));
+app.use(['/api', '/chat'], (_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
@@ -26,7 +44,7 @@ app.use((req, res, next) => {
     res.sendStatus(400);
     return;
   }
-  if (/firebase-adminsdk.*\.json$/i.test(requestPath)) {
+  if (/(?:firebase-adminsdk|service[-_ ]?account|credentials?|secret)[^/]*\.json$/i.test(requestPath)) {
     res.setHeader('Cache-Control', 'no-store');
     res.sendStatus(404);
     return;
@@ -34,7 +52,13 @@ app.use((req, res, next) => {
   next();
 });
 
+// Keep chatbot responses streaming; compress only the static files and public directory.
+app.use(compression({
+  filter: (req, res) => (!/^\/(api|chat)(?:\/|$)/i.test(req.path) || req.path.startsWith('/api/public/')) &&
+    compression.filter(req, res)
+}));
 app.use(express.static(publicDirectory, {
+  dotfiles: 'deny',
   etag: true,
   lastModified: true,
   setHeaders(res, filePath) {
@@ -42,22 +66,107 @@ app.use(express.static(publicDirectory, {
     const isDocument = extension === '.html';
     const isServiceWorker = path.basename(filePath) === 'service-worker.js';
     if (isDocument || isServiceWorker) {
-      res.setHeader('Cache-Control', 'no-cache');
+      const isPrivatePage = /^(?:admin(?:-.*)?|profile|donor(?:-card)?|certificate|pdf)\.html$/i.test(path.basename(filePath));
+      res.setHeader('Cache-Control', isPrivatePage ? 'no-store' : 'no-cache');
       return;
     }
-    if (['.css', '.js', '.webp', '.png', '.jpg', '.jpeg', '.svg', '.woff', '.woff2'].includes(extension)) {
+    if (['.css', '.js'].includes(extension)) {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      return;
+    }
+    if (['.webp', '.png', '.jpg', '.jpeg', '.svg', '.woff', '.woff2'].includes(extension)) {
       res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
     }
   }
 }));
 
+const jsonBody = express.json({ limit: '64kb' });
+app.post('/api/blood-requests', express.json({ limit: '8mb', inflate: false }));
+app.use(['/api', '/chat'], jsonBody);
+app.use((error, _req, res, next) => {
+  if (!error.type) return next(error);
+  const status = error.status || 400;
+  res.status(status).json({ error: status === 413 ? 'Request is too large.' : 'Invalid request body.' });
+});
 registerBloodRequestRoutes(app);
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+const publicDonorFields = [
+  'donorId', 'fullName', 'name', 'bloodGroup', 'blood', 'blood_group', 'location', 'area', 'address',
+  'lastDonateDate', 'gender', 'isActive', 'publicComment', 'profilePhoto', 'totalDonations',
+  'lastActiveAt', 'lastLoginAt', 'updatedAt', 'createdAt', 'responseRate', 'response_rate',
+  'responseTimeMinutes', 'avgResponseMinutes', 'responseSpeedMinutes', 'responseTimeHours', 'avgResponseHours'
+];
+const publicDonationFields = [
+  'name', 'donorName', 'fullName', 'donorId', 'date', 'donationDate', 'bloodGroup', 'blood_group',
+  'blood', 'location', 'department', 'dept', 'batch', 'batchNo', 'age', 'donorAge',
+  'weight', 'gender', 'profilePhoto'
+];
+
+function pickPublicFields(source, fields) {
+  const record = {};
+  for (const field of fields) {
+    if (['string', 'number', 'boolean'].includes(typeof source[field])) record[field] = source[field];
+  }
+  return record;
+}
+
+function servePublicRecords(databasePath, project) {
+  let pending;
+  let expiresAt = 0;
+  return async (_req, res) => {
+    if (!pending || Date.now() >= expiresAt) {
+      expiresAt = Infinity;
+      pending = Promise.resolve().then(async () => {
+        const snapshot = await getDatabase(getAdminApp()).ref(databasePath).get();
+        const records = Object.values(snapshot.val() || {})
+          .filter(record => record && typeof record === 'object').map(project);
+        expiresAt = Date.now() + 15000;
+        return records;
+      }).catch(error => {
+        expiresAt = 0;
+        throw error;
+      });
+    }
+    try {
+      res.json(await pending);
+    } catch (error) {
+      console.error('Public data unavailable:', databasePath, error.name, error.code || '');
+      res.status(503).json({ error: 'Could not load data right now.' });
+    }
+  };
+}
+
+app.get('/api/public/donors', servePublicRecords('donors', donor => {
+  const record = pickPublicFields(donor, publicDonorFields);
+  record.isPhoneHidden = Boolean(donor.isPhoneHidden) || String(donor.gender || '').trim().toLowerCase() === 'female';
+  if (!record.isPhoneHidden && donor.isActive !== false) {
+    Object.assign(record, pickPublicFields(donor, ['phone', 'contact']));
+  }
+  return record;
+}));
+app.get('/api/public/recent-donations', servePublicRecords('recentDonations', donation =>
+  pickPublicFields(donation, publicDonationFields)
+));
+
 const apiKey = process.env.GEMINI_API_KEY;
 const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
+const chatRequestsByIp = new Map();
+const chatWindowMs = 60_000;
+let chatWindowEndsAt = 0;
+
+function consumeChatRequest(ip, now) {
+  if (now >= chatWindowEndsAt) {
+    chatRequestsByIp.clear();
+    chatWindowEndsAt = now + chatWindowMs;
+  }
+  const count = chatRequestsByIp.get(ip) || 0;
+  if (count >= 30 || (!count && chatRequestsByIp.size >= 4096)) return false;
+  chatRequestsByIp.set(ip, count + 1);
+  return true;
+}
 
 const SYSTEM_PROMPT = `You are the helpful AI assistant for BAUET Blood Donation Community (BAUET BDC).
 
@@ -129,6 +238,12 @@ async function handleChat(req, res) {
       res.status(400).json({ reply: 'Message is required.' });
       return;
     }
+    const now = Date.now();
+    if (!consumeChatRequest(req.ip, now)) {
+      res.setHeader('Retry-After', String(Math.ceil((chatWindowEndsAt - now) / 1000)));
+      res.status(429).json({ reply: 'Too many chat requests. Please try again shortly.' });
+      return;
+    }
     if (!genAI) {
       res.status(503).json({ reply: 'Chatbot is not configured. Add GEMINI_API_KEY to the server environment to enable it.' });
       return;
@@ -156,10 +271,11 @@ async function handleChat(req, res) {
     res.status(200);
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Transfer-Encoding', 'chunked');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Cache-Control', 'no-store, no-transform');
 
     let sentAnyChunk = false;
     for await (const chunk of result.stream) {
+      if (res.destroyed) return;
       const text = chunk?.text?.() || '';
       if (!text) continue;
       sentAnyChunk = true;
@@ -174,11 +290,13 @@ async function handleChat(req, res) {
 
     res.end();
   } catch (error) {
+    console.error('Chat service failed:', error.name, error.status || '');
+    if (res.destroyed) return;
     if (!res.headersSent) {
-      res.status(500).send(error.message || 'Server error.');
+      res.status(502).send('Chat service is temporarily unavailable.');
       return;
     }
-    res.write(`\n\n${error.message || 'Server error.'}`);
+    res.write('\n\nChat service is temporarily unavailable.');
     res.end();
   }
 }

@@ -2,11 +2,11 @@ import { t } from './language-ui.js?v=8';
 import {
     buildDonorLeaderboard,
     formatDateDisplay,
-    getInitials,
     getTextValue,
     normalizeBloodGroup,
-    getDefaultAvatarImageMarkup
-} from './utils.js';
+    getDefaultAvatarImageMarkup,
+    escapeHtml
+} from './utils.js?v=1';
 
 let leaderboardFilterHandlersReady = false;
 let cachedLeaderboardEntries = [];
@@ -20,58 +20,6 @@ const badgeTierMap = {
 function getLeaderboardBadgeLabel(badge) {
     if (!badge || !badge.key) return '';
     return t(badge.key);
-}
-
-const htmlEntities = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-};
-
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, character => htmlEntities[character]);
-}
-
-function renderLeaderboardCard(entry, rank) {
-    const { donor, badge, score, donationCount, lastDonationDate } = entry;
-    const donorName = getTextValue(donor.fullName || donor.name, 'Unknown');
-    const initials = getInitials(donorName, '?');
-    const location = getTextValue(donor.location, '—');
-    const blood = normalizeBloodGroup(donor.bloodGroup || donor.blood || donor.blood_group) || '—';
-    const lastDonation = lastDonationDate ? formatDateDisplay(lastDonationDate) : '—';
-    const badgeLabel = getLeaderboardBadgeLabel(badge);
-    const avatar = donor.profilePhoto
-        ? `<img src="${donor.profilePhoto}" alt="${initials}" class="leaderboard-avatar__img" loading="lazy" decoding="async" />`
-        : getDefaultAvatarImageMarkup(donor.gender, 'leaderboard-avatar__img');
-    const medalClass = rank === 1 ? 'leaderboard-medal--gold'
-        : rank === 2 ? 'leaderboard-medal--silver'
-        : rank === 3 ? 'leaderboard-medal--bronze'
-        : 'leaderboard-medal--neutral';
-    const cardTierClass = badge?.tier ? `leaderboard-card--${badge.tier}` : '';
-
-    return `
-        <article class="leaderboard-card ${cardTierClass}">
-            <div class="leaderboard-rank ${medalClass}">${rank}</div>
-            <div class="leaderboard-avatar">${avatar}</div>
-            <div class="leaderboard-body">
-                <div class="leaderboard-top">
-                    <h3 class="leaderboard-name">${donorName}</h3>
-                    <span class="donor-badge ${badge?.className || ''}">${badge?.icon || ''} ${badgeLabel}</span>
-                </div>
-                <div class="leaderboard-meta">
-                    <span><i class="fa-solid fa-droplet"></i> ${blood}</span>
-                    <span><i class="fa-solid fa-location-dot"></i> ${location}</span>
-                    <span><i class="fa-solid fa-calendar-check"></i> ${t('leaderboardLastDonation')} ${lastDonation}</span>
-                </div>
-                <div class="leaderboard-stats">
-                    <span class="leaderboard-score"><i class="fa-solid fa-chart-line"></i> ${t('leaderboardScore')}: ${score}</span>
-                    <span class="leaderboard-donations"><i class="fa-solid fa-hand-holding-droplet"></i> ${t('leaderboardDonations')}: ${donationCount}</span>
-                </div>
-            </div>
-        </article>
-    `;
 }
 
 function renderHomeDonorCard(entry, rank) {

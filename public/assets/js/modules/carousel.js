@@ -1,5 +1,5 @@
 import state from './state.js';
-import { getTextValue, normalizeDonorId, getDefaultAvatarImageMarkup } from './utils.js';
+import { getTextValue, normalizeDonorId, getDefaultAvatarImageMarkup, escapeHtml } from './utils.js?v=1';
 import { t } from './language-ui.js?v=8';
 
 let nativeDonations = [];
@@ -144,7 +144,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
             : 'carousel-item';
 
     const avatarMarkup = d.profilePhoto
-        ? `<img src="${d.profilePhoto}" alt="${donorName}" class="recent-card__avatar-image" loading="lazy" decoding="async" />`
+        ? `<img src="${escapeHtml(d.profilePhoto)}" alt="${escapeHtml(donorName)}" class="recent-card__avatar-image" loading="lazy" decoding="async" />`
         : getDefaultAvatarImageMarkup(d.gender, 'recent-card__avatar-image');
 
     return `
@@ -160,7 +160,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
 
                     <div class="recent-card__summary-copy">
                         <p class="recent-card__headline">
-                            A huge thank you to <span>${donorName}</span>.
+                            A huge thank you to <span>${escapeHtml(donorName)}</span>.
                         </p>
 
                         <p class="recent-card__date">
@@ -181,7 +181,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
                         </span>
 
                         <span class="recent-card__stat-value">
-                            ${locationLabel}
+                            ${escapeHtml(locationLabel)}
                         </span>
                     </div>
 
@@ -192,7 +192,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
                         </span>
 
                         <span class="recent-card__stat-value">
-                            ${bloodGroup}
+                            ${escapeHtml(bloodGroup)}
                         </span>
                     </div>
 
@@ -203,7 +203,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
                         </span>
 
                         <span class="recent-card__stat-value">
-                            ${batch}
+                            ${escapeHtml(batch)}
                         </span>
                     </div>
 
@@ -214,7 +214,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
                         </span>
 
                         <span class="recent-card__stat-value">
-                            ${age}
+                            ${escapeHtml(age)}
                         </span>
                     </div>
 
@@ -225,7 +225,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
                         </span>
 
                         <span class="recent-card__stat-value">
-                            ${department}
+                            ${escapeHtml(department)}
                         </span>
                     </div>
 
@@ -236,7 +236,7 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
                         </span>
 
                         <span class="recent-card__stat-value">
-                            ${weight}
+                            ${escapeHtml(weight)}
                         </span>
                     </div>
 

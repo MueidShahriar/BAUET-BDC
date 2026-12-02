@@ -11,8 +11,9 @@ import {
     getDonorEligibilityStatus,
     formatDateDisplay,
     getDefaultAvatarMarkup,
-    getDefaultAvatarImageMarkup
-} from './utils.js';
+    getDefaultAvatarImageMarkup,
+    escapeHtml
+} from './utils.js?v=1';
 import { openModal, closeModal, showModalMessage, attachConfirmHandler } from './modals.js';
 
 export const adminListStatus = { members: 'loading', recent: 'loading', events: 'loading' };
@@ -93,24 +94,24 @@ function renderRecentDonationCardAdmin(d) {
     const patientAddress = getTextValue(d.patientAddress, '—');
     const patientContact = formatPhoneForDisplay(getTextValue(d.patientContact, '—'));
     const contactRow = phone
-        ? `<div class="admin-event-card__meta"><span><i class="fa-solid fa-phone"></i> Contact: ${phone}</span></div>`
+        ? `<div class="admin-event-card__meta"><span><i class="fa-solid fa-phone"></i> Contact: ${escapeHtml(phone)}</span></div>`
         : '';
     return `
         <div class="admin-event-card">
             <div class="admin-event-card__body">
                 <div class="recent-donor-info">
-                <div class="admin-event-card__title admin-recent-donor-heading"><span>${donorName}</span><span class="admin-recent-blood-badge">${bloodGroup}</span></div>
+                <div class="admin-event-card__title admin-recent-donor-heading"><span>${escapeHtml(donorName)}</span><span class="admin-recent-blood-badge">${escapeHtml(bloodGroup)}</span></div>
                 <div class="admin-event-card__meta">
                     <span><i class="fa-regular fa-calendar"></i> ${donationDate}</span>
-                    <span><i class="fa-solid fa-location-dot"></i> ${getTextValue(d.location, '—')}</span>
+                    <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(getTextValue(d.location, '—'))}</span>
                 </div>
-                ${donorId ? `<div class="admin-event-card__meta"><span><i class="fa-solid fa-id-badge"></i> ID: ${donorId}</span></div>` : ''}
+                ${donorId ? `<div class="admin-event-card__meta"><span><i class="fa-solid fa-id-badge"></i> ID: ${escapeHtml(donorId)}</span></div>` : ''}
                 ${contactRow}
                 <div class="admin-event-card__meta">
-                    <span><i class="fa-solid fa-building-columns"></i> Dept: ${getTextValue(d.department, '—')}</span>
-                    <span><i class="fa-solid fa-layer-group"></i> Batch: ${getTextValue(d.batch, '—')}</span>
-                    <span><i class="fa-solid fa-user"></i> Age: ${getTextValue(d.age, '—')}</span>
-                    <span><i class="fa-solid fa-weight-scale"></i> ${getTextValue(d.weight, '') ? `${getTextValue(d.weight)} kg` : '—'}</span>
+                    <span><i class="fa-solid fa-building-columns"></i> Dept: ${escapeHtml(getTextValue(d.department, '—'))}</span>
+                    <span><i class="fa-solid fa-layer-group"></i> Batch: ${escapeHtml(getTextValue(d.batch, '—'))}</span>
+                    <span><i class="fa-solid fa-user"></i> Age: ${escapeHtml(getTextValue(d.age, '—'))}</span>
+                    <span><i class="fa-solid fa-weight-scale"></i> ${getTextValue(d.weight, '') ? `${escapeHtml(getTextValue(d.weight))} kg` : '—'}</span>
                 </div>
                 </div>
                 <div class="recent-patient-info">
@@ -118,19 +119,19 @@ function renderRecentDonationCardAdmin(d) {
                     <span><i class="fa-solid fa-user-injured"></i> Patient Information</span>
                 </div>
                 <div class="admin-event-card__meta">
-                    <span><i class="fa-solid fa-user"></i> Name: ${patientName}</span>
-                    <span><i class="fa-solid fa-notes-medical"></i> Problem: ${patientProblem}</span>
-                    <span><i class="fa-solid fa-person"></i> Age: ${patientAge}</span>
+                    <span><i class="fa-solid fa-user"></i> Name: ${escapeHtml(patientName)}</span>
+                    <span><i class="fa-solid fa-notes-medical"></i> Problem: ${escapeHtml(patientProblem)}</span>
+                    <span><i class="fa-solid fa-person"></i> Age: ${escapeHtml(patientAge)}</span>
                 </div>
                 <div class="admin-event-card__meta">
-                    <span><i class="fa-solid fa-location-dot"></i> Address: ${patientAddress}</span>
-                    <span><i class="fa-solid fa-phone"></i> Contact: ${patientContact}</span>
+                    <span><i class="fa-solid fa-location-dot"></i> Address: ${escapeHtml(patientAddress)}</span>
+                    <span><i class="fa-solid fa-phone"></i> Contact: ${escapeHtml(patientContact)}</span>
                 </div>
                 </div>
             </div>
             <div class="admin-event-card__actions">
-                <button data-recent-id="${d.id}" class="edit-recent-btn admin-action-btn admin-action-btn--edit" title="Edit"><i class="fa-solid fa-pen-to-square" data-recent-id="${d.id}"></i></button>
-                <button data-recent-id="${d.id}" class="delete-recent-btn admin-action-btn admin-action-btn--delete" title="Delete"><i class="fa-solid fa-trash-can" data-recent-id="${d.id}"></i></button>
+                <button data-recent-id="${escapeHtml(d.id)}" class="edit-recent-btn admin-action-btn admin-action-btn--edit" title="Edit"><i class="fa-solid fa-pen-to-square" data-recent-id="${escapeHtml(d.id)}"></i></button>
+                <button data-recent-id="${escapeHtml(d.id)}" class="delete-recent-btn admin-action-btn admin-action-btn--delete" title="Delete"><i class="fa-solid fa-trash-can" data-recent-id="${escapeHtml(d.id)}"></i></button>
             </div>
         </div>`;
 }
@@ -208,7 +209,7 @@ function renderDonorCardAdmin(d) {
             ? '<span class="admin-member-badge admin-member-badge--eligible"><i class="fa-solid fa-circle-check"></i> Eligible</span>'
             : `<span class="admin-member-badge admin-member-badge--waiting"><i class="fa-solid fa-hourglass-half"></i> Eligible on ${formatDateDisplay(eligibility.eligibleDate)}</span>`;
     const avatarContent = d.profilePhoto
-        ? `<img src="${d.profilePhoto}" alt="${initials}" class="admin-member-card__avatar-image" loading="lazy" decoding="async">`
+        ? `<img src="${escapeHtml(d.profilePhoto)}" alt="${escapeHtml(initials)}" class="admin-member-card__avatar-image" loading="lazy" decoding="async">`
         : getDefaultAvatarImageMarkup(d.gender, 'admin-member-card__avatar-image');
     const donorId = normalizeDonorId(d.donorId) || d.donorId || '—';
     const isAdminMember = (d.role || 'member') === 'admin';
@@ -218,26 +219,26 @@ function renderDonorCardAdmin(d) {
         : '<span class="admin-member-badge admin-member-badge--member"><i class="fa-solid fa-user"></i> Member</span>';
     const roleActionButton = isAdminMember
         ? `
-                <button data-member-id="${d.id}" class="demote-member-btn admin-action-btn admin-action-btn--demote" title="Make Member">
-                    <i class="fa-solid fa-user-minus" data-member-id="${d.id}"></i><span>Make Member</span>
+                <button data-member-id="${escapeHtml(d.id)}" class="demote-member-btn admin-action-btn admin-action-btn--demote" title="Make Member">
+                    <i class="fa-solid fa-user-minus" data-member-id="${escapeHtml(d.id)}"></i><span>Make Member</span>
                 </button>
         `
         : `
-                <button data-member-id="${d.id}" class="promote-member-btn admin-action-btn admin-action-btn--promote" title="Make Admin">
-                    <i class="fa-solid fa-user-shield" data-member-id="${d.id}"></i><span>Make Admin</span>
+                <button data-member-id="${escapeHtml(d.id)}" class="promote-member-btn admin-action-btn admin-action-btn--promote" title="Make Admin">
+                    <i class="fa-solid fa-user-shield" data-member-id="${escapeHtml(d.id)}"></i><span>Make Admin</span>
                 </button>
         `;
     const statusBadge = isActive
         ? ''
         : '<span class="admin-member-badge admin-member-badge--inactive"><i class="fa-solid fa-circle-pause"></i> Inactive</span>';
     const statusActionButton = isActive
-        ? `<button data-member-id="${d.id}" class="deactivate-member-btn admin-action-btn admin-action-btn--deactivate" title="Deactivate"><i class="fa-solid fa-user-slash" data-member-id="${d.id}"></i><span>Deactivate</span></button>`
-        : `<button data-member-id="${d.id}" class="activate-member-btn admin-action-btn admin-action-btn--activate" title="Activate"><i class="fa-solid fa-user-check" data-member-id="${d.id}"></i><span>Activate</span></button>`;
+        ? `<button data-member-id="${escapeHtml(d.id)}" class="deactivate-member-btn admin-action-btn admin-action-btn--deactivate" title="Deactivate"><i class="fa-solid fa-user-slash" data-member-id="${escapeHtml(d.id)}"></i><span>Deactivate</span></button>`
+        : `<button data-member-id="${escapeHtml(d.id)}" class="activate-member-btn admin-action-btn admin-action-btn--activate" title="Activate"><i class="fa-solid fa-user-check" data-member-id="${escapeHtml(d.id)}"></i><span>Activate</span></button>`;
     const detailRow = (icon, label, value) => `
         <div class="admin-member-card__detail-row">
             <i class="${icon}" aria-hidden="true"></i>
             <strong>${label}</strong>
-            <span>${value}</span>
+            <span>${escapeHtml(value)}</span>
         </div>`;
     return `
         <div class="admin-member-card">
@@ -245,7 +246,7 @@ function renderDonorCardAdmin(d) {
                 <div class="admin-member-card__avatar">${avatarContent}</div>
                 <div class="admin-member-card__body">
                     <div class="admin-member-card__top">
-                        <h4 class="admin-member-card__name">${donorName}</h4>
+                        <h4 class="admin-member-card__name">${escapeHtml(donorName)}</h4>
                         <span class="admin-member-card__blood"><i class="fa-solid fa-droplet"></i> ${getTextValue(d.bloodGroup, '—')}</span>
                     </div>
                     <div class="admin-member-card__status-row">
@@ -254,7 +255,7 @@ function renderDonorCardAdmin(d) {
                         ${statusBadge}
                     </div>
                     ${repBadge}
-                    <div class="admin-member-card__id">Donor ID: ${donorId}</div>
+                    <div class="admin-member-card__id">Donor ID: ${escapeHtml(donorId)}</div>
                 </div>
             </div>
             <div class="admin-member-card__info" aria-label="Donor information">
@@ -271,11 +272,11 @@ function renderDonorCardAdmin(d) {
             </div>
             <div class="admin-member-card__actions">
                 ${roleActionButton}
-                <button type="button" data-member-id="${d.id}" class="edit-member-btn admin-action-btn admin-action-btn--edit" title="Edit" aria-label="Edit ${donorName}">
-                    <i class="fa-solid fa-pen-to-square" data-member-id="${d.id}"></i><span>Edit</span>
+                <button type="button" data-member-id="${escapeHtml(d.id)}" class="edit-member-btn admin-action-btn admin-action-btn--edit" title="Edit" aria-label="Edit ${escapeHtml(donorName)}">
+                    <i class="fa-solid fa-pen-to-square" data-member-id="${escapeHtml(d.id)}"></i><span>Edit</span>
                 </button>
-                <button data-member-id="${d.id}" class="delete-member-btn admin-action-btn admin-action-btn--delete" title="Delete">
-                    <i class="fa-solid fa-trash-can" data-member-id="${d.id}"></i><span>Delete</span>
+                <button data-member-id="${escapeHtml(d.id)}" class="delete-member-btn admin-action-btn admin-action-btn--delete" title="Delete">
+                    <i class="fa-solid fa-trash-can" data-member-id="${escapeHtml(d.id)}"></i><span>Delete</span>
                 </button>
                 ${statusActionButton}
             </div>
@@ -297,25 +298,25 @@ function renderFeedbackCardAdmin(entry) {
     const email = getTextValue(entry.email, '');
     const message = getTextValue(entry.message, '—');
     const submittedAt = formatFeedbackDate(entry.submittedAt);
-    const emailRow = email ? `<span><i class="fa-solid fa-envelope"></i> ${email}</span>` : '';
-    const userRow = entry.userId ? `<span><i class="fa-solid fa-user"></i> ${entry.userId}</span>` : '';
+    const emailRow = email ? `<span><i class="fa-solid fa-envelope"></i> ${escapeHtml(email)}</span>` : '';
+    const userRow = entry.userId ? `<span><i class="fa-solid fa-user"></i> ${escapeHtml(entry.userId)}</span>` : '';
     const deleteAction = entry.id
-        ? `<div class="admin-event-card__actions"><button data-feedback-id="${entry.id}" class="delete-feedback-btn admin-action-btn admin-action-btn--delete" title="Delete"><i class="fa-solid fa-trash-can" data-feedback-id="${entry.id}"></i></button></div>`
+        ? `<div class="admin-event-card__actions"><button data-feedback-id="${escapeHtml(entry.id)}" class="delete-feedback-btn admin-action-btn admin-action-btn--delete" title="Delete"><i class="fa-solid fa-trash-can" data-feedback-id="${escapeHtml(entry.id)}"></i></button></div>`
         : '';
     return `
         <div class="admin-event-card">
             <div class="admin-event-card__date-badge" style="background:linear-gradient(135deg,#0ea5e9,#38bdf8)">
                 <span class="admin-event-card__month" style="font-size:0.6rem">FB</span>
-                <span class="admin-event-card__day" style="font-size:0.85rem">${initials}</span>
+                <span class="admin-event-card__day" style="font-size:0.85rem">${escapeHtml(initials)}</span>
             </div>
             <div class="admin-event-card__body">
-                <div class="admin-event-card__title">${name}</div>
+                <div class="admin-event-card__title">${escapeHtml(name)}</div>
                 <div class="admin-event-card__meta">
                     <span><i class="fa-regular fa-calendar"></i> ${submittedAt}</span>
                     ${emailRow}
                     ${userRow}
                 </div>
-                <p class="admin-event-card__desc">${message}</p>
+                <p class="admin-event-card__desc">${escapeHtml(message)}</p>
             </div>
             ${deleteAction}
         </div>`;
@@ -569,17 +570,17 @@ export function renderAdminEventsList(deleteEventFn) {
                 <span class="admin-event-card__day">${dayStr}</span>
             </div>
             <div class="admin-event-card__body">
-                <div class="admin-event-card__title">${e.title}</div>
+                <div class="admin-event-card__title">${escapeHtml(e.title)}</div>
                 <div class="admin-event-card__meta">
-                    <span><i class="fa-regular fa-calendar"></i> ${fullDate}</span>
-                    <span><i class="fa-regular fa-clock"></i> ${e.time || '—'}</span>
+                    <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(fullDate)}</span>
+                    <span><i class="fa-regular fa-clock"></i> ${escapeHtml(e.time || '—')}</span>
                 </div>
-                <div class="admin-event-card__meta"><span><i class="fa-solid fa-location-dot"></i> Donation Center: ${e.location || '—'}</span></div>
-                ${e.description ? `<p class="admin-event-card__desc">${e.description}</p>` : ''}
+                <div class="admin-event-card__meta"><span><i class="fa-solid fa-location-dot"></i> Donation Center: ${escapeHtml(e.location || '—')}</span></div>
+                ${e.description ? `<p class="admin-event-card__desc">${escapeHtml(e.description)}</p>` : ''}
             </div>
             <div class="admin-event-card__actions">
-                <button data-event-id="${e.id}" class="edit-event-btn admin-action-btn admin-action-btn--edit" title="Edit"><i class="fa-solid fa-pen-to-square" data-event-id="${e.id}"></i></button>
-                <button data-event-id="${e.id}" class="delete-event-btn admin-action-btn admin-action-btn--delete" title="Delete"><i class="fa-solid fa-trash-can" data-event-id="${e.id}"></i></button>
+                <button data-event-id="${escapeHtml(e.id)}" class="edit-event-btn admin-action-btn admin-action-btn--edit" title="Edit"><i class="fa-solid fa-pen-to-square" data-event-id="${escapeHtml(e.id)}"></i></button>
+                <button data-event-id="${escapeHtml(e.id)}" class="delete-event-btn admin-action-btn admin-action-btn--delete" title="Delete"><i class="fa-solid fa-trash-can" data-event-id="${escapeHtml(e.id)}"></i></button>
             </div>
         </div>`;
     }).join('');

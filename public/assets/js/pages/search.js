@@ -19,39 +19,25 @@ import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
 import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=21";
 import { initLanguageSystem } from "../modules/language-ui.js?v=8";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
-import { normalizeBloodGroup } from "../modules/utils.js";
-import { initSearch } from "../modules/search.js?v=4";
+import { buildDonorIndex } from "../modules/utils.js?v=1";
+import { initSearch, runSearch } from "../modules/search.js?v=34";
 import { initFeedback } from "../modules/feedback.js";
+import { watchPublicRecords } from "../modules/public-records.js?v=1";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
 
-const donorsRef = ref(database, 'donors');
 const feedbackRef = ref(database, 'feedback');
 
-onValue(donorsRef, (snapshot) => {
-    const data = snapshot.val();
-    state.donorsList = [];
-    if (data && typeof data === 'object') {
-        for (const key in data) {
-            if (Object.prototype.hasOwnProperty.call(data, key)) {
-                state.donorsList.push({ id: key, ...data[key] });
-            }
-        }
-    }
-
-    state.donorsByGroup.clear();
-    state.donorsList.forEach(d => {
-        const g = normalizeBloodGroup(d?.bloodGroup);
-        if (!g) return;
-        if (!state.donorsByGroup.has(g)) state.donorsByGroup.set(g, []);
-        state.donorsByGroup.get(g).push(d);
-    });
-
-    initSearch();
+initSearch();
+watchPublicRecords('donors', donors => {
+    state.donorsList = Object.values(donors);
+    buildDonorIndex(state.donorsList, state);
+    runSearch();
 }, err => {
     console.error('Failed to load donors:', err);
+    document.getElementById('search-results').textContent = 'Donor data could not be loaded right now.';
 });
 
 function callUpdateLogin() {

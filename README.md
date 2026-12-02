@@ -222,7 +222,7 @@ Apply rules that match your deployment and access-control requirements. Do not d
 
 ### 4. Configure the blood request service
 
-The public RBC request form uses the existing Firebase project, but all submissions and status changes pass through the trusted Node.js backend. Copy `.env.example` to `.env` and configure one Firebase Admin credential method:
+The public RBC request form uses the existing Firebase project, but all submissions and status changes pass through the trusted Node.js backend. The backend also serves the public donor directory and recent donation summaries without exposing private fields. Copy `.env.example` to `.env` and configure one Firebase Admin credential method:
 
 ```env
 FIREBASE_SERVICE_ACCOUNT={"type":"service_account",...}
@@ -230,7 +230,7 @@ FIREBASE_DATABASE_URL=https://blood-donation-community-a1eb2-default-rtdb.fireba
 FIREBASE_STORAGE_BUCKET=blood-donation-community-a1eb2.appspot.com
 ```
 
-Never add the service-account JSON to frontend code or commit it to Git. Enable Firebase Storage, then deploy both rule files:
+Never add the service-account JSON to frontend code or commit it to Git. On an existing site, deploy the updated website and Node backend before applying the new rules, so Search and Home can use the new public APIs. Enable Firebase Storage, then deploy both rule files:
 
 ```bash
 firebase deploy --only database,storage

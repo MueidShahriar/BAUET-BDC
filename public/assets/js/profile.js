@@ -1,3 +1,4 @@
+import { watchPublicRecords } from "./modules/public-records.js?v=1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
@@ -13,6 +14,7 @@ import {
   ref,
   onValue,
   set,
+  update,
   remove,
   push,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -26,7 +28,7 @@ import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initFeedback } from "./modules/feedback.js";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=18";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
-import { initChatbot } from "./modules/chatbot.js?v=10";
+import { initChatbot } from "./modules/chatbot.js?v=11";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=6";
 import {
   getDonationCountForDonor,
@@ -34,7 +36,7 @@ import {
   formatDateDisplay,
   formatPhoneForDisplay,
   getDonorEligibilityStatus,
-} from "./modules/utils.js";
+} from "./modules/utils.js?v=1";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -71,7 +73,6 @@ const fDateOfBirth = document.getElementById("profile-dateOfBirth");
 const fGender = document.getElementById("profile-gender");
 
 const fNotes = document.getElementById("profile-notes");
-const fRole = document.getElementById("profile-role");
 const profilePhotoInput = document.getElementById("profile-photo-input");
 const profileAvatarImg = document.getElementById("profile-avatar-img");
 const profilePhotoRemoveBtn = document.getElementById("profile-photo-remove");
@@ -275,7 +276,6 @@ function populateProfile(data, email) {
   if (fGender) fGender.value = data.gender || "";
 
   if (fNotes) fNotes.value = data.notes || "";
-  if (fRole) fRole.value = role;
   const hasRecent = Boolean(
     recentInfo && Object.keys(recentInfo).some((key) => recentInfo[key]),
   );
@@ -459,20 +459,10 @@ onAuthStateChanged(auth, (user) => {
   );
 });
 
-const recentDonationsRef = ref(database, "recentDonations");
-onValue(recentDonationsRef, (snapshot) => {
-  const data = snapshot.val();
-  const list = [];
-  if (data && typeof data === "object") {
-    for (const key in data) {
-      if (Object.prototype.hasOwnProperty.call(data, key)) {
-        list.push({ id: key, ...data[key] });
-      }
-    }
-  }
-  recentDonationsList = list;
+watchPublicRecords("recent-donations", (records) => {
+  recentDonationsList = records;
   refreshDonationCount();
-});
+}, error => console.error("Failed to load donation totals:", error));
 
 const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
 
@@ -503,8 +493,7 @@ profileForm?.addEventListener("submit", (e) => {
     return;
   }
 
-  const updatedData = {
-    ...currentDonorData,
+  const profileChanges = {
     fullName: fd.get("fullName")?.toString().trim() || "",
     phone: fd.get("phone")?.toString().trim() || "",
     bloodGroup: fd.get("bloodGroup")?.toString().trim() || "",
@@ -520,19 +509,14 @@ profileForm?.addEventListener("submit", (e) => {
       fd.get("dateOfBirth")?.toString() || currentDonorData.dateOfBirth || "",
     gender: fd.get("gender")?.toString() || currentDonorData.gender || "",
     email: emailChanged ? newEmail : currentUser.email,
-    role: fd.get("role")?.toString().trim() || "member",
   };
 
-  updatedData.isPhoneHidden = updatedData.gender === "Female" || Boolean(currentDonorData.isPhoneHidden);
-
-  if (currentDonorData.profilePhoto) {
-    updatedData.profilePhoto = currentDonorData.profilePhoto;
-  }
-  delete updatedData.uid;
+  profileChanges.isPhoneHidden = profileChanges.gender === "Female" || Boolean(currentDonorData.isPhoneHidden);
 
   const userRef = ref(database, "donors/" + currentUser.uid);
-  set(userRef, updatedData)
+  update(userRef, profileChanges)
     .then(() => {
+      const updatedData = { ...currentDonorData, ...profileChanges };
       showToast("Profile updated successfully!", "success");
       updateBirthdayWish(updatedData);
       populateProfile(updatedData, updatedData.email || currentUser.email);
@@ -661,7 +645,7 @@ certBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showCertificateModal } = await import("./modules/certificate.js?v=4");
+    const { showCertificateModal } = await import("./modules/certificate.js?v=5");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -684,7 +668,7 @@ donorCardBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showDonorCardModal } = await import("./modules/certificate.js?v=4");
+    const { showDonorCardModal } = await import("./modules/certificate.js?v=5");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",

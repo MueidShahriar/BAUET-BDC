@@ -2,39 +2,65 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "events": {
       ".read": true,
-      ".write": "root.child('admins').child(auth.uid).val() === true"
+      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))"
     },
-
     "recentDonations": {
-      ".read": true,
-      ".write": "root.child('admins').child(auth.uid).val() === true"
+      ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))"
     },
-
     "stats": {
       ".read": true,
-      ".write": "root.child('admins').child(auth.uid).val() === true"
+      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      "donorIdCounter": {
+        ".write": "auth != null && !root.child('donors').child(auth.uid).exists() && newData.isNumber() && newData.val() > 300 && (!data.isNumber() || newData.val() === data.val() + 1)"
+      }
     },
-
     "feedback": {
-      ".read": "root.child('admins').child(auth.uid).val() === true",
-      ".write": "auth != null"
+      ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      "$feedbackId": {
+        ".write": "!data.exists() && newData.hasChildren(['name', 'email', 'message', 'submittedAt']) && (!newData.child('userId').exists() || (auth != null && newData.child('userId').val() === auth.uid))",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 150"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 254"
+        },
+        "message": {
+          ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 5000"
+        },
+        "submittedAt": {
+          ".validate": "newData.isString() && newData.val().length <= 35"
+        },
+        "userId": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     },
-
     "bloodRequests": {
-      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin')",
+      ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       ".write": false,
-      ".indexOn": ["status", "bloodGroup", "createdAt", "requiredAt"]
+      ".indexOn": [
+        "status",
+        "bloodGroup",
+        "createdAt",
+        "requiredAt"
+      ]
     },
-
     "adminNotifications": {
-      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin')",
-      ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin')",
-      ".indexOn": ["createdAt", "read", "type"]
+      ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      ".indexOn": [
+        "createdAt",
+        "read",
+        "type"
+      ]
     },
-
     "bloodRequestTracking": {
       ".read": false,
       ".write": false,
@@ -42,7 +68,6 @@
         ".read": "$trackingHash.matches(/^[a-f0-9]{64}$/)"
       }
     },
-
     "approvedBloodRequests": {
       ".read": false,
       ".write": false,
@@ -50,10 +75,9 @@
         ".read": "$requestId.matches(/^BR-[0-9]{8}-[A-F0-9]{10}$/)"
       }
     },
-
     "donorNotifications": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin')",
+        ".read": "(auth != null && auth.uid === $uid) || (auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
         ".write": false,
         "$notificationId": {
           "read": {
@@ -62,42 +86,40 @@
         }
       }
     },
-
     "bloodRequestIdempotency": {
       ".read": false,
       ".write": false
     },
-
     "bloodRequestLookup": {
       ".read": false,
       ".write": false
     },
-
     "bloodRequestDedup": {
       ".read": false,
       ".write": false
     },
-
     "bloodRequestRateLimits": {
       ".read": false,
       ".write": false
     },
-
     "donors": {
+      ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        "donorId": { 
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || ((!data.exists() && newData.child('role').val() === 'member' && !newData.child('isActive').exists() && newData.child('totalDonations').val() === 0) || (data.exists() && newData.child('role').val() === data.child('role').val() && newData.child('isActive').val() === data.child('isActive').val() && newData.child('totalDonations').val() === data.child('totalDonations').val() && newData.child('donorId').val() === data.child('donorId').val())))",
+        "donorId": {
           ".validate": "newData.isString()"
         }
       }
     },
-
     "admins": {
       ".read": "root.child('admins').child(auth.uid).val() === true",
-      ".write": "root.child('admins').child(auth.uid).val() === true"
+      ".write": "root.child('admins').child(auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
     },
-
     "visitorTracking": {
       "presence": {
         ".read": true,
@@ -116,20 +138,20 @@
       },
       "totalViews": {
         ".read": true,
-        ".write": "newData.isNumber() && newData.val() >= 0"
+        ".write": "newData.isNumber() && (data.isNumber() ? newData.val() === data.val() + 1 : newData.val() === 1)"
       },
       "pageViews": {
         ".read": true,
         "$page": {
           "$metric": {
-            ".write": "newData.isNumber() && newData.val() >= 0"
+            ".write": "newData.isNumber() && (data.isNumber() ? newData.val() === data.val() + 1 : newData.val() === 1)"
           }
         }
       },
       "dailyViews": {
         ".read": true,
         "$date": {
-          ".write": "newData.isNumber() && newData.val() >= 0"
+          ".write": "newData.isNumber() && (data.isNumber() ? newData.val() === data.val() + 1 : newData.val() === 1)"
         }
       }
     }

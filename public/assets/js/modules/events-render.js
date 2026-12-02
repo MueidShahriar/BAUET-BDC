@@ -1,5 +1,5 @@
 import state from './state.js';
-import { getDateParts, getEventDateValue, sortEventsByDate } from './utils.js';
+import { getDateParts, getEventDateValue, sortEventsByDate, escapeHtml } from './utils.js?v=1';
 
 const EVENT_CARD_ACCENTS = [
     { card: 'accent-rose tint-rose', month: 'text-red-700', btn: 'bg-red-600 hover:bg-red-700' },
@@ -51,14 +51,14 @@ export function renderPublicEvents() {
         return `
                 <article class="how-card ${accent.card} bg-white rounded-xl shadow-lg p-4 transform transition hover:scale-105 float-in flex gap-4 items-center flex-col sm:flex-row text-center sm:text-left">
                     <div class="flex-shrink-0 w-full sm:w-20">
-                        <div class="text-sm font-bold ${accent.month}">${parts.m || ''}</div>
-                        <div class="text-2xl font-extrabold">${parts.d || ''}</div>
-                        <div class="text-xs text-gray-500">${parts.y || ''}</div>
+                        <div class="text-sm font-bold ${accent.month}">${escapeHtml(parts.m || '')}</div>
+                        <div class="text-2xl font-extrabold">${escapeHtml(parts.d || '')}</div>
+                        <div class="text-xs text-gray-500">${escapeHtml(parts.y || '')}</div>
                     </div>
                     <div class="flex-1">
-                        <h3 class="text-lg font-bold">${event.title || ''}</h3>
-                        <p class="text-sm text-gray-600">${timeSlot}</p>
-                        <p class="mt-2 text-gray-700">${event.description || ''}</p>
+                        <h3 class="text-lg font-bold">${escapeHtml(event.title || '')}</h3>
+                        <p class="text-sm text-gray-600">${escapeHtml(timeSlot)}</p>
+                        <p class="mt-2 text-gray-700">${escapeHtml(event.description || '')}</p>
                         <div class="mt-3 flex gap-2 justify-center sm:justify-start">
                             <a href="#contact" class="px-4 py-2 ${accent.btn} text-white rounded-md inline-flex items-center gap-2">
                                 <i class="fa-solid fa-calendar-check"></i>

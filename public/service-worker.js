@@ -1,67 +1,37 @@
-const CACHE_VERSION = 'v274';
+const CACHE_VERSION = 'v275';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
   '/',
-  '/index.html',
-  '/offline.html',
   '/pages/search.html',
   '/pages/request-blood.html',
   '/pages/donationGuide.html',
+  '/offline.html',
   '/manifest.webmanifest',
-  '/assets/css/tailwind.css?v=1',
+  '/image/bauet-bdc-logo.webp',
   '/assets/css/common.css?v=153',
-  '/assets/css/card-textures.css?v=4',
+  '/assets/css/index.css?v=128',
+  '/assets/css/admin-dashboard.css?v=64',
+  '/assets/css/home.css?v=11',
+  '/assets/css/home-sections.css?v=6',
+  '/assets/css/footer.css?v=4',
   '/assets/css/site-navbar.css?v=12',
   '/assets/css/login.css?v=4',
-  '/assets/css/footer.css?v=4',
-  '/assets/css/about.css?v=6',
-  '/assets/js/pages/scroll-flow.js?v=1',
-  '/assets/css/join.css?v=8',
-  '/assets/css/donationGuide.css?v=2',
-  '/assets/js/modules/join-form.js?v=6',
-  '/assets/css/index.css?v=127',
-  '/assets/css/admin-dashboard.css?v=62',
-  '/assets/css/admin-form-polish.css?v=4',
-  '/assets/css/request-blood.css?v=8',
-  '/assets/css/profile.css?v=8',
-  '/assets/css/donor-documents.css?v=1',
-  '/assets/js/modules/certificate.js?v=4',
-  '/assets/css/home.css?v=6',
-  '/assets/css/home-sections.css?v=3',
-  '/assets/css/events.css?v=2',
-  '/assets/js/app.js?v=82',
-  '/assets/js/pages/blood-request.js?v=6',
-  '/assets/js/modules/blood-request-api.js?v=1',
-  '/assets/js/pages/static-page.js?v=30',
-  '/assets/js/pages/admin-progress.js?v=6',
-  '/assets/js/pages/home-preloader.js?v=9',
-  '/assets/js/modules/preloader.js?v=13',
-  '/assets/js/modules/carousel.js?v=4',
-  '/assets/js/modules/dashboard.js?v=3',
-  '/assets/js/modules/leaderboard.js?v=7',
-  '/assets/js/modules/stats-counter.js?v=3',
-  '/assets/js/modules/admin.js?v=16',
-  '/assets/js/modules/auth.js?v=21',
   '/assets/js/modules/header.js?v=18',
-  '/assets/js/modules/pwa-ui.js?v=1',
-  '/assets/js/modules/blood-request-admin.js?v=4',
-  '/assets/js/modules/footer.js?v=3',
-  '/assets/js/modules/back-to-top.js?v=11',
-  '/assets/js/profile.js?v=33',
-  '/assets/js/modules/auth-errors.js?v=2',
-  '/assets/js/modules/birthday-wish.js?v=6',
-  '/assets/js/modules/language-ui.js?v=8',
-  '/assets/js/modules/language-config.js?v=7',
-  '/assets/js/viewport.js',
-  '/assets/js/pages/search.js?v=33',
-  '/assets/js/modules/search.js?v=4',
-  '/assets/js/modules/utils.js',
-  '/assets/js/modules/state.js',
+  '/assets/js/pages/admin-progress.js?v=6',
+  '/assets/css/tailwind.css?v=1',
+  '/assets/css/card-textures.css?v=4',
   '/image/blood-drop.png',
-  '/image/bauet-bdc-logo.webp',
-  '/image/female.webp',
-  '/image/male.webp'
+  '/assets/js/pages/home-preloader.js?v=9',
+  '/assets/js/viewport.js',
+  '/assets/js/app.js?v=85',
+  '/assets/js/modules/footer.js?v=3',
+  '/assets/js/pages/search.js?v=34',
+  '/assets/css/request-blood.css?v=8',
+  '/assets/js/pages/static-page.js?v=30',
+  '/assets/js/pages/blood-request.js?v=6',
+  '/assets/css/donationGuide.css?v=2',
+  '/assets/js/pages/scroll-flow.js?v=1'
 ];
 
 async function cleanupOldCaches() {
@@ -74,56 +44,59 @@ async function cleanupOldCaches() {
   );
 }
 
-async function networkFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
+const PRIVATE_PAGE = /^\/pages\/(?:admin(?:-.*)?|profile|donor(?:-card)?|certificate|pdf)\.html$/i;
+
+function canCache(response) {
+  return response.ok && !response.redirected &&
+    !/\b(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') || '');
+}
+
+async function storeResponse(cache, request, response, limit) {
+  if (!canCache(response)) return;
+  await cache.put(request, response);
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - limit)).map(key => cache.delete(key)));
+}
+
+async function navigate(request, url, event) {
   try {
     const response = await fetch(request);
-    if (response && response.ok) {
-      await cache.put(request, response.clone()).catch(() => {});
+    if (!PRIVATE_PAGE.test(url.pathname) && !url.search && canCache(response)) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(RUNTIME_CACHE_NAME)
+        .then(cache => storeResponse(cache, request, copy, 90)).catch(() => {}));
     }
     return response;
-  } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    throw error;
+  } catch (_) {
+    if (!PRIVATE_PAGE.test(url.pathname)) {
+      const cached = await caches.match(url.pathname === '/index.html' ? '/' : url.pathname);
+      if (cached) return cached;
+    }
+    return caches.match('/offline.html');
   }
 }
 
-async function cacheFirst(request, cacheName) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(request) || await caches.match(request);
-  if (cached) return cached;
+async function loadAsset(request, event, { stable, media }) {
+  const cached = await caches.match(request);
+  if (cached && stable) return cached;
 
-  const response = await fetch(request);
-  if (response && response.ok) {
-    await cache.put(request, response.clone()).catch(() => {});
-  }
-  return response;
-}
-
-async function staleWhileRevalidate(request, cacheName, event) {
-  const cache = await caches.open(cacheName);
-  const cached = await cache.match(request) || await caches.match(request);
-  const networkUpdate = fetch(request)
-    .then(async (response) => {
-      if (response && response.ok) {
-        await cache.put(request, response.clone()).catch(() => {});
-      }
-      return response;
-    });
-
-  if (cached) {
-    event.waitUntil(networkUpdate.catch(() => undefined));
-    return cached;
-  }
-
-  return networkUpdate;
+  const update = fetch(request).then(response => {
+    if (canCache(response)) {
+      const copy = response.clone();
+      event.waitUntil(caches.open(media ? RUNTIME_CACHE_NAME : STATIC_CACHE_NAME)
+        .then(cache => storeResponse(cache, request, copy, media ? 90 : 160)).catch(() => {}));
+    }
+    return response;
+  });
+  if (!cached) return update;
+  event.waitUntil(update.catch(() => {}));
+  return cached;
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(cache => cache.addAll(PRECACHE_URLS.map(url => new Request(url, { cache: 'reload' }))))
   );
 });
 
@@ -132,46 +105,27 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    cleanupOldCaches().then(() => self.clients.claim())
-  );
+  event.waitUntil(cleanupOldCaches().then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || request.headers.has('Authorization')) return;
+  if (request.method !== 'GET' || request.headers.has('Authorization') || request.headers.has('Range')) return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname === '/api' || url.pathname.startsWith('/api/')) return;
-
-  const isHtmlRequest =
-    request.mode === 'navigate' ||
-    request.destination === 'document';
-  const isAssetRequest =
-    request.destination === 'script' ||
-    request.destination === 'style';
-
-  if (isHtmlRequest) {
-    event.respondWith(
-      networkFirst(request, STATIC_CACHE_NAME)
-        .catch(() => caches.match('/offline.html'))
-        .then((response) => response || caches.match('/index.html'))
-    );
+  if (url.origin !== self.location.origin || /^\/(api|chat)(?:\/|$)/i.test(url.pathname)) return;
+  if (request.mode === 'navigate' || request.destination === 'document') {
+    event.respondWith(navigate(request, url, event));
     return;
   }
 
-  if (isAssetRequest) {
-    event.respondWith(
-      staleWhileRevalidate(request, STATIC_CACHE_NAME, event)
-        .catch(() => Response.error())
-    );
-    return;
-  }
-
-  // Only media files are cache-first. Fetch/XHR responses use the network.
-  if (['image', 'font', 'manifest'].includes(request.destination)) {
-    event.respondWith(
-      cacheFirst(request, RUNTIME_CACHE_NAME).catch(() => Response.error())
-    );
+  const isMedia = url.pathname.startsWith('/image/') && request.destination === 'image';
+  const isCode = url.pathname.startsWith('/assets/') && ['script', 'style', 'font'].includes(request.destination);
+  const isManifest = url.pathname === '/manifest.webmanifest' && request.destination === 'manifest';
+  if (isMedia || isCode || isManifest) {
+    const versioned = /^\?v=\d+$/.test(url.search);
+    if (url.search && !versioned) return;
+    const stable = isMedia || versioned;
+    event.respondWith(loadAsset(request, event, { stable, media: isMedia }).catch(() => Response.error()));
   }
 });
