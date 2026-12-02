@@ -95,20 +95,305 @@ function revealAdminHome() {
     document.dispatchEvent(new Event('preloader:done'));
 }
 
-function skeletonCardsMarkup(label = 'Loading data...', i18nKey = '') {
-    const cards = Array.from({ length: 3 }, () => `
+function skeletonCardMarkup(section) {
+    const line = modifier => `<span class="admin-skeleton-line${modifier ? ` ${modifier}` : ''}"></span>`;
+    const action = '<span class="admin-skeleton-action"></span>';
+
+    if (section === 'events') {
+        return `
+            <article class="admin-event-card admin-skeleton-card--event" aria-hidden="true">
+                <div class="admin-event-card__date-badge">${line('admin-skeleton-line--badge')}${line('admin-skeleton-line--day')}</div>
+                <div class="admin-event-card__body">
+                    ${line('admin-skeleton-line--title')}
+                    <div class="admin-event-card__meta">${line('admin-skeleton-line--meta')}${line('admin-skeleton-line--meta')}</div>
+                    <div class="admin-event-card__meta">${line('admin-skeleton-line--wide')}</div>
+                    ${line('admin-skeleton-line--description')}
+                </div>
+                <div class="admin-event-card__actions">${action}${action}</div>
+            </article>
+        `;
+    }
+
+    if (section === 'recent') {
+        return `
+            <article class="admin-event-card admin-skeleton-card--recent" aria-hidden="true">
+                <div class="admin-event-card__body">
+                    <div class="recent-donor-info">
+                        <div class="admin-event-card__title admin-recent-donor-heading">
+                            ${line('admin-skeleton-line--title')}
+                            <span class="admin-recent-blood-badge admin-skeleton-pill"></span>
+                        </div>
+                        <div class="admin-event-card__meta">${line('admin-skeleton-line--meta')}${line('admin-skeleton-line--meta')}</div>
+                        <div class="admin-event-card__meta">${line('admin-skeleton-line--wide')}</div>
+                        <div class="admin-event-card__meta">${line('admin-skeleton-line--wide')}</div>
+                    </div>
+                    <div class="recent-patient-info">
+                        <div class="admin-event-card__meta">${line('admin-skeleton-line--subheading')}</div>
+                        <div class="admin-event-card__meta">${line('admin-skeleton-line--meta')}${line('admin-skeleton-line--meta')}</div>
+                        <div class="admin-event-card__meta">${line('admin-skeleton-line--wide')}${line('admin-skeleton-line--meta')}</div>
+                    </div>
+                </div>
+                <div class="admin-event-card__actions">${action}${action}</div>
+            </article>
+        `;
+    }
+
+    if (section === 'members') {
+        const detailRows = Array.from({ length: 8 }, () => `
+            <div class="admin-member-card__detail-row">
+                <i class="admin-skeleton-avatar admin-skeleton-icon"></i>
+                <strong>${line('admin-skeleton-line--label')}</strong>
+                <span>${line('admin-skeleton-line--value')}</span>
+            </div>
+        `).join('');
+        return `
+            <article class="admin-member-card admin-skeleton-card--member" aria-hidden="true">
+                <div class="admin-member-card__summary">
+                    <div class="admin-member-card__avatar"><span class="admin-skeleton-avatar"></span></div>
+                    <div class="admin-member-card__body">
+                        <div class="admin-member-card__top">
+                            ${line('admin-skeleton-line--member-name')}
+                            <span class="admin-member-card__blood admin-skeleton-pill"></span>
+                        </div>
+                        <div class="admin-member-card__status-row">
+                            <span class="admin-member-badge admin-member-badge--eligible admin-skeleton-pill"></span>
+                            <span class="admin-member-badge admin-member-badge--member admin-skeleton-pill"></span>
+                        </div>
+                        <span class="donor-badge admin-member-reputation-badge admin-skeleton-pill"></span>
+                        <div class="admin-member-card__id admin-skeleton-pill">${line('admin-skeleton-line--meta')}</div>
+                    </div>
+                </div>
+                <div class="admin-member-card__info">${detailRows}</div>
+                <div class="admin-member-card__actions">${action}${action}${action}${action}</div>
+            </article>
+        `;
+    }
+
+    if (section === 'search') {
+        const infoRows = Array.from({ length: 4 }, () => `
+            <div class="info-row">
+                <i class="admin-skeleton-avatar admin-skeleton-icon"></i>
+                <div class="info-text">${line('admin-skeleton-line--wide')}</div>
+            </div>
+        `).join('');
+        return `
+            <article class="donor-card admin-skeleton-card--search" aria-hidden="true">
+                <div class="donor-card__content flex flex-col sm:flex-row sm:items-center justify-between">
+                    <div class="flex-1 min-w-0 mb-2 sm:mb-0">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="admin-skeleton-avatar admin-skeleton-avatar--search"></span>
+                            <div class="donor-card__name-row">
+                                ${line('admin-skeleton-line--member-name')}
+                                <span class="admin-skeleton-dot"></span>
+                            </div>
+                        </div>
+                        <div class="info-stack sm:hidden">${infoRows}</div>
+                        <div class="hidden sm:flex sm:flex-col text-xs text-gray-600 gap-1 mt-1">
+                            ${line('admin-skeleton-line--meta')}${line('admin-skeleton-line--wide')}
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 hidden sm:flex flex-col items-start md:items-end justify-end text-xs text-gray-500 mt-2 sm:mt-0 whitespace-nowrap">
+                        ${line('admin-skeleton-line--meta')}
+                        ${line('admin-skeleton-line--meta')}
+                    </div>
+                </div>
+            </article>
+        `;
+    }
+
+    if (section === 'feedback') {
+        return `
+            <article class="admin-event-card admin-skeleton-card--feedback" aria-hidden="true">
+                <div class="admin-event-card__date-badge">${line('admin-skeleton-line--badge')}${line('admin-skeleton-line--day')}</div>
+                <div class="admin-event-card__body">
+                    ${line('admin-skeleton-line--title')}
+                    <div class="admin-event-card__meta">${line('admin-skeleton-line--meta')}${line('admin-skeleton-line--meta')}</div>
+                    ${line('admin-skeleton-line--description')}${line('admin-skeleton-line--wide')}
+                </div>
+                <div class="admin-event-card__actions">${action}</div>
+            </article>
+        `;
+    }
+
+    if (section === 'requests') {
+        const control = '<span class="admin-skeleton-control"></span>';
+        return `
+            <article class="admin-request-card admin-skeleton-card--request" aria-hidden="true">
+                <div class="admin-request-card__head">
+                    <div class="admin-request-blood">${line('admin-skeleton-line--blood')}</div>
+                    <div class="admin-request-card__title">
+                        <div>${line('admin-skeleton-line--request-title')}<span class="admin-request-status admin-skeleton-pill"></span></div>
+                        <p>${line('admin-skeleton-line--wide')}${line('admin-skeleton-line--meta')}</p>
+                    </div>
+                    <div class="admin-request-card__controls">${control}${control}</div>
+                </div>
+                <div class="admin-request-card__quick">${line('admin-skeleton-line--quick')}${line('admin-skeleton-line--quick')}${line('admin-skeleton-line--quick')}</div>
+            </article>
+        `;
+    }
+
+    return `
         <div class="admin-skeleton-card" aria-hidden="true">
             <span class="admin-skeleton-avatar"></span>
             <span class="admin-skeleton-lines">
-                <span class="admin-skeleton-line admin-skeleton-line--title"></span>
-                <span class="admin-skeleton-line"></span>
-                <span class="admin-skeleton-line admin-skeleton-line--short"></span>
+                ${line('admin-skeleton-line--title')}
+                ${line('admin-skeleton-line--wide')}
+                ${line('admin-skeleton-line--short')}
             </span>
-            <span class="admin-skeleton-action"></span>
+            ${action}
         </div>
-    `).join('');
+    `;
+}
+
+function skeletonCardsMarkup(label = 'Loading data...', i18nKey = '', section = 'generic') {
+    const cards = Array.from({ length: 3 }, () => skeletonCardMarkup(section)).join('');
     const translationAttribute = i18nKey ? ` data-i18n="${i18nKey}"` : '';
     return `<span class="admin-skeleton-status"${translationAttribute}>${label}</span>${cards}`;
+}
+
+function routeSectionSkeletonMarkup(section) {
+    const line = modifier => `<span class="admin-skeleton-line${modifier ? ` ${modifier}` : ''}"></span>`;
+    const field = (wide = false) => `
+        <div class="admin-route-skeleton__form-field${wide ? ' admin-route-skeleton__form-field--wide' : ''}" aria-hidden="true">
+            ${line('admin-route-skeleton__form-label')}
+            ${line('admin-route-skeleton__form-input')}
+        </div>
+    `;
+    const formActions = `
+        <div class="admin-form-actions admin-route-skeleton__form-actions" aria-hidden="true">
+            <span class="admin-skeleton-control"></span>
+            <span class="admin-skeleton-control admin-skeleton-control--secondary"></span>
+        </div>
+    `;
+    const requestFilter = () => `
+        <label aria-hidden="true">
+            ${line('admin-route-skeleton__form-label')}
+            ${line('admin-route-skeleton__form-input')}
+        </label>
+    `;
+    const listHeading = `
+        <div class="admin-list-section__title" aria-hidden="true">
+            <span class="admin-skeleton-avatar admin-skeleton-icon"></span>
+            ${line('admin-skeleton-line--subheading')}
+        </div>
+    `;
+    const loadingLabels = {
+        events: 'Loading events...',
+        recent: 'Loading recent donations...',
+        members: 'Loading members...',
+        search: 'Loading donors...',
+        feedback: 'Loading feedback...',
+        requests: 'Loading blood requests...'
+    };
+    const list = `<div class="admin-skeleton-list">${skeletonCardsMarkup(loadingLabels[section] || 'Loading data...', '', section)}</div>`;
+    let content = list;
+
+    if (section === 'events') {
+        content = `
+            <div class="admin-panel-card">
+                <div class="admin-form-grid admin-route-skeleton__form" aria-hidden="true">
+                    ${Array.from({ length: 4 }, () => field()).join('')}
+                    ${field(true)}
+                    ${formActions}
+                </div>
+                <div class="admin-list-section">${listHeading}${list}</div>
+            </div>
+        `;
+    } else if (section === 'recent') {
+        content = `
+            <div class="admin-panel-card">
+                <div class="admin-form-grid admin-route-skeleton__form" aria-hidden="true">
+                    <div class="admin-form-section-title admin-form-section-title--patient">${line('admin-skeleton-line--subheading')}</div>
+                    ${Array.from({ length: 5 }, () => field()).join('')}
+                    <div class="admin-form-section-title admin-form-section-title--donor">${line('admin-skeleton-line--subheading')}</div>
+                    ${Array.from({ length: 10 }, () => field()).join('')}
+                    ${formActions}
+                </div>
+                <div class="admin-list-section">${listHeading}${list}</div>
+            </div>
+        `;
+    } else if (section === 'members') {
+        content = `
+            <div class="admin-panel-card">
+                <div class="admin-member-search-panel">
+                    <div class="admin-member-search-panel__header" aria-hidden="true">
+                        <div class="admin-member-search-panel__title">
+                            <span class="admin-member-search-panel__icon"><span class="admin-skeleton-avatar admin-skeleton-icon"></span></span>
+                            <div>
+                                <p class="admin-member-search-panel__label">${line('admin-skeleton-line--subheading')}</p>
+                                <p class="admin-member-search-panel__hint">${line('admin-skeleton-line--wide')}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="admin-member-search-panel__grid" aria-hidden="true">
+                        ${Array.from({ length: 3 }, () => field()).join('')}
+                        <div class="admin-member-search-panel__actions">
+                            <span class="admin-member-search-panel__btn admin-member-search-panel__btn--primary admin-skeleton-control"></span>
+                            <span class="admin-member-search-panel__btn admin-member-search-panel__btn--ghost admin-skeleton-control"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="admin-form-grid admin-route-skeleton__form" aria-hidden="true">
+                    ${Array.from({ length: 9 }, () => field()).join('')}
+                    ${formActions}
+                </div>
+                <div class="admin-list-section">${listHeading}${list}</div>
+            </div>
+        `;
+    } else if (section === 'search') {
+        content = `
+            <div class="admin-route-skeleton__search-card">
+                <div class="admin-route-skeleton__search-heading" aria-hidden="true">
+                    <span class="admin-skeleton-avatar admin-skeleton-icon"></span>
+                    ${line('admin-skeleton-line--subheading')}
+                </div>
+                <div class="admin-route-skeleton__search-filters" aria-hidden="true">
+                    ${field()}
+                    <div class="admin-route-skeleton__checkbox">
+                        <span class="admin-skeleton-control admin-skeleton-control--checkbox"></span>
+                        ${line('admin-skeleton-line--wide')}
+                    </div>
+                </div>
+                ${list}
+            </div>
+        `;
+    } else if (section === 'feedback') {
+        content = `<div class="admin-panel-card"><div class="admin-list-section">${list}</div></div>`;
+    } else if (section === 'requests') {
+        content = `
+            <div class="admin-panel-card admin-request-panel">
+                <div class="admin-request-filters" aria-hidden="true">
+                    ${Array.from({ length: 6 }, requestFilter).join('')}
+                    <span class="admin-skeleton-control admin-skeleton-control--secondary"></span>
+                </div>
+                <div class="admin-request-summary" aria-hidden="true">
+                    <span>${line('admin-skeleton-line--meta')}${line('admin-skeleton-line--meta')}</span>
+                    <span>${line('admin-skeleton-line--meta')}${line('admin-skeleton-line--meta')}</span>
+                </div>
+                <div class="admin-blood-request-list">${list}</div>
+            </div>
+        `;
+    }
+
+    return `<div class="admin-route-skeleton__panel admin-route-skeleton__panel--${section}">${content}</div>`;
+}
+
+function getAdminListSkeletonSection(list) {
+    const sectionByListId = {
+        'admin-events-list': 'events',
+        'admin-recent-donations-list': 'recent',
+        'admin-members-list': 'members',
+        'admin-feedback-list': 'feedback',
+        'admin-blood-request-list': 'requests',
+        'search-loading': 'search',
+        'search-results': 'search'
+    };
+    if (sectionByListId[list.id]) return sectionByListId[list.id];
+
+    const section = list.closest('[data-panel]')?.dataset.panel;
+    return ['events', 'recent', 'members', 'search', 'feedback', 'requests'].includes(section)
+        ? section
+        : 'generic';
 }
 
 function initAdminSkeletons(isAdminRoute) {
@@ -119,18 +404,20 @@ function initAdminSkeletons(isAdminRoute) {
         const statusText = message.querySelector('.loading-banner__text');
         const label = statusText?.textContent.trim() || 'Loading data...';
         const i18nKey = statusText?.dataset.i18n || '';
+        const section = getAdminListSkeletonSection(message);
         message.classList.add('admin-skeleton-list');
         message.setAttribute('aria-live', 'polite');
-        message.innerHTML = skeletonCardsMarkup(label, i18nKey);
+        message.innerHTML = skeletonCardsMarkup(label, i18nKey, section);
     });
 
     scope.querySelectorAll('#search-loading').forEach(message => {
         const statusText = message.querySelector('.search-loading__text');
         const label = statusText?.textContent.trim() || 'Loading donors...';
         const i18nKey = statusText?.dataset.i18n || '';
+        const section = getAdminListSkeletonSection(message);
         message.classList.add('admin-skeleton-list');
         message.setAttribute('role', 'status');
-        message.innerHTML = skeletonCardsMarkup(label, i18nKey);
+        message.innerHTML = skeletonCardsMarkup(label, i18nKey, section);
     });
 
     scope.querySelectorAll('#admin-feedback-list').forEach(list => {
@@ -139,7 +426,7 @@ function initAdminSkeletons(isAdminRoute) {
         placeholder.className = 'admin-list-message admin-skeleton-list';
         placeholder.setAttribute('role', 'status');
         placeholder.setAttribute('aria-live', 'polite');
-        placeholder.innerHTML = skeletonCardsMarkup('Loading feedback...');
+        placeholder.innerHTML = skeletonCardsMarkup('Loading feedback...', '', 'feedback');
         list.append(placeholder);
     });
 }
@@ -154,14 +441,9 @@ function showAdminRouteSkeleton() {
         const requestedSection = new URLSearchParams(window.location.search).get('section');
         const section = document.body.dataset.adminSection || requestedSection || 'events';
         const isDashboard = document.body.classList.contains('admin-dashboard-page') && !requestedSection;
-        const fieldCount = {
-            events: 5,
-            recent: 10,
-            members: 6,
-            search: 2,
-            feedback: 0,
-            requests: 6
-        }[section] ?? 2;
+        const sectionClass = ['events', 'recent', 'members', 'search', 'feedback', 'requests'].includes(section)
+            ? section
+            : 'default';
         const overviewCards = Array.from({ length: 6 }, () => `
             <div class="admin-route-skeleton__overview-card" aria-hidden="true">
                 <span class="admin-skeleton-avatar"></span>
@@ -172,18 +454,13 @@ function showAdminRouteSkeleton() {
                 <span class="admin-skeleton-value"></span>
             </div>
         `).join('');
-        const fields = Array.from({ length: fieldCount }, (_, index) => `
-            <span class="admin-route-skeleton__field${section === 'events' && index === fieldCount - 1 ? ' admin-route-skeleton__field--wide' : ''}" aria-hidden="true">
-                <span class="admin-skeleton-line"></span>
-            </span>
-        `).join('');
 
         skeleton = document.createElement('div');
         skeleton.className = 'admin-route-skeleton';
         skeleton.setAttribute('role', 'status');
         skeleton.innerHTML = `
             <div class="admin-route-skeleton__sidebar" aria-hidden="true">
-                ${Array.from({ length: 8 }, (_, index) => `
+                ${Array.from({ length: 6 }, (_, index) => `
                     <div class="admin-route-skeleton__sidebar-item${index === 0 ? ' is-active' : ''}">
                         <span class="admin-skeleton-avatar"></span>
                         <span class="admin-skeleton-line"></span>
@@ -200,17 +477,7 @@ function showAdminRouteSkeleton() {
                 </div>
                 ${isDashboard ? '<div class="admin-route-skeleton__report" aria-hidden="true"><span class="admin-skeleton-line"></span></div>' : ''}
                 ${isDashboard ? `<div class="admin-route-skeleton__overview">${overviewCards}</div>` : ''}
-                <div class="admin-route-skeleton__panel">
-                    <div class="admin-route-skeleton__panel-header" aria-hidden="true">
-                        <span class="admin-skeleton-avatar"></span>
-                        <span class="admin-skeleton-lines">
-                            <span class="admin-skeleton-line admin-skeleton-line--title"></span>
-                            <span class="admin-skeleton-line admin-skeleton-line--short"></span>
-                        </span>
-                    </div>
-                    ${fields ? `<div class="admin-route-skeleton__fields">${fields}</div>` : ''}
-                    <div class="admin-skeleton-list">${skeletonCardsMarkup('Loading dashboard...')}</div>
-                </div>
+                ${isDashboard ? '' : routeSectionSkeletonMarkup(sectionClass)}
             </div>
         `;
         main.prepend(skeleton);

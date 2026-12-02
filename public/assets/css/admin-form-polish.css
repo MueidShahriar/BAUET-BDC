@@ -111,7 +111,7 @@ body.admin-section-page[data-admin-section="members"]
 
 body.admin-section-page:is([data-admin-section="recent"], [data-admin-section="members"])
     #admin-panel :is(#admin-recent-donor-form, #admin-member-form, .admin-member-search-panel) .fi {
-    color: #a899a5 !important;
+    color: var(--admin-form-accent) !important;
 }
 
 body.admin-section-page:is([data-admin-section="recent"], [data-admin-section="members"])
@@ -164,6 +164,22 @@ body.admin-section-page[data-admin-section="members"] #admin-panel .admin-member
     background: #fff5f7 !important;
     color: #be123c !important;
     box-shadow: none !important;
+}
+
+body.admin-section-page[data-admin-section="members"] #admin-panel .admin-member-search-panel__btn--ghost i {
+    color: var(--admin-form-accent);
+}
+
+body.admin-section-page[data-admin-section="members"] #admin-panel .admin-member-search-panel__status {
+    align-self: flex-end;
+    margin-left: auto;
+}
+
+body.admin-section-page[data-admin-section="members"] #admin-panel .admin-section-header .admin-dashboard-icon {
+    border-color: rgba(255, 255, 255, 0.28);
+    background: linear-gradient(135deg, #e11d48, #be123c);
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(190, 18, 60, 0.24);
 }
 
 body.admin-section-page[data-admin-section="members"] #admin-panel .admin-member-search-panel__label {
