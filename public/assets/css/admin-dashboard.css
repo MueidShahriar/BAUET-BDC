@@ -904,7 +904,15 @@ body:is(.admin-dashboard-page, .admin-section-page) .site-navbar :is(#login-btn,
     }
 }
 
-/* Hide public sections while admin access is checked. */
+/* Keep the branded header without exposing public navigation while auth resolves. */
+body:is(.admin-dashboard-page, .admin-section-page):not(.admin-mode) > .site-navbar
+    :is(#desktop-nav-menu, .navbar-actions, #mobile-menu),
+body:is(.admin-dashboard-page, .admin-section-page) > .site-navbar
+    :is(#mobile-login-btn, #login-btn:not(.nav-avatar-btn)) {
+    display: none !important;
+}
+
+/* The dashboard template shares public markup, but never displays those sections. */
 body:is(.admin-dashboard-page, .admin-section-page) main > section:not(#admin-panel) {
     display: none !important;
 }
