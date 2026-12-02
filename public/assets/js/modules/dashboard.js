@@ -6,6 +6,12 @@ import { flushPendingCounts } from './stats-counter.js?v=3';
 const CHART_RETRY_DELAY_MS = 350;
 const lazyChartSection = document.querySelector('#dashboard-insights[data-chart-src]');
 
+function setDashboardChartsLoading(isLoading) {
+    if (lazyChartSection) {
+        lazyChartSection.setAttribute('aria-busy', Boolean(isLoading).toString());
+    }
+}
+
 function scheduleDashboardChartRetry() {
     if (state.dashboardChartRetryTimer) return;
     const hasChartCanvas = document.getElementById('ageGroupChart')
@@ -226,6 +232,7 @@ export function refreshDashboardCharts() {
     updateAgeGroupChart();
     updateMonthlyDonationsChart();
     updateBloodGroupChart();
+    setDashboardChartsLoading(false);
 }
 
 function loadHomepageCharts() {
@@ -233,6 +240,7 @@ function loadHomepageCharts() {
     script.src = lazyChartSection.dataset.chartSrc;
     script.addEventListener('load', refreshDashboardCharts, { once: true });
     script.addEventListener('error', () => {
+        setDashboardChartsLoading(false);
         lazyChartSection.querySelector('[data-chart-error]').hidden = false;
     }, { once: true });
     document.head.append(script);

@@ -20,6 +20,28 @@ function normalizePhone(value) {
     return digits.replace(/^880(?=1\d{9})/, '0');
 }
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function requestBloodHref(bloodGroup = '') {
+    const page = window.location.pathname.includes('/pages/') ? 'request-blood.html' : 'pages/request-blood.html';
+    return bloodGroup ? `${page}?bloodGroup=${encodeURIComponent(bloodGroup)}` : page;
+}
+
+function emptySearchState(message = 'No donors found.') {
+    return `<div class="search-empty-state">
+        <span aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
+        <div><strong>${escapeHtml(message)}</strong><p>Submit a secure request so the club can coordinate with matching donors.</p></div>
+        <a class="ui-button" href="${requestBloodHref()}"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Submit blood request</a>
+    </div>`;
+}
+
 function getEligibilityMeta(lastDonateDate) {
     const eligibility = getDonorEligibilityStatus(lastDonateDate);
 
@@ -94,7 +116,8 @@ function renderDonorCardPublic(d) {
                 </div>
            </div>`;
     return `
-        <div class="donor-card ${isInactive ? 'donor-card--inactive' : ''} bg-white p-4 rounded-lg shadow-sm flex flex-col sm:flex-row sm:items-center justify-between">
+        <div class="donor-card ${isInactive ? 'donor-card--inactive' : ''} bg-white p-4 rounded-lg shadow-sm">
+            <div class="donor-card__content flex flex-col sm:flex-row sm:items-center justify-between">
             <div class="flex-1 min-w-0 mb-2 sm:mb-0">
                 <div class="flex items-center gap-2 mb-1">
                     ${avatarHtml}
@@ -150,6 +173,7 @@ function renderDonorCardPublic(d) {
                 </div>
                 ${contactDesktop}
             </div>
+            </div>
         </div>
     `;
 }
@@ -175,7 +199,7 @@ export function renderSearchResults(filteredDonors) {
     const searchResults = document.getElementById('search-results');
     if (!searchResults) return;
     if (filteredDonors.length === 0) {
-        searchResults.innerHTML = '<div class="text-gray-500 italic">No donors found.</div>';
+        searchResults.innerHTML = emptySearchState();
     } else {
         const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${filteredDonors.length}</span> donor(s)</div>`;
         searchResults.innerHTML = header + filteredDonors.map(renderDonorCardPublic).join('');

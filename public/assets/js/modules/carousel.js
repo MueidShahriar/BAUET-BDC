@@ -114,9 +114,14 @@ function resetBootstrapCarousel(carousel, itemCount) {
     $(carousel).carousel(0);
 }
 
-function getRecentDonationSlide(entry, index) {
+function getRecentDonationSlide(entry, index, animationDirection = '') {
     const d = resolveRecentDonationEntry(entry);
     const donationDate = formatDate(d.date);
+    const animationClass = animationDirection === 'next'
+        ? ' recent-card--entering-next'
+        : animationDirection === 'prev'
+            ? ' recent-card--entering-prev'
+            : '';
 
     const donorName = getTextValue(
         d.name || d.donorName || d.fullName,
@@ -144,7 +149,7 @@ function getRecentDonationSlide(entry, index) {
 
     return `
         <div class="${itemClass}">
-            <article class="recent-card mx-auto max-w-2xl w-full">
+            <article class="recent-card mx-auto max-w-2xl w-full${animationClass}">
 
                 <span class="recent-card__halo" aria-hidden="true"></span>
                 <div class="recent-card__summary">
@@ -255,8 +260,12 @@ function updateNativeControls(carousel) {
         : '';
 }
 
-function showNativeDonation(carousel, carouselInner) {
-    carouselInner.innerHTML = getRecentDonationSlide(nativeDonations[nativeActiveIndex], 0);
+function showNativeDonation(carousel, carouselInner, animationDirection = '') {
+    carouselInner.innerHTML = getRecentDonationSlide(
+        nativeDonations[nativeActiveIndex],
+        0,
+        animationDirection
+    );
     updateNativeControls(carousel);
 }
 
@@ -266,10 +275,11 @@ function initNativeCarousel(carousel) {
     carousel.addEventListener('click', (event) => {
         const control = event.target.closest('button[data-slide]');
         if (!control || nativeDonations.length < 2 || state.recentLoaderState) return;
-        const step = control.dataset.slide === 'prev' ? -1 : 1;
+        const direction = control.dataset.slide;
+        const step = direction === 'prev' ? -1 : 1;
         const total = nativeDonations.length;
         nativeActiveIndex = (nativeActiveIndex + step + total) % total;
-        showNativeDonation(carousel, carouselInner);
+        showNativeDonation(carousel, carouselInner, direction);
     });
     window.addEventListener('languageChanged', () => updateNativeControls(carousel));
     updateNativeControls(carousel);

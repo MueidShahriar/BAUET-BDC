@@ -13,6 +13,7 @@ let appCheck = null;
 let appCheckRequired = false;
 let appCheckReady = Promise.resolve();
 let copyToastTimer = 0;
+let qrLibraryPromise = null;
 
 function escapeHtml(value) {
     return String(value ?? '')
@@ -141,10 +142,59 @@ function setSubmitting(submitting) {
     button.querySelector('.submit-label').textContent = submitting ? 'Submitting securely…' : 'Submit Blood Request';
 }
 
+function trackingUrl(requestId) {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = 'track-request';
+    url.searchParams.set('track', requestId);
+    return url.href;
+}
+
+function loadQrLibrary() {
+    if (window.QRCode) return Promise.resolve(window.QRCode);
+    if (qrLibraryPromise) return qrLibraryPromise;
+    qrLibraryPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+        script.crossOrigin = 'anonymous';
+        script.referrerPolicy = 'no-referrer';
+        script.onload = () => window.QRCode ? resolve(window.QRCode) : reject(new Error('QR library unavailable'));
+        script.onerror = () => reject(new Error('QR library unavailable'));
+        document.head.appendChild(script);
+    });
+    return qrLibraryPromise;
+}
+
+async function renderTrackingQr(url) {
+    const target = document.getElementById('success-tracking-qr');
+    if (!target) return;
+    target.classList.add('is-loading');
+    try {
+        const QRCode = await loadQrLibrary();
+        target.innerHTML = '';
+        new QRCode(target, {
+            text: url,
+            width: 148,
+            height: 148,
+            colorDark: '#172033',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+        });
+        target.classList.remove('is-loading');
+    } catch (_) {
+        target.classList.remove('is-loading');
+        target.classList.add('is-unavailable');
+        target.innerHTML = '<span><i class="fa-solid fa-link" aria-hidden="true"></i></span><small>Copy the tracking link instead</small>';
+    }
+}
+
 function showSuccess(result) {
     const success = document.getElementById('request-success');
     document.getElementById('success-request-id').textContent = result.requestId;
     document.getElementById('tracking-request-id').value = result.requestId;
+    const url = trackingUrl(result.requestId);
+    document.getElementById('success-tracking-link').value = url;
+    renderTrackingQr(url);
     success.hidden = false;
     success.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -379,7 +429,8 @@ function init() {
         document.getElementById('requisition-file-name').textContent = file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Choose a secure document';
     });
     document.querySelectorAll('[data-copy-target]').forEach(button => button.addEventListener('click', async () => {
-        const text = document.getElementById(button.dataset.copyTarget)?.textContent || '';
+        const target = document.getElementById(button.dataset.copyTarget);
+        const text = target?.value || target?.textContent || '';
         if (!text || !(await copyText(text))) return;
         button.setAttribute('aria-label', 'Copied');
         showCopyToast();
@@ -389,7 +440,18 @@ function init() {
         document.getElementById('request-tracking-form').requestSubmit();
         document.getElementById('track-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    const approvedRequestId = new URLSearchParams(window.location.search).get('approved')?.trim().toUpperCase();
+    const params = new URLSearchParams(window.location.search);
+    const requestedBloodGroup = params.get('bloodGroup')?.trim().toUpperCase();
+    if (requestedBloodGroup) {
+        const option = document.querySelector(`input[name="bloodGroup"][value="${CSS.escape(requestedBloodGroup)}"]`);
+        if (option) option.checked = true;
+    }
+    const trackRequestId = params.get('track')?.trim().toUpperCase();
+    if (REQUEST_ID_PATTERN.test(trackRequestId || '') || PREVIOUS_REQUEST_ID_PATTERN.test(trackRequestId || '')) {
+        document.getElementById('tracking-request-id').value = trackRequestId;
+        window.setTimeout(() => document.getElementById('request-tracking-form')?.requestSubmit(), 0);
+    }
+    const approvedRequestId = params.get('approved')?.trim().toUpperCase();
     if (REQUEST_ID_PATTERN.test(approvedRequestId || '') || PREVIOUS_REQUEST_ID_PATTERN.test(approvedRequestId || '') || LEGACY_REQUEST_ID_PATTERN.test(approvedRequestId || '')) {
         if (stopTracking) stopTracking();
         let active = true;

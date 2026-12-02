@@ -9101,3 +9101,40 @@ canvas {
         font-size: 0.71rem;
     }
 }
+.search-page .search-skeleton-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.search-page .search-skeleton-list.hidden { display: none; }
+.search-page .search-skeleton-card { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: 0.8rem; min-height: 7.4rem; padding: 1rem; border: 1px solid #e8edf3; border-radius: 0.9rem; background: #fff; }
+.search-page .search-skeleton-card > span { width: 3rem; aspect-ratio: 1; border-radius: 50%; background: #eef2f6; }
+.search-page .search-skeleton-card > div { display: grid; gap: 0.55rem; }
+.search-page .search-skeleton-card i,
+.search-page .search-skeleton-card b { position: relative; display: block; overflow: hidden; height: 0.72rem; border-radius: 999px; background: #eef2f6; }
+.search-page .search-skeleton-card i:first-child { width: min(50%, 9rem); }
+.search-page .search-skeleton-card i:nth-child(2) { width: min(75%, 16rem); }
+.search-page .search-skeleton-card b { width: min(100%, 22rem); height: 2rem; border-radius: 0.55rem; }
+.search-page .search-skeleton-card :is(span, i, b) { position: relative; overflow: hidden; }
+.search-page .search-skeleton-card :is(span, i, b)::after { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: search-skeleton-shimmer 1.25s infinite; content: ''; }
+
+.search-page #search-results .donor-card { display: block !important; padding-bottom: 0 !important; overflow: hidden; }
+.search-page #search-results .donor-card__content { padding-bottom: 0.85rem; }
+
+.search-page .search-empty-state { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; padding: 1rem; border: 1px dashed #fca5a5; border-radius: 0.9rem; background: linear-gradient(110deg, #fff, #fff7f7); }
+.search-page .search-empty-state > span { display: grid; width: 2.8rem; aspect-ratio: 1; place-items: center; border-radius: 0.8rem; background: #fef2f2; color: #b91c1c; }
+.search-page .search-empty-state strong { color: #172033; font-size: 0.86rem; }
+.search-page .search-empty-state p { margin: 0.15rem 0 0; color: #64748b; font-size: 0.72rem; line-height: 1.45; }
+.search-page .search-empty-state .ui-button { min-height: 2.55rem; padding: 0.6rem 0.8rem; font-size: 0.7rem; }
+
+@keyframes search-skeleton-shimmer { to { transform: translateX(100%); } }
+
+@media (max-width: 640px) {
+    .search-page .search-empty-state { grid-template-columns: auto minmax(0, 1fr); }
+    .search-page .search-empty-state .ui-button { grid-column: 1 / -1; }
+    .search-page .search-skeleton-card:nth-child(n + 3) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .search-page .search-skeleton-card :is(span, i, b)::after { animation: none; }
+}

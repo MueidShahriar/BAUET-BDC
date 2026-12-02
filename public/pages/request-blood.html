@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="../assets/css/common.css?v=152" />
+    <link rel="stylesheet" href="../assets/css/common.css?v=153" />
     <link rel="stylesheet" href="../assets/css/index.css?v=127" />
     <link rel="stylesheet" href="../assets/css/request-blood.css?v=8" />
     <link rel="stylesheet" href="../assets/css/footer.css?v=4" />
@@ -186,13 +186,28 @@
                     <p class="request-step">Request submitted successfully</p>
                     <h2>Your request is pending admin review</h2>
                     <div class="success-detail"><span>Request ID</span><strong id="success-request-id"></strong><button type="button" data-copy-target="success-request-id" aria-label="Copy request ID"><i class="fa-regular fa-copy"></i></button></div>
+                    <div class="success-share">
+                        <div id="success-tracking-qr" class="success-tracking-qr" role="img" aria-label="Tracking link QR code">
+                            <span><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
+                            <small>Preparing QR code…</small>
+                        </div>
+                        <div class="success-share__copy">
+                            <strong>Save your tracking link</strong>
+                            <p>Scan the QR code or copy this private link to open your request status directly.</p>
+                            <div class="success-link-row">
+                                <input id="success-tracking-link" type="text" readonly aria-label="Tracking link" />
+                                <button type="button" data-copy-target="success-tracking-link" aria-label="Copy tracking link"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy link</span></button>
+                            </div>
+                            <small><i class="fa-solid fa-lock" aria-hidden="true"></i> QR generation happens in your browser.</small>
+                        </div>
+                    </div>
                     <p class="success-warning"><i class="fa-solid fa-circle-info"></i> Save this Request ID to check the request status later.</p>
                     <button id="track-new-request" type="button" class="secondary-button">Track this request</button>
                 </section>
             </section>
 
             <aside class="request-sidebar">
-                <section class="track-card" aria-labelledby="track-title">
+                <section id="track-request" class="track-card" aria-labelledby="track-title">
                     <div class="track-card__heading">
                         <span class="sidebar-icon"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i></span>
                         <div><p class="request-step">Secure status lookup</p><h2 id="track-title">Track Your Request</h2></div>

@@ -255,9 +255,11 @@ body.home-page .home-insight-grid {
 
 body.home-page .home-insight-card {
     display: flex;
+    position: relative;
     min-width: 0;
     flex-direction: column;
     gap: 0.85rem;
+    overflow: hidden;
     padding: clamp(0.9rem, 2vw, 1.25rem);
     border: 1px solid var(--section-border);
     border-radius: var(--section-radius);
@@ -322,6 +324,87 @@ body.home-page .home-insight-plot {
     padding: 0.3rem;
     border-radius: 0.65rem;
     background: #fffbfa;
+}
+
+body.home-page .home-chart-skeleton {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    display: none;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.85rem;
+    padding: inherit;
+    border-radius: inherit;
+    background: #fff;
+    pointer-events: none;
+}
+
+body.home-page #dashboard-insights[aria-busy="true"] .home-chart-skeleton {
+    display: grid;
+}
+
+body.home-page .home-chart-skeleton__heading {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 9rem);
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2rem;
+}
+
+body.home-page .home-chart-skeleton__heading > span,
+body.home-page .home-chart-skeleton :is(i, span) {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: #eef2f6;
+}
+
+body.home-page .home-chart-skeleton__heading > span {
+    width: 2rem;
+    aspect-ratio: 1;
+    border-radius: 0.6rem;
+}
+
+body.home-page .home-chart-skeleton__heading > i {
+    width: 75%;
+    height: 0.8rem;
+    border-radius: 999px;
+}
+
+body.home-page .home-chart-skeleton__plot {
+    display: grid;
+    min-height: 8rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.45rem;
+    padding: 0.8rem;
+    border-radius: 0.65rem;
+    background: #fffbfa;
+}
+
+body.home-page .home-chart-skeleton__plot > i {
+    height: 45%;
+    border-radius: 0.45rem 0.45rem 0.15rem 0.15rem;
+}
+
+body.home-page .home-chart-skeleton__plot > i:nth-child(2) { height: 68%; }
+body.home-page .home-chart-skeleton__plot > i:nth-child(3) { height: 82%; }
+body.home-page .home-chart-skeleton__plot > i:nth-child(4) { height: 57%; }
+body.home-page .home-chart-skeleton__plot > i:nth-child(5) { height: 74%; }
+body.home-page .home-chart-skeleton__plot > i:nth-child(6) { height: 92%; }
+
+body.home-page .home-chart-skeleton :is(i, span)::after {
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent);
+    animation: home-insight-shimmer 1.25s infinite;
+    content: "";
+}
+
+@keyframes home-insight-shimmer {
+    to { transform: translateX(100%); }
 }
 
 body.home-page .home-chart-frame {
@@ -683,6 +766,24 @@ body.home-page .home-donor-card:hover {
     transform: translateY(-2px);
 }
 
+body.home-page #recent-donor .recent-card--entering-next {
+    animation: recent-donation-enter-next 360ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+body.home-page #recent-donor .recent-card--entering-prev {
+    animation: recent-donation-enter-prev 360ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes recent-donation-enter-next {
+    from { opacity: 0; transform: translate3d(1rem, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes recent-donation-enter-prev {
+    from { opacity: 0; transform: translate3d(-1rem, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 body.home-page #dashboard-insights {
     padding-inline: clamp(0.85rem, 3vw, 2rem);
     border: 1px solid rgba(190, 24, 70, 0.075);
@@ -725,6 +826,15 @@ body.home-page .home-contact-card::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    body.home-page #recent-donor .recent-card--entering-next,
+    body.home-page #recent-donor .recent-card--entering-prev {
+        animation: none;
+    }
+
+    body.home-page .home-chart-skeleton :is(i, span)::after {
+        animation: none;
+    }
+
     body.home-page .home-insight-card,
     body.home-page .home-donor-card {
         transition: none;

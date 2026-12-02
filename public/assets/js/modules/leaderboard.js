@@ -198,17 +198,26 @@ export function renderDonorLeaderboard(donors = [], recentDonations = [], option
 export function renderDonorTicker(donors = [], recentDonations = [], options = {}) {
     const {
         containerId = 'donor-ticker-track',
-        emptyId = 'donor-ticker-empty'
+        emptyId = 'donor-ticker-empty',
+        loading = false
     } = options;
 
     const container = document.getElementById(containerId);
     if (!container) return;
     const section = container.closest('#donor-leaderboard');
     const list = container.closest('.home-donor-list');
+    const loadingEl = document.getElementById('donor-ticker-loading');
     const emptyEl = document.getElementById(emptyId);
 
     if (section) {
         section.classList.toggle('hidden', document.body.classList.contains('admin-mode'));
+    }
+
+    loadingEl?.classList.toggle('hidden', !loading);
+    if (loading) {
+        if (list) list.hidden = true;
+        emptyEl?.classList.add('hidden');
+        return;
     }
 
     const limit = Number(container.dataset.limit || 10);

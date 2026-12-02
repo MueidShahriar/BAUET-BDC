@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="../assets/css/common.css?v=152">
+    <link rel="stylesheet" href="../assets/css/common.css?v=153">
     <link rel="stylesheet" href="../assets/css/index.css?v=127">
     <meta name="description" content="Search and find blood donors by blood group from BAUET BDC.">
     <style>
@@ -173,9 +173,11 @@
                         </div>
                     </div>
                 </div>
-                <div id="search-loading" class="search-loading hidden mt-6" aria-live="polite" aria-hidden="true">
-                    <span class="search-loading__spinner" aria-hidden="true"></span>
-                    <span class="search-loading__text" data-i18n="searchLoading">Loading donors...</span>
+                <div id="search-loading" class="search-skeleton-list hidden mt-6" aria-live="polite" aria-hidden="true" aria-label="Loading donors">
+                    <span class="sr-only" data-i18n="searchLoading">Loading donors...</span>
+                    <div class="search-skeleton-card" aria-hidden="true"><span></span><div><i></i><i></i><b></b></div></div>
+                    <div class="search-skeleton-card" aria-hidden="true"><span></span><div><i></i><i></i><b></b></div></div>
+                    <div class="search-skeleton-card" aria-hidden="true"><span></span><div><i></i><i></i><b></b></div></div>
                 </div>
                 <div id="search-results" class="mt-6 flex flex-col gap-4">
                     <div class="text-gray-500 italic" data-i18n="searchNoResults">No results yet. Perform a search to

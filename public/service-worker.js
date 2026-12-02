@@ -1,14 +1,16 @@
-const CACHE_VERSION = 'v264';
+const CACHE_VERSION = 'v265';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/offline.html',
   '/pages/search.html',
   '/pages/request-blood.html',
+  '/pages/donationGuide.html',
   '/manifest.webmanifest',
   '/assets/css/tailwind.css?v=1',
-  '/assets/css/common.css?v=152',
+  '/assets/css/common.css?v=153',
   '/assets/css/card-textures.css?v=4',
   '/assets/css/site-navbar.css?v=12',
   '/assets/css/login.css?v=4',
@@ -42,6 +44,7 @@ const PRECACHE_URLS = [
   '/assets/js/modules/admin.js?v=16',
   '/assets/js/modules/auth.js?v=21',
   '/assets/js/modules/header.js?v=18',
+  '/assets/js/modules/pwa-ui.js?v=1',
   '/assets/js/modules/blood-request-admin.js?v=4',
   '/assets/js/modules/footer.js?v=3',
   '/assets/js/modules/back-to-top.js?v=11',
@@ -121,8 +124,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -147,7 +153,9 @@ self.addEventListener('fetch', (event) => {
 
   if (isHtmlRequest) {
     event.respondWith(
-      networkFirst(request, STATIC_CACHE_NAME).catch(() => caches.match('/index.html'))
+      networkFirst(request, STATIC_CACHE_NAME)
+        .catch(() => caches.match('/offline.html'))
+        .then((response) => response || caches.match('/index.html'))
     );
     return;
   }

@@ -31,11 +31,11 @@ import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3
 import {
     ensureDashboardCharts, refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=3";
+} from "./modules/dashboard.js?v=4";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
-} from "./modules/carousel.js?v=4";
+} from "./modules/carousel.js?v=5";
 import {
     renderSearchResults, setSearchLoading, runSearch, initSearch
 } from "./modules/search.js?v=4";
@@ -50,7 +50,7 @@ import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=21";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initFeedback } from "./modules/feedback.js";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
-import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=7";
+import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=8";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=4";
 
 const app = initializeApp(firebaseConfig);
@@ -129,7 +129,9 @@ function refreshLeaderboard() {
         if (Number.isFinite(parsed) && parsed > 0) limit = parsed;
     }
     renderDonorLeaderboard(state.donorsList || [], state.recentDonationsList || [], { limit });
-    renderDonorTicker(state.donorsList || [], state.recentDonationsList || []);
+    renderDonorTicker(state.donorsList || [], state.recentDonationsList || [], {
+        loading: adminListStatus.members === 'loading'
+    });
     initLeaderboardFilters(state.donorsList || [], state.recentDonationsList || []);
 }
 

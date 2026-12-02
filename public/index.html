@@ -17,11 +17,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="stylesheet" href="assets/css/common.css?v=151">
+    <link rel="stylesheet" href="assets/css/common.css?v=153">
     <link rel="stylesheet" href="assets/css/index.css?v=127">
     <link rel="stylesheet" href="assets/css/admin-dashboard.css?v=52">
-    <link rel="stylesheet" href="assets/css/home.css?v=6">
-    <link rel="stylesheet" href="assets/css/home-sections.css?v=3">
+    <link rel="stylesheet" href="assets/css/home.css?v=11">
+    <link rel="stylesheet" href="assets/css/home-sections.css?v=6">
 
     <meta name="description"
         content="Find blood donors by group and location, register as a donor and explore donation drives with the BAUET Blood Donation Club.">
@@ -42,7 +42,7 @@
     </div>
     <script type="module" src="assets/js/pages/home-preloader.js?v=9"></script>
     <script src="assets/js/viewport.js" defer></script>
-    <script type="module" src="assets/js/app.js?v=81"></script>
+    <script type="module" src="assets/js/app.js?v=83"></script>
 
     <a class="home-skip-link" href="#home-content" data-i18n="homeSkipLink">Skip to content</a>
     <header class="site-header site-navbar fixed">
@@ -137,7 +137,7 @@
             <div class="home-hero-copy">
                 <p class="home-club-name" data-i18n="aboutName">BAUET Blood Donation Club</p>
                 <h1 id="home-title">
-                    <span data-i18n="homeTitleFirst">Donate blood,</span>
+                    <span data-i18n="homeTitleFirst">Donate blood</span>
                     <span data-i18n="homeTitleSecond">Save lives.</span>
                 </h1>
                 <p class="home-hero-description" data-i18n="homeIntro">Find a blood donor by blood group and location or register to give through the BAUET donor network.</p>
@@ -157,31 +157,45 @@
             </div>
         </section>
 
+        <aside class="home-emergency-banner" aria-labelledby="home-emergency-title">
+            <span class="home-emergency-banner__icon" aria-hidden="true"><i class="fa-solid fa-kit-medical"></i></span>
+            <div class="home-emergency-banner__copy">
+                <p>Need blood urgently?</p>
+                <h2 id="home-emergency-title">Submit and securely track an RBC blood request</h2>
+            </div>
+            <div class="home-emergency-banner__actions">
+                <a class="ui-button" href="pages/request-blood.html"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Request Blood</a>
+                <a class="ui-button ui-button--secondary" href="pages/request-blood.html#track-request"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Track Request</a>
+            </div>
+        </aside>
+
         <section id="community-stats" aria-label="Club impact" data-i18n="homeImpact">
             <dl class="home-metrics">
                 <div class="home-metric">
                     <span class="home-metric-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
                     <dt data-i18n="statDonors">Donors</dt>
-                    <dd id="donor-count" data-count-animate>—</dd>
+                    <dd id="donor-count" data-count-animate><span class="home-metric-skeleton" aria-hidden="true"></span></dd>
                 </div>
                 <div class="home-metric">
                     <span class="home-metric-icon" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
                     <dt data-i18n="statLivesHelped">Lives Helped</dt>
-                    <dd id="lives-helped-count" data-count-animate>—</dd>
+                    <dd id="lives-helped-count" data-count-animate><span class="home-metric-skeleton" aria-hidden="true"></span></dd>
                 </div>
                 <div class="home-metric">
                     <span class="home-metric-icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
                     <dt data-i18n="statEvents">Events This Year</dt>
-                    <dd id="event-count" data-count-direct>—</dd>
+                    <dd id="event-count" data-count-direct><span class="home-metric-skeleton" aria-hidden="true"></span></dd>
                 </div>
             </dl>
         </section>
 
         <section id="recent-donor" class="home-section" aria-labelledby="recent-donations-title">
             <h2 id="recent-donations-title" class="home-section-title" data-i18n="recentDonationsTitle">Recent donations</h2>
-            <div id="recent-loading" class="loading-banner" role="status" aria-live="polite">
-                <span class="loading-banner__spinner" aria-hidden="true"></span>
-                <span class="loading-banner__text" data-i18n="recentLoading">Fetching recent donations...</span>
+            <div id="recent-loading" class="home-card-skeletons" role="status" aria-live="polite" aria-label="Fetching recent donations">
+                <span class="sr-only" data-i18n="recentLoading">Fetching recent donations...</span>
+                <div class="ui-card-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+                <div class="ui-card-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
+                <div class="ui-card-skeleton" aria-hidden="true"><span></span><i></i><i></i><b></b></div>
             </div>
             <div id="recentDonorCarousel" class="carousel" data-native-carousel>
                 <div class="carousel-inner" aria-live="polite" aria-atomic="true"></div>
@@ -199,7 +213,7 @@
             </div>
         </section>
 
-        <section id="dashboard-insights" class="home-section" aria-labelledby="donor-insights-title"
+        <section id="dashboard-insights" class="home-section" aria-labelledby="donor-insights-title" aria-busy="true"
             data-chart-src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js">
             <div class="home-section-heading">
                 <h2 id="donor-insights-title" class="home-section-title" data-i18n="dashboardTitle">Live Donor Insights</h2>
@@ -208,6 +222,10 @@
             <p class="home-chart-error" data-chart-error hidden role="status" data-i18n="homeChartUnavailable">Donor charts are temporarily unavailable.</p>
             <div class="home-insight-grid">
                 <article class="home-insight-card">
+                    <div class="home-chart-skeleton" aria-hidden="true">
+                        <div class="home-chart-skeleton__heading"><span></span><i></i></div>
+                        <div class="home-chart-skeleton__plot"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    </div>
                     <div class="home-insight-heading">
                         <span class="home-insight-icon" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
                         <h3 data-i18n="insightAgeTitle">Donor Age Groups</h3>
@@ -221,6 +239,10 @@
                 </article>
 
                 <article class="home-insight-card home-insight-card--monthly">
+                    <div class="home-chart-skeleton" aria-hidden="true">
+                        <div class="home-chart-skeleton__heading"><span></span><i></i></div>
+                        <div class="home-chart-skeleton__plot"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    </div>
                     <div class="home-insight-heading">
                         <span class="home-insight-icon" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                         <h3 data-i18n="insightMonthlyTitle">Monthly Donations</h3>
@@ -235,6 +257,10 @@
                 </article>
 
                 <article class="home-insight-card home-insight-card--blood">
+                    <div class="home-chart-skeleton" aria-hidden="true">
+                        <div class="home-chart-skeleton__heading"><span></span><i></i></div>
+                        <div class="home-chart-skeleton__plot"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                    </div>
                     <div class="home-insight-heading">
                         <span class="home-insight-icon" aria-hidden="true"><i class="fa-solid fa-droplet"></i></span>
                         <h3 data-i18n="insightBloodTitle">Blood Group Mix</h3>
@@ -260,6 +286,24 @@
                     <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </a>
             </div>
+            <div id="donor-ticker-loading" class="home-donor-skeleton-list" role="status" aria-label="Loading top donors">
+                <span class="sr-only">Loading top donors...</span>
+                <article class="home-donor-skeleton" aria-hidden="true">
+                    <div class="home-donor-skeleton__heading"><span></span><div><i></i><i></i></div></div>
+                    <div class="home-donor-skeleton__meta"><i></i><i></i><i></i></div>
+                    <div class="home-donor-skeleton__footer"><i></i><i></i></div>
+                </article>
+                <article class="home-donor-skeleton" aria-hidden="true">
+                    <div class="home-donor-skeleton__heading"><span></span><div><i></i><i></i></div></div>
+                    <div class="home-donor-skeleton__meta"><i></i><i></i><i></i></div>
+                    <div class="home-donor-skeleton__footer"><i></i><i></i></div>
+                </article>
+                <article class="home-donor-skeleton" aria-hidden="true">
+                    <div class="home-donor-skeleton__heading"><span></span><div><i></i><i></i></div></div>
+                    <div class="home-donor-skeleton__meta"><i></i><i></i><i></i></div>
+                    <div class="home-donor-skeleton__footer"><i></i><i></i></div>
+                </article>
+            </div>
             <div class="home-donor-list" hidden>
                 <div class="home-donor-scroll" tabindex="0" role="region" aria-labelledby="home-leaderboard-title"
                     aria-describedby="home-leaderboard-hint">
@@ -267,7 +311,7 @@
                 </div>
                 <p id="home-leaderboard-hint" class="home-donor-hint" data-i18n="leaderboardExplore">Scroll to explore</p>
             </div>
-            <div id="donor-ticker-empty" class="leaderboard-empty" data-i18n="leaderboardEmpty">No donor leaderboard data yet.</div>
+            <div id="donor-ticker-empty" class="leaderboard-empty hidden" data-i18n="leaderboardEmpty">No donor leaderboard data yet.</div>
         </section>
 
         <section id="admin-panel" class="hidden" aria-labelledby="admin-dashboard-title">

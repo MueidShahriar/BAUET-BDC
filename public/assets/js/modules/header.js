@@ -1,26 +1,9 @@
 import { initLanguageSystem, t } from './language-ui.js?v=8';
+import { initMobileQuickActions, initPwaExperience } from './pwa-ui.js?v=1';
 
 const wideViewport = window.matchMedia('(min-width: 1024px)');
 const pagesPrefix = window.location.pathname.includes('/pages/') ? '' : 'pages/';
 const dashboardHref = `${pagesPrefix}admin.html`;
-
-function initServiceWorker() {
-    if (!('serviceWorker' in navigator) || !/^https?:$/.test(window.location.protocol)) return;
-
-    const register = async () => {
-        try {
-            const registration = await navigator.serviceWorker.register('/service-worker.js', {
-                updateViaCache: 'none'
-            });
-            await registration.update();
-        } catch (error) {
-            console.warn('Service worker registration failed:', error);
-        }
-    };
-
-    if (document.readyState === 'complete') register();
-    else window.addEventListener('load', register, { once: true });
-}
 
 const adminSectionLinks = [
     ['dashboard', 'fa-gauge-high', 'navDashboard', 'Dashboard', dashboardHref],
@@ -100,6 +83,7 @@ export function syncAdminNavbar(isAdmin) {
     });
     header.querySelector('#admin-mobile-profile-link')?.classList.add('hidden');
     header.querySelector('.admin-mobile-sections')?.classList.toggle('hidden', !isAdmin);
+    document.querySelector('.mobile-quick-actions')?.classList.toggle('hidden', isAdmin);
 }
 
 async function initStandaloneAdminNavbar() {
@@ -192,7 +176,8 @@ export function initMobileMenu() {
 
 initHeader();
 initMobileMenu();
-initServiceWorker();
+initMobileQuickActions();
+initPwaExperience();
 if (document.querySelector('#page-loader.admin-page-preloader')) {
     import('./preloader.js?v=9')
         .then(({ initPreloader }) => initPreloader({ waitForAuth: true, maxWaitMs: 15000 }))
