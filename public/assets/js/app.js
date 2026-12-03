@@ -25,7 +25,7 @@ import {
     buildDonorIndex, formatDateDisplay,
     getDonationDetailData, groupRecentDonationsByMonth,
     normalizeDonorId, getDonorIdNumber, getMaxDonorIdNumber, DONOR_ID_COUNTER_SEED,
-    formatPhoneForDisplay
+    formatPhoneForDisplay, getEventDateValue
 } from "./modules/utils.js?v=1";
 import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3";
 import {
@@ -728,7 +728,11 @@ if (!isAdminRoute || adminSources.includes('events')) onValue(eventsRef, (snapsh
     adminListStatus.events = 'ready';
     scheduleAdminListRender('events');
     renderPublicEvents();
-    setCountTarget('event-count', state.eventsList.length);
+    const currentYear = new Date().getFullYear();
+    const eventsThisYear = state.eventsList.filter((event) =>
+        getEventDateValue(event)?.getFullYear() === currentYear
+    ).length;
+    setCountTarget('event-count', eventsThisYear);
     updateAdminOverviewCounts({ events: state.eventsList.length });
     markInitialAdminDataReady('events');
 }, err => {
@@ -744,6 +748,8 @@ if (!isAdminRoute || adminSources.includes('stats')) onValue(statsRef, (snapshot
         state.livesHelped = Number(d.livesHelped) || 0;
         setCountTarget('lives-helped-count', state.livesHelped);
         updateAdminOverviewCounts({ donations: state.livesHelped });
+    } else {
+        setCountTarget('lives-helped-count', state.recentDonationsList.length);
     }
     markInitialAdminDataReady('stats');
 }, err => {
@@ -768,6 +774,7 @@ function handleRecentDonations(data) {
         scheduleAdminListRender('recent');
         renderRecentDonorsCarousel(list);
         if (state.livesHelped == null) {
+            setCountTarget('lives-helped-count', list.length);
             updateAdminOverviewCounts({ donations: list.length });
         }
         setRecentLoading(false);
