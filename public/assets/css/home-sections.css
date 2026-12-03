@@ -802,7 +802,8 @@ body.home-page .home-main > .home-section::before {
     z-index: -1;
     top: -1.35rem;
     left: 50%;
-    width: min(100vw, 78rem);
+    /* Extend through the main gutters without counting the viewport scrollbar. */
+    width: min(calc(100% + 2 * var(--home-gutter)), 78rem);
     height: 2.75rem;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='48' viewBox='0 0 1200 48' preserveAspectRatio='none'%3E%3Cpath d='M0 27c170-29 317 22 489 4 177-19 284-43 448-19 102 15 177 20 263 4v32H0z' fill='%23be123c' fill-opacity='.035'/%3E%3Cpath d='M0 26c170-29 317 22 489 4 177-19 284-43 448-19 102 15 177 20 263 4' fill='none' stroke='%23be123c' stroke-opacity='.09' stroke-width='1'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     transform: translateX(-50%);

@@ -1,3 +1,10 @@
+html:has(> body.home-page) {
+    /* Keep the public layout steady while login temporarily locks scrolling. */
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(220, 38, 38, 0.18) rgba(15, 23, 42, 0.04);
+}
+
 .home-page {
     --home-ink: #261920;
     --home-muted: #64575c;
