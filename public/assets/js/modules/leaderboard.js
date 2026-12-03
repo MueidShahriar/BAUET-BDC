@@ -115,31 +115,28 @@ function applyLeaderboardFilters() {
     if (countEl) countEl.textContent = `${filtered.length} donors`;
 }
 
+function updateLeaderboardEmptyState(element, hasEntries, unavailable) {
+    if (!element) return;
+    const messageKey = unavailable ? 'adminListLoadError' : 'leaderboardEmpty';
+    element.dataset.i18n = messageKey;
+    element.textContent = t(messageKey);
+    element.classList.toggle('hidden', hasEntries);
+}
+
 export function renderDonorLeaderboard(donors = [], recentDonations = [], options = {}) {
     const {
         containerId = 'leaderboard-list',
         emptyId = 'leaderboard-empty',
-        limit = 5
+        limit = 5,
+        unavailable = false
     } = options;
 
     const container = document.getElementById(containerId);
     if (!container) return;
     const emptyEl = document.getElementById(emptyId);
 
-    if (!donors.length) {
-        container.innerHTML = '';
-        if (emptyEl) emptyEl.classList.remove('hidden');
-        return;
-    }
-
-    const ranked = buildDonorLeaderboard(donors, recentDonations, limit);
-    if (!ranked.length) {
-        container.innerHTML = '';
-        if (emptyEl) emptyEl.classList.remove('hidden');
-        return;
-    }
-
-    if (emptyEl) emptyEl.classList.add('hidden');
+    const ranked = donors.length ? buildDonorLeaderboard(donors, recentDonations, limit) : [];
+    updateLeaderboardEmptyState(emptyEl, ranked.length > 0, unavailable);
     container.innerHTML = ranked.map((entry, index) => renderHomeDonorCard(entry, index + 1)).join('');
 }
 
@@ -147,7 +144,8 @@ export function renderDonorTicker(donors = [], recentDonations = [], options = {
     const {
         containerId = 'donor-ticker-track',
         emptyId = 'donor-ticker-empty',
-        loading = false
+        loading = false,
+        unavailable = false
     } = options;
 
     const container = document.getElementById(containerId);
@@ -174,7 +172,7 @@ export function renderDonorTicker(donors = [], recentDonations = [], options = {
         : [];
     container.innerHTML = ranked.map((entry, index) => renderHomeDonorCard(entry, index + 1)).join('');
     if (list) list.hidden = ranked.length === 0;
-    emptyEl?.classList.toggle('hidden', ranked.length > 0);
+    updateLeaderboardEmptyState(emptyEl, ranked.length > 0, unavailable);
 }
 
 export function initLeaderboardFilters(donors = [], recentDonations = []) {

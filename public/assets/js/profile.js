@@ -1,4 +1,4 @@
-import { watchPublicRecords } from "./modules/public-records.js?v=2";
+import { watchPublicRecords } from "./modules/public-records.js?v=3";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
@@ -26,7 +26,7 @@ import {
 } from "./modules/language-ui.js?v=8";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initFeedback } from "./modules/feedback.js";
-import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=18";
+import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=20";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initChatbot } from "./modules/chatbot.js?v=11";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=6";

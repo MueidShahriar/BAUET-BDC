@@ -282,6 +282,8 @@ http://localhost:3000
 
 If the configured port is different, use the port set in your environment.
 
+If VS Code Live Preview already serves `http://127.0.0.1:3000/public/index.html`, run `npm run dev:preview` alongside it. This starts the local Firebase-backed API at `http://127.0.0.1:3010` so the preview can load donors and donations without taking over port 3000. Live Preview alone serves files, not API routes.
+
 ## Configuration
 
 | Setting | Purpose | Required |
@@ -290,7 +292,7 @@ If the configured port is different, use the port set in your environment.
 | Firebase Authentication | Supports account registration and sign-in | Yes |
 | Firebase Realtime Database | Stores application data | Yes |
 | Firebase Storage | Stores private requisition slips | Yes for document uploads |
-| Firebase Admin service account or Application Default Credentials | Authorizes secure request APIs | Yes for blood requests |
+| Firebase Admin service account or Application Default Credentials | Loads public donor and donation data and authorizes secure request APIs | Yes for donor data and blood requests |
 | `FIREBASE_APP_CHECK_SITE_KEY` | Enables reCAPTCHA-based App Check | Recommended |
 | `CRON_SECRET` and a scheduler | Runs automatic request expiry without an active admin session | Recommended |
 | `GEMINI_API_KEY` | Enables the optional AI assistant | No |

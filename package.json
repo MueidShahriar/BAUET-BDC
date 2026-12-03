@@ -6,7 +6,8 @@
   "scripts": {
     "build:css": "tailwindcss -i ./styles/tailwind.css -o ./public/assets/css/tailwind.css --minify",
     "start": "node backend.js",
-    "dev": "node backend.js"
+    "dev": "node backend.js",
+    "dev:preview": "node backend.js --editor-preview"
   },
   "engines": {
     "node": "24.x"

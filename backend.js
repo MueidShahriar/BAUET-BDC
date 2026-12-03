@@ -328,10 +328,12 @@ async function handleChat(req, res) {
 
 app.post(['/chat', '/api/chat'], handleChat);
 
-const PORT = process.env.PORT || 3000;
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+  const isEditorPreview = process.argv.includes('--editor-preview');
+  const port = isEditorPreview ? 3010 : process.env.PORT || 3000;
+  const host = isEditorPreview ? '127.0.0.1' : undefined;
+  app.listen(port, host, () => {
+    console.log(`Server running on ${host ? `${host}:` : 'port '}${port}`);
   });
 }
 

@@ -15,7 +15,7 @@ import { createMonthlyReportDownloader } from "./modules/pdf-report.js?v=2";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
-import { initHeader, initMobileMenu } from "./modules/header.js?v=18";
+import { initHeader, initMobileMenu } from "./modules/header.js?v=20";
 import { initFloatObserver } from "./modules/float-observer.js";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import {
@@ -31,7 +31,7 @@ import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3
 import {
     ensureDashboardCharts, refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=5";
+} from "./modules/dashboard.js?v=6";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
@@ -46,13 +46,13 @@ import {
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
 } from "./modules/admin.js?v=17";
-import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=21";
+import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=23";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initFeedback } from "./modules/feedback.js";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
-import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=9";
+import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=11";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=5";
-import { watchPublicRecords } from "./modules/public-records.js?v=2";
+import { watchPublicRecords } from "./modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
 const loadAnalytics = () => {
@@ -137,9 +137,13 @@ function updateAdminOverviewCounts({ donors, donations, events, admins } = {}) {
     if (eventsEl && events != null) eventsEl.textContent = String(events);
 }
 
-function refreshLeaderboard() {
-    if (isLeaderboardRoute) {
-        initLeaderboardFilters(state.donorsList || [], state.recentDonationsList || []);
+function refreshPublicDonorViews() {
+    runInitStep('donor charts', refreshDashboardCharts);
+    const loading = adminListStatus.members === 'loading' || adminListStatus.recent === 'loading';
+    const unavailable = adminListStatus.members === 'error' || adminListStatus.recent === 'error';
+
+    if (isLeaderboardRoute && document.getElementById('leaderboard-filters')) {
+        if (!loading) initLeaderboardFilters(state.donorsList || [], state.recentDonationsList || []);
         return;
     }
     const container = document.getElementById('leaderboard-list');
@@ -151,10 +155,10 @@ function refreshLeaderboard() {
         const parsed = Number(rawLimit);
         if (Number.isFinite(parsed) && parsed > 0) limit = parsed;
     }
-    renderDonorLeaderboard(state.donorsList || [], state.recentDonationsList || [], { limit });
-    renderDonorTicker(state.donorsList || [], state.recentDonationsList || [], {
-        loading: adminListStatus.members === 'loading'
-    });
+    if (!loading) {
+        renderDonorLeaderboard(state.donorsList || [], state.recentDonationsList || [], { limit, unavailable });
+    }
+    renderDonorTicker(state.donorsList || [], state.recentDonationsList || [], { loading, unavailable });
 }
 
 function getRecentDonationCenterForDonor(donor) {
@@ -673,14 +677,14 @@ function handleDonors(data) {
         }
         setCountTarget('donor-count', state.donorsList.length);
         updateAdminOverviewCounts({ donors: memberCount, admins: adminCount });
-        runInitStep('donor charts', refreshDashboardCharts);
-        refreshLeaderboard();
+        refreshPublicDonorViews();
         ensureUniqueDonorIds();
     } catch (error) {
         console.error('Failed to process donors:', error);
         adminListStatus.members = 'error';
         scheduleAdminListRender('members');
         setSearchErrorState('Donor data could not be shown right now. Please refresh and try again.');
+        refreshPublicDonorViews();
     } finally {
         markInitialAdminDataReady('donors');
         markLeaderboardDataReady('donors');
@@ -697,7 +701,7 @@ function handleDonorLoadError(err) {
         if (donorCount && !donorCount.hasAttribute('data-count-to')) donorCount.textContent = '—';
         state.donorsList = [];
         state.donorsByGroup.clear();
-        refreshLeaderboard();
+        refreshPublicDonorViews();
     } catch (error) {
         console.error('Failed to render empty leaderboard:', error);
     } finally {
@@ -763,12 +767,11 @@ function handleRecentDonations(data) {
         adminListStatus.recent = 'ready';
         scheduleAdminListRender('recent');
         renderRecentDonorsCarousel(list);
-        runInitStep('donor charts', refreshDashboardCharts);
         if (state.livesHelped == null) {
             updateAdminOverviewCounts({ donations: list.length });
         }
         setRecentLoading(false);
-        refreshLeaderboard();
+        refreshPublicDonorViews();
     } catch (error) {
         console.error('Failed to process recent donations:', error);
         state.recentDonationsList = [];
@@ -776,7 +779,7 @@ function handleRecentDonations(data) {
         scheduleAdminListRender('recent');
         renderRecentDonorsCarousel([], { unavailable: true });
         setRecentLoading(false);
-        refreshLeaderboard();
+        refreshPublicDonorViews();
     } finally {
         scheduleAdminListRender('members');
         markInitialAdminDataReady('recentDonations');
@@ -792,7 +795,7 @@ function handleRecentLoadError(err) {
         state.recentDonationsList = [];
         renderRecentDonorsCarousel([], { unavailable: true });
         setRecentLoading(false);
-        refreshLeaderboard();
+        refreshPublicDonorViews();
     } catch (error) {
         console.error('Failed to render leaderboard without donation data:', error);
     } finally {

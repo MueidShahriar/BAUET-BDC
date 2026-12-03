@@ -1,5 +1,5 @@
 import { initLanguageSystem, t } from './language-ui.js?v=8';
-import { initMobileQuickActions, initPwaExperience } from './pwa-ui.js?v=1';
+import { initMobileQuickActions, initPwaExperience } from './pwa-ui.js?v=3';
 
 const wideViewport = window.matchMedia('(min-width: 1024px)');
 const pagesPrefix = window.location.pathname.includes('/pages/') ? '' : 'pages/';

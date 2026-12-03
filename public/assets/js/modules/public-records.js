@@ -1,6 +1,39 @@
-import { fetchWithLocalFallback } from './blood-request-api.js?v=2';
-
 const REFRESH_MS = 30000;
+const EDITOR_API_ORIGIN = 'http://127.0.0.1:3010';
+const LEGACY_API_ORIGIN = 'http://localhost:3000';
+
+function getApiOrigins() {
+    const { hostname, origin, pathname } = window.location;
+    if (!['localhost', '127.0.0.1', '0.0.0.0'].includes(hostname)) return [origin];
+    const origins = pathname.startsWith('/public/')
+        ? [EDITOR_API_ORIGIN, origin, LEGACY_API_ORIGIN]
+        : [origin, LEGACY_API_ORIGIN, EDITOR_API_ORIGIN];
+    return [...new Set(origins)];
+}
+
+async function getPublicResponse(dataset) {
+    let lastError;
+    for (const origin of getApiOrigins()) {
+        let response;
+        try {
+            response = await fetch(`${origin}/api/public/${dataset}`, {
+                headers: { Accept: 'application/json' },
+                signal: AbortSignal.timeout?.(10000)
+            });
+        } catch (error) {
+            lastError = error;
+            continue;
+        }
+
+        if (response.ok && response.headers.get('content-type')?.includes('application/json')) return response;
+
+        lastError = response.ok
+            ? new Error(`Public ${dataset} did not return JSON.`)
+            : new Error(`Public ${dataset} request failed (HTTP ${response.status}).`);
+        if (!response.ok && ![404, 405].includes(response.status)) throw lastError;
+    }
+    throw lastError;
+}
 
 export function watchPublicRecords(dataset, onRecords, onError) {
     let lastResponse;
@@ -11,10 +44,7 @@ export function watchPublicRecords(dataset, onRecords, onError) {
         if (refreshing || document.hidden) return;
         refreshing = true;
         try {
-            const response = await fetchWithLocalFallback(`/api/public/${dataset}`, {
-                signal: AbortSignal.timeout?.(10000)
-            }, true);
-            if (!response.ok) throw new Error(`Public ${dataset} request failed (HTTP ${response.status}).`);
+            const response = await getPublicResponse(dataset);
             const data = await response.text();
             if (lastResponse === data) return;
             const records = JSON.parse(data);

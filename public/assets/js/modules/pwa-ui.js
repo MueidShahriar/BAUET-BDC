@@ -112,8 +112,17 @@ function offerServiceWorkerUpdate(registration) {
 
 async function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(window.location.protocol)) return;
+    if (window.location.pathname.startsWith('/public/')) return;
     try {
         const registration = await navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' });
+        let controller = navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            const nextController = navigator.serviceWorker.controller;
+            const updated = controller && nextController && controller !== nextController;
+            controller = nextController;
+            if (updated) window.location.reload();
+        });
+
         offerServiceWorkerUpdate(registration);
         registration.addEventListener('updatefound', () => {
             const worker = registration.installing;
@@ -122,12 +131,6 @@ async function registerServiceWorker() {
                     offerServiceWorkerUpdate(registration);
                 }
             });
-        });
-        let refreshing = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (refreshing) return;
-            refreshing = true;
-            window.location.reload();
         });
         await registration.update();
     } catch (error) {

@@ -2,6 +2,7 @@ import state from './state.js';
 import { chartLabels, chartColors, getPieChartOptions } from './chart-config.js';
 import { inferAgeValue, toggleEmptyState } from './utils.js?v=1';
 import { flushPendingCounts } from './stats-counter.js?v=3';
+import { adminListStatus } from './admin.js?v=17';
 
 const CHART_RETRY_DELAY_MS = 350;
 const lazyChartSection = document.querySelector('#dashboard-insights[data-chart-src]');
@@ -228,7 +229,16 @@ export function updateMonthlyDonationsChart() {
 }
 
 export function refreshDashboardCharts() {
-    if (lazyChartSection && typeof Chart === 'undefined') return;
+    if (lazyChartSection) {
+        const { members, recent } = adminListStatus;
+        if (members === 'loading' || recent === 'loading' || typeof Chart === 'undefined') return;
+        const unavailable = members === 'error' || recent === 'error';
+        lazyChartSection.querySelector('[data-chart-error]').hidden = !unavailable;
+        if (unavailable) {
+            setDashboardChartsLoading(false);
+            return;
+        }
+    }
     updateAgeGroupChart();
     updateMonthlyDonationsChart();
     updateBloodGroupChart();
