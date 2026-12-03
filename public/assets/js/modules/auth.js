@@ -6,6 +6,8 @@ import { updateBirthdayWish } from './birthday-wish.js?v=6';
 import { getFriendlyAuthError } from './auth-errors.js?v=2';
 import { syncAdminNavbar } from './header.js?v=20';
 
+const ROLE_CHECK_TIMEOUT_MS = 10000;
+
 function getAuthRedirectOverlay() {
     let overlay = document.getElementById('auth-redirect-overlay');
     if (!overlay) {
@@ -63,6 +65,59 @@ function restoreLoginButton(button) {
     button.lastElementChild.textContent = t('btnLogin');
 }
 
+function watchAccountRole(database, ref, onValue, uid, { onRole, onProfile, onError }) {
+    let adminFlag;
+    let profileRole;
+    let roleResolved = false;
+
+    function resolveRole() {
+        const isAdmin = adminFlag === true || profileRole === 'admin';
+        if (roleResolved || (!isAdmin && (adminFlag === undefined || profileRole === undefined))) return;
+        roleResolved = true;
+        if (!isAdmin && (adminFlag === null || profileRole === null)) onError?.();
+        else onRole(isAdmin ? 'admin' : profileRole);
+    }
+
+    const stopAdmin = onValue(ref(database, `admins/${uid}`), snapshot => {
+        adminFlag = snapshot.val() === true;
+        resolveRole();
+    }, () => {
+        adminFlag = null;
+        resolveRole();
+    }, { onlyOnce: true });
+    const stopProfile = onValue(ref(database, `donors/${uid}`), snapshot => {
+        const profile = snapshot.val() || {};
+        profileRole = profile.role || 'member';
+        onProfile?.(profile);
+        resolveRole();
+    }, () => {
+        profileRole = null;
+        resolveRole();
+    }, { onlyOnce: true });
+
+    return () => {
+        stopAdmin();
+        stopProfile();
+    };
+}
+
+async function getLoginRole(database, ref, onValue, uid) {
+    let stop;
+    let timeout;
+    try {
+        return await new Promise((resolve, reject) => {
+            const unavailable = () => reject(Object.assign(new Error('Account role could not be verified.'), {
+                code: 'auth/network-request-failed'
+            }));
+            timeout = window.setTimeout(unavailable, ROLE_CHECK_TIMEOUT_MS);
+            stop = watchAccountRole(database, ref, onValue, uid, { onRole: resolve, onError: unavailable });
+        });
+    } finally {
+        window.clearTimeout(timeout);
+        stop?.();
+    }
+}
+
 export function updateLoginButtonState(database, ref, onValue, afterRoleResolvedFn) {
     if (state.isAuthRedirecting) return;
     const assetPrefix = window.location.pathname.includes('/pages/') ? '../' : '';
@@ -87,16 +142,10 @@ export function updateLoginButtonState(database, ref, onValue, afterRoleResolved
     mobileLogoutBtn?.classList.toggle('hidden', !isSignedIn);
     if (user) {
         if (profileUserId) profileUserId.textContent = `User ID: ${user.uid}`;
-        let userData;
-        let isAdminFlag;
-        let roleApplied = false;
-
-        function applyUserRole() {
-            if (state.currentUser?.uid !== user.uid) return;
-            const isAdmin = isAdminFlag === true || userData?.role === 'admin';
-            if (roleApplied || (!isAdmin && (isAdminFlag === undefined || !userData))) return;
-            roleApplied = true;
-            state.currentUserRole = isAdmin ? 'admin' : (userData.role || 'member');
+        function applyUserRole(role) {
+            if (state.isAuthRedirecting || state.currentUser?.uid !== user.uid) return;
+            const isAdmin = role === 'admin';
+            state.currentUserRole = role;
             if (isAdmin && !isAdminPage && document.body.classList.contains('home-page')) {
                 showAuthRedirectOverlay();
                 window.location.replace(getAdminHref());
@@ -142,22 +191,20 @@ export function updateLoginButtonState(database, ref, onValue, afterRoleResolved
 
         function applyUserProfile(profile) {
             if (state.currentUser?.uid !== user.uid) return;
-            userData = profile;
-            renderProfileButtons(userData);
-            state.currentUserProfile = { ...userData, uid: user.uid };
+            renderProfileButtons(profile);
+            state.currentUserProfile = { ...profile, uid: user.uid };
             updateBirthdayWish(state.currentUserProfile);
-            applyUserRole();
         }
 
-        function resolveAdminFlag(isAdmin) {
-            isAdminFlag = isAdmin;
-            applyUserRole();
-        }
-
-        const adminRef = ref(database, `admins/${user.uid}`);
-        const userRef = ref(database, `donors/${user.uid}`);
-        onValue(adminRef, snapshot => resolveAdminFlag(Boolean(snapshot.val())), () => resolveAdminFlag(false), { onlyOnce: true });
-        onValue(userRef, snapshot => applyUserProfile(snapshot.val() || {}), () => applyUserProfile({}), { onlyOnce: true });
+        watchAccountRole(database, ref, onValue, user.uid, {
+            onRole: applyUserRole,
+            onProfile: applyUserProfile,
+            onError: () => {
+                if (isAdminPage && state.currentUser?.uid === user.uid) {
+                    document.dispatchEvent(new Event('admin:auth-error'));
+                }
+            }
+        });
     } else {
         if (loginBtn) {
             restoreLoginButton(loginBtn);
@@ -230,31 +277,33 @@ export function initAuth({
         doLogout();
     });
 
-    loginForm?.addEventListener('submit', (ev) => {
+    let loginPending = false;
+    loginForm?.addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        if (loginPending) return;
+        loginPending = true;
+        const submitButton = loginForm.querySelector('button[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
         const email = document.getElementById('login-email')?.value?.trim();
         const password = document.getElementById('login-password')?.value;
-        signInWithEmailAndPassword(auth, email, password)
-            .then((userCredential) => {
-                state.currentUser = userCredential.user;
-                showAuthRedirectOverlay();
-                if (typeof updateLoginFn === 'function') updateLoginFn();
-                closeModal(loginModal);
-                const userRef = ref(database, `donors/${state.currentUser.uid}`);
-                onValue(userRef, (userSnapshot) => {
-                    const userData = userSnapshot.val() || {};
-                    const adminRef = ref(database, `admins/${state.currentUser.uid}`);
-                    onValue(adminRef, (adminSnapshot) => {
-                        const isAdmin = Boolean(adminSnapshot.val()) || userData.role === 'admin';
-                        window.location.assign(isAdmin ? getAdminHref() : getProfileHref());
-                    }, () => {
-                        window.location.assign(userData.role === 'admin' ? getAdminHref() : getProfileHref());
-                    }, { onlyOnce: true });
-                }, { onlyOnce: true });
-            })
-            .catch((error) => {
-                showModalMessage('success-modal', getFriendlyAuthError(error, 'login'), t('authLoginFailedTitle'));
-            });
+        try {
+            const { user } = await signInWithEmailAndPassword(auth, email, password);
+            state.currentUser = user;
+            showAuthRedirectOverlay();
+            const role = await getLoginRole(database, ref, onValue, user.uid);
+            if (state.currentUser?.uid !== user.uid) {
+                hideAuthRedirectOverlay();
+                return;
+            }
+            closeModal(loginModal);
+            window.location.assign(role === 'admin' ? getAdminHref() : getProfileHref());
+        } catch (error) {
+            hideAuthRedirectOverlay();
+            showModalMessage('success-modal', getFriendlyAuthError(error, 'login'), t('authLoginFailedTitle'));
+        } finally {
+            loginPending = false;
+            if (submitButton) submitButton.disabled = false;
+        }
     });
 
     const forgotPasswordLink = document.getElementById('forgot-password-link');

@@ -1,3 +1,7 @@
+import { getCurrentLanguage, t } from '../modules/language-config.js?v=7';
+
+const ADMIN_STARTUP_TIMEOUT_MS = 12000;
+
 function createProgressBar() {
     const progress = document.createElement('div');
     progress.className = 'admin-page-progress';
@@ -16,35 +20,32 @@ function createProgressBar() {
     let completionTimeout;
     let hideTimeout;
     let value = 0;
-    let target = 82;
-    let loadReady = false;
-    let routeReady = false;
-    let dataReady = document.documentElement.dataset.adminInitialDataReady === 'true';
+    const target = 82;
 
-    function finishIfReady() {
-        if (!loadReady || !routeReady || !dataReady) return;
+    function hide() {
         window.clearInterval(timer);
-        value = 100;
+        window.clearTimeout(completionTimeout);
+        window.clearTimeout(hideTimeout);
+        progress.classList.remove('is-visible', 'is-complete');
+        fill.style.width = '0%';
+        progress.setAttribute('aria-valuenow', '0');
+    }
+
+    function finish() {
+        window.clearInterval(timer);
+        window.clearTimeout(hideTimeout);
+        if (!progress.classList.contains('is-visible')) return;
         progress.setAttribute('aria-valuenow', '100');
         fill.style.width = '100%';
         completionTimeout = window.setTimeout(() => {
             progress.classList.add('is-complete');
-            hideTimeout = window.setTimeout(() => {
-                progress.classList.remove('is-visible', 'is-complete');
-                fill.style.width = '0%';
-                progress.setAttribute('aria-valuenow', '0');
-                value = 0;
-            }, 250);
+            hideTimeout = window.setTimeout(hide, 250);
         }, 160);
     }
 
     function start() {
-        window.clearInterval(timer);
-        window.clearTimeout(completionTimeout);
-        window.clearTimeout(hideTimeout);
+        hide();
         value = 8;
-        target = 82;
-        progress.classList.remove('is-complete');
         progress.classList.add('is-visible');
         progress.setAttribute('aria-valuenow', String(value));
         fill.style.width = `${value}%`;
@@ -54,27 +55,10 @@ function createProgressBar() {
             progress.setAttribute('aria-valuenow', String(Math.round(value)));
             fill.style.width = `${value}%`;
         }, 100);
+        hideTimeout = window.setTimeout(hide, ADMIN_STARTUP_TIMEOUT_MS);
     }
 
-    function markLoaded() {
-        loadReady = true;
-        target = 92;
-        finishIfReady();
-    }
-
-    function markRouteReady() {
-        routeReady = true;
-        target = 97;
-        finishIfReady();
-    }
-
-    function markDataReady() {
-        dataReady = true;
-        target = 99;
-        finishIfReady();
-    }
-
-    return { start, markLoaded, markRouteReady, markDataReady };
+    return { start, finish, hide };
 }
 
 function isAdminPageLink(link) {
@@ -431,7 +415,7 @@ function initAdminSkeletons(isAdminRoute) {
     });
 }
 
-function showAdminRouteSkeleton() {
+function showAdminRouteSkeleton(progress) {
     const panel = document.getElementById('admin-panel');
     const main = panel?.closest('main');
     if (!panel || !main) return;
@@ -482,16 +466,46 @@ function showAdminRouteSkeleton() {
         `;
         main.prepend(skeleton);
     } else {
-        document.dispatchEvent(new Event('admin:auth-ready'));
+        progress.finish();
         document.dispatchEvent(new Event('preloader:done'));
         return;
     }
 
+    let failure;
+    function showStartupError() {
+        if (!panel.hidden || failure) return;
+        window.clearTimeout(startupTimeout);
+        progress.hide();
+        skeleton.remove();
+
+        failure = document.createElement('div');
+        failure.className = 'admin-startup-error admin-panel-card mx-auto mt-6 max-w-xl';
+        failure.innerHTML = `
+            <p role="alert"></p>
+            <div class="admin-form-actions flex-wrap">
+                <button type="button" class="admin-btn admin-btn--primary"></button>
+                <a href="../index.html" class="admin-btn admin-btn--ghost"></a>
+            </div>
+        `;
+        failure.querySelector('p').textContent = t('authNetworkError');
+        const retry = failure.querySelector('button');
+        retry.textContent = getCurrentLanguage() === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry';
+        retry.addEventListener('click', () => window.location.reload());
+        failure.querySelector('a').textContent = t('navHome');
+        main.prepend(failure);
+    }
+
+    const startupTimeout = window.setTimeout(showStartupError, ADMIN_STARTUP_TIMEOUT_MS);
+    document.addEventListener('admin:auth-error', showStartupError, { once: true });
     const observer = new MutationObserver(() => {
         if (panel.hidden) return;
+        window.clearTimeout(startupTimeout);
+        document.removeEventListener('admin:auth-error', showStartupError);
         skeleton.remove();
+        failure?.remove();
         observer.disconnect();
-        document.dispatchEvent(new Event('admin:auth-ready'));
+        // Auth is done. Each section already has its own data loading state.
+        progress.finish();
         document.dispatchEvent(new Event('preloader:done'));
     });
     observer.observe(panel, { attributes: true, attributeFilter: ['hidden', 'class'] });
@@ -508,12 +522,7 @@ function initAdminProgress() {
 
     if (isAdminRoute) {
         progress.start();
-        document.addEventListener('admin:auth-ready', progress.markRouteReady, { once: true });
-        document.addEventListener('admin:data-ready', progress.markDataReady, { once: true });
-        showAdminRouteSkeleton();
-        if (document.readyState === 'complete') progress.markLoaded();
-        else window.addEventListener('load', progress.markLoaded, { once: true });
-        if (document.documentElement.dataset.adminInitialDataReady === 'true') progress.markDataReady();
+        showAdminRouteSkeleton(progress);
     } else {
         const revealWhenAdmin = () => {
             if (adminMode || !document.body.classList.contains('admin-mode')) return;
@@ -522,11 +531,7 @@ function initAdminProgress() {
             progress = createProgressBar();
             revealAdminHome();
             progress.start();
-            progress.markRouteReady();
-            document.addEventListener('admin:data-ready', progress.markDataReady, { once: true });
-            if (document.documentElement.dataset.adminInitialDataReady === 'true') progress.markDataReady();
-            if (document.readyState === 'complete') progress.markLoaded();
-            else window.addEventListener('load', progress.markLoaded, { once: true });
+            progress.finish();
         };
         new MutationObserver(revealWhenAdmin).observe(document.body, {
             attributes: true,
@@ -540,6 +545,9 @@ function initAdminProgress() {
         if (!link || !progress || (!isAdminRoute && !adminMode) || !isAdminPageLink(link)) return;
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         progress.start();
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) progress?.hide();
     });
 }
 
