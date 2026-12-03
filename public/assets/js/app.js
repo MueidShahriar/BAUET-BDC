@@ -715,6 +715,43 @@ if (!isAdminRoute) {
     watchPublicRecords('recent-donations', handleRecentDonations, handleRecentLoadError);
 }
 
+function updateEventCount(events) {
+    const currentYear = new Date().getFullYear();
+    const eventsThisYear = events.filter((event) => {
+        // Admin event dates are calendar dates, not UTC instants that can shift to the previous year.
+        const year = /^\d{4}-\d{2}-\d{2}$/.test(event?.date)
+            ? new Date(event.date).getUTCFullYear()
+            : getEventDateValue(event)?.getFullYear();
+        return year === currentYear;
+    }).length;
+    setCountTarget('event-count', eventsThisYear);
+}
+
+const homeEventCount = document.querySelector('#event-count[data-count-direct]');
+let usingLiveEvents = false;
+// The realtime connection can stall without calling either subscription callback.
+let eventCountFallback = homeEventCount ? window.setTimeout(loadHomeEventCount, 2500) : null;
+
+async function loadHomeEventCount() {
+    eventCountFallback = null;
+    try {
+        const response = await fetch(new URL('/events.json', firebaseConfig.databaseURL), {
+            signal: AbortSignal.timeout(5000)
+        });
+        if (!response.ok) throw new Error(`Events request failed (HTTP ${response.status}).`);
+        const data = await response.json();
+        if (data !== null && typeof data !== 'object') throw new Error('Invalid events response.');
+        if (!usingLiveEvents) updateEventCount(Object.values(data || {}));
+    } catch (error) {
+        if (!usingLiveEvents && homeEventCount.querySelector('.home-metric-skeleton')) {
+            console.warn('Failed to load the homepage event count:', error);
+            homeEventCount.textContent = '—';
+        }
+    } finally {
+        if (!usingLiveEvents) eventCountFallback = window.setTimeout(loadHomeEventCount, 30000);
+    }
+}
+
 if (!isAdminRoute || adminSources.includes('events')) onValue(eventsRef, (snapshot) => {
     const data = snapshot.val();
     state.eventsList = [];
@@ -725,18 +762,21 @@ if (!isAdminRoute || adminSources.includes('events')) onValue(eventsRef, (snapsh
             }
         }
     }
+    updateEventCount(state.eventsList);
+    usingLiveEvents = true;
+    window.clearTimeout(eventCountFallback);
+    eventCountFallback = null;
     adminListStatus.events = 'ready';
     scheduleAdminListRender('events');
     renderPublicEvents();
-    const currentYear = new Date().getFullYear();
-    const eventsThisYear = state.eventsList.filter((event) =>
-        getEventDateValue(event)?.getFullYear() === currentYear
-    ).length;
-    setCountTarget('event-count', eventsThisYear);
     updateAdminOverviewCounts({ events: state.eventsList.length });
     markInitialAdminDataReady('events');
 }, err => {
     console.error("Failed to load events:", err);
+    if (eventCountFallback !== null) {
+        window.clearTimeout(eventCountFallback);
+        loadHomeEventCount();
+    }
     adminListStatus.events = 'error';
     scheduleAdminListRender('events');
     markInitialAdminDataReady('events');
