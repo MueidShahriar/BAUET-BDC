@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v283';
+const CACHE_VERSION = 'v284';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -24,7 +24,7 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=90',
+  '/assets/js/app.js?v=91',
   '/assets/js/modules/footer.js?v=3',
   '/assets/js/pages/search.js?v=37',
   '/assets/css/request-blood.css?v=8',

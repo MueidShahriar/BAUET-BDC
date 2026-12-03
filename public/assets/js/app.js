@@ -715,7 +715,20 @@ if (!isAdminRoute) {
     watchPublicRecords('recent-donations', handleRecentDonations, handleRecentLoadError);
 }
 
+const homeEventCount = document.querySelector('#event-count[data-count-animate]');
+
+function getEventRecords(data) {
+    return Object.entries(data || {})
+        .filter(([, event]) => event && typeof event === 'object')
+        .map(([id, event]) => ({ id, ...event }));
+}
+
 function updateEventCount(events) {
+    if (homeEventCount) {
+        setCountTarget('event-count', events.length);
+        return;
+    }
+
     const currentYear = new Date().getFullYear();
     const eventsThisYear = events.filter((event) => {
         // Admin event dates are calendar dates, not UTC instants that can shift to the previous year.
@@ -727,7 +740,6 @@ function updateEventCount(events) {
     setCountTarget('event-count', eventsThisYear);
 }
 
-const homeEventCount = document.querySelector('#event-count[data-count-direct]');
 let usingLiveEvents = false;
 // The realtime connection can stall without calling either subscription callback.
 let eventCountFallback = homeEventCount ? window.setTimeout(loadHomeEventCount, 2500) : null;
@@ -741,7 +753,7 @@ async function loadHomeEventCount() {
         if (!response.ok) throw new Error(`Events request failed (HTTP ${response.status}).`);
         const data = await response.json();
         if (data !== null && typeof data !== 'object') throw new Error('Invalid events response.');
-        if (!usingLiveEvents) updateEventCount(Object.values(data || {}));
+        if (!usingLiveEvents) updateEventCount(getEventRecords(data));
     } catch (error) {
         if (!usingLiveEvents && homeEventCount.querySelector('.home-metric-skeleton')) {
             console.warn('Failed to load the homepage event count:', error);
@@ -753,15 +765,7 @@ async function loadHomeEventCount() {
 }
 
 if (!isAdminRoute || adminSources.includes('events')) onValue(eventsRef, (snapshot) => {
-    const data = snapshot.val();
-    state.eventsList = [];
-    if (data && typeof data === 'object') {
-        for (const key in data) {
-            if (Object.prototype.hasOwnProperty.call(data, key)) {
-                state.eventsList.push({ id: key, ...data[key] });
-            }
-        }
-    }
+    state.eventsList = getEventRecords(snapshot.val());
     updateEventCount(state.eventsList);
     usingLiveEvents = true;
     window.clearTimeout(eventCountFallback);
