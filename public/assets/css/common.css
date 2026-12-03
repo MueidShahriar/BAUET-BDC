@@ -514,12 +514,6 @@ main {
     justify-content: center;
 }
 
-@media (min-width: 768px) {
-    .mobile-profile-btn {
-        display: none !important;
-    }
-}
-
 .max-w-4xl,
 .max-w-5xl,
 .max-w-6xl,
@@ -2688,7 +2682,6 @@ button[id$="-cancel"] {
     body.admin-mode.admin-profile-menu #mobile-menu #mobile-logout-btn,
     body.admin-mode.admin-profile-menu #mobile-menu #mobile-logout-btn:hover,
     body.admin-mode.admin-profile-menu #mobile-menu #mobile-logout-btn:focus-visible {
-        display: flex !important;
         width: 100%;
         min-height: 2.8rem;
         align-items: center;

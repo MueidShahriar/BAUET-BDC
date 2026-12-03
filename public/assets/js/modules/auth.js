@@ -79,8 +79,12 @@ export function updateLoginButtonState(database, ref, onValue, afterRoleResolved
     if (!loginBtn && !mobileLoginBtn) return;
     const desktopLogoutBtn = document.getElementById('navbar-logout-btn');
     const user = state.currentUser;
-    desktopLogoutBtn?.classList.toggle('hidden', !user);
-    mobileLogoutBtn?.classList.toggle('hidden', !user);
+    const isSignedIn = Boolean(user);
+    // Account actions depend on auth, not on when the profile or role reads finish.
+    mobileLoginBtn?.classList.toggle('hidden', isSignedIn);
+    mobileProfileBtn?.classList.toggle('hidden', !isSignedIn);
+    desktopLogoutBtn?.classList.toggle('hidden', !isSignedIn);
+    mobileLogoutBtn?.classList.toggle('hidden', !isSignedIn);
     if (user) {
         if (profileUserId) profileUserId.textContent = `User ID: ${user.uid}`;
         let userData;
@@ -112,10 +116,8 @@ export function updateLoginButtonState(database, ref, onValue, afterRoleResolved
             if (isAdminPage && !isAdmin) window.location.assign(getProfileHref());
         }
 
-        function applyUserProfile(profile) {
-            if (state.currentUser?.uid !== user.uid) return;
-            userData = profile;
-            const photoUrl = userData.profilePhoto || getDefaultAvatarImageUrl(userData.gender);
+        function renderProfileButtons(profile) {
+            const photoUrl = profile?.profilePhoto || getDefaultAvatarImageUrl(profile?.gender);
             const profileLabel = t('btnProfile');
             for (const button of [loginBtn, mobileProfileBtn]) {
                 if (!button) continue;
@@ -133,8 +135,15 @@ export function updateLoginButtonState(database, ref, onValue, afterRoleResolved
                 loginBtn.dataset.state = 'loggedin';
                 loginBtn.removeAttribute('data-i18n');
             }
-            mobileProfileBtn?.classList.remove('hidden');
-            mobileLoginBtn?.classList.add('hidden');
+        }
+
+        const cachedProfile = state.currentUserProfile;
+        renderProfileButtons(cachedProfile?.uid === user.uid ? cachedProfile : null);
+
+        function applyUserProfile(profile) {
+            if (state.currentUser?.uid !== user.uid) return;
+            userData = profile;
+            renderProfileButtons(userData);
             state.currentUserProfile = { ...userData, uid: user.uid };
             updateBirthdayWish(state.currentUserProfile);
             applyUserRole();
@@ -156,13 +165,9 @@ export function updateLoginButtonState(database, ref, onValue, afterRoleResolved
             loginBtn.classList.remove('nav-avatar-btn');
         }
         if (mobileProfileBtn) {
-            mobileProfileBtn.classList.add('hidden');
             mobileProfileBtn.innerHTML = '<span class="mobile-profile-btn__initials">U</span>';
         }
-        if (mobileLoginBtn) {
-            mobileLoginBtn.classList.remove('hidden');
-            restoreLoginButton(mobileLoginBtn);
-        }
+        restoreLoginButton(mobileLoginBtn);
         if (profileUserId) profileUserId.textContent = '';
         state.currentUserProfile = null;
         state.currentUserRole = 'member';

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v285';
+const CACHE_VERSION = 'v286';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -9,7 +9,7 @@ const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
   '/image/bauet-bdc-logo.webp',
-  '/assets/css/common.css?v=153',
+  '/assets/css/common.css?v=154',
   '/assets/css/index.css?v=128',
   '/assets/css/admin-dashboard.css?v=65',
   '/assets/css/home.css?v=13',
@@ -24,11 +24,11 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=91',
+  '/assets/js/app.js?v=92',
   '/assets/js/modules/footer.js?v=3',
-  '/assets/js/pages/search.js?v=37',
+  '/assets/js/pages/search.js?v=38',
   '/assets/css/request-blood.css?v=8',
-  '/assets/js/pages/static-page.js?v=32',
+  '/assets/js/pages/static-page.js?v=33',
   '/assets/js/pages/blood-request.js?v=7',
   '/assets/css/donationGuide.css?v=2',
   '/assets/js/pages/scroll-flow.js?v=1'
