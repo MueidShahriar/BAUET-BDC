@@ -327,6 +327,13 @@ body.admin-section-page[data-admin-section="recent"]
     display: block !important;
 }
 
+@media (max-width: 768px) {
+    body.admin-section-page[data-admin-section="recent"] #admin-panel #admin-recent-donor-form #donor-id {
+        /* The legacy mobile layout removes this inset when it hides the icon. */
+        padding-left: 2.75rem !important;
+    }
+}
+
 body.admin-section-page[data-admin-section="recent"]
     #admin-panel #admin-recent-donor-form .field-icon-left:has(.admin-donor-id-hint) {
     align-content: start;
