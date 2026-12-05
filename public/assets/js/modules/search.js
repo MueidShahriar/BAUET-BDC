@@ -39,7 +39,6 @@ function getEligibilityMeta(lastDonateDate) {
     if (!eligibility) {
         return {
             className: 'donor-status-indicator--unknown',
-            label: 'Not recorded',
             tooltip: 'Last donation date is not recorded yet.'
         };
     }
@@ -47,14 +46,12 @@ function getEligibilityMeta(lastDonateDate) {
     if (eligibility.isEligible) {
         return {
             className: 'donor-status-indicator--eligible',
-            label: 'Eligible',
             tooltip: `Eligible to donate. Last donation: ${formatDate(lastDonateDate)}.`
         };
     }
 
     return {
         className: 'donor-status-indicator--waiting',
-        label: 'Not eligible',
         tooltip: `Not eligible yet. Eligible again on ${formatDate(eligibility.eligibleDate)}.`
     };
 }
@@ -72,13 +69,12 @@ function renderDonorCardPublic(d) {
     const contactNote = getTextValue(d.publicComment, 'Contact Admin');
     const eligibility = getEligibilityMeta(d.lastDonateDate);
     const statusDot = `
-        <span
+        <button type="button"
             class="donor-status-indicator ${eligibility.className}"
-            aria-label="${eligibility.label}"
-            data-tooltip="${eligibility.tooltip}"
-            title="${eligibility.tooltip}"
-            tabindex="0">
-        </span>`;
+            aria-label="${escapeHtml(eligibility.tooltip)}"
+            aria-controls="donor-status-details"
+            aria-expanded="false">
+        </button>`;
     const avatarHtml = d.profilePhoto
         ? `<img src="${escapeHtml(d.profilePhoto)}" alt="" class="donor-card__avatar-image w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white" loading="lazy" decoding="async" />`
         : getDefaultAvatarImageMarkup(d.gender, 'w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white donor-card__avatar-image');
@@ -116,7 +112,6 @@ function renderDonorCardPublic(d) {
                     <div class="donor-card__name-row">
                         <div class="font-bold text-red-700 truncate donor-card__name-text">${escapeHtml(donorName)}</div>
                         ${statusDot}
-                        <span class="donor-status-tooltip" aria-hidden="true">${eligibility.tooltip}</span>
                     </div>
                 </div>
                 <div class="info-stack sm:hidden">
@@ -237,6 +232,84 @@ export function runSearch() {
     renderSearchResults(filtered);
 }
 
+function initDonorStatusDetails(results) {
+    const statusSelector = '.donor-status-indicator';
+    const details = document.createElement('div');
+    details.id = 'donor-status-details';
+    details.className = 'donor-status-tooltip';
+    details.hidden = true;
+    document.body.append(details);
+
+    let activeButton;
+    let pinned = false;
+
+    function closeDetails() {
+        if (!activeButton) return;
+        activeButton.setAttribute('aria-expanded', 'false');
+        activeButton = null;
+        pinned = false;
+        details.hidden = true;
+    }
+
+    function showDetails(button) {
+        if (activeButton === button) return;
+        closeDetails();
+
+        activeButton = button;
+        details.textContent = button.getAttribute('aria-label');
+        details.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+
+        const gap = 8;
+        const anchor = button.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = details;
+        const viewportWidth = document.documentElement.clientWidth;
+        const headerBottom = document.querySelector('.site-navbar')?.getBoundingClientRect().bottom || 0;
+        const minTop = Math.max(gap, headerBottom + gap);
+        const maxTop = Math.max(minTop, window.innerHeight - height - gap);
+        const above = anchor.top - height - gap;
+        const preferredTop = above >= minTop ? above : anchor.bottom + gap;
+        const centeredLeft = anchor.left + (anchor.width - width) / 2;
+        const left = Math.max(gap, Math.min(centeredLeft, viewportWidth - width - gap));
+        const top = Math.max(minTop, Math.min(preferredTop, maxTop));
+
+        details.style.left = `${left}px`;
+        details.style.top = `${top}px`;
+    }
+
+    results.addEventListener('pointerover', event => {
+        const button = event.target.closest(statusSelector);
+        if (button && event.pointerType === 'mouse' && !pinned) showDetails(button);
+    });
+    results.addEventListener('pointerout', event => {
+        if (event.target === activeButton && !pinned) closeDetails();
+    });
+    results.addEventListener('focusin', event => {
+        if (event.target.matches(`${statusSelector}:focus-visible`)) showDetails(event.target);
+    });
+    results.addEventListener('focusout', event => {
+        if (event.target === activeButton) closeDetails();
+    });
+    document.addEventListener('click', event => {
+        const button = event.target.closest(statusSelector);
+        if (!results.contains(button) || (button === activeButton && pinned)) {
+            closeDetails();
+            return;
+        }
+        showDetails(button);
+        pinned = true;
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeDetails();
+    });
+    window.addEventListener('scroll', closeDetails, { capture: true, passive: true });
+    window.addEventListener('resize', closeDetails);
+
+    new MutationObserver(() => {
+        if (activeButton && !results.contains(activeButton)) closeDetails();
+    }).observe(results, { childList: true });
+}
+
 export function initSearch() {
     const searchForm = document.getElementById('search-form');
     const searchBlood = document.getElementById('search-blood');
@@ -254,5 +327,8 @@ export function initSearch() {
     searchBlood?.addEventListener('change', runSearch);
     searchPhone?.addEventListener('input', runSearch);
     searchGender?.addEventListener('change', runSearch);
-    if (searchResults) runSearch();
+    if (searchResults) {
+        initDonorStatusDetails(searchResults);
+        runSearch();
+    }
 }

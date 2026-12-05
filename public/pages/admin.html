@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=154">
-    <link rel="stylesheet" href="../assets/css/index.css?v=128">
-    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=73">
+    <link rel="stylesheet" href="../assets/css/index.css?v=129">
+    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=75">
 
     <meta name="description"
         content="Admin dashboard for managing donors, events and recent donations.">
@@ -32,7 +32,7 @@
 <body class="bg-white text-gray-900 admin-dashboard-page">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" crossorigin="anonymous" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" async></script>
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=97"></script>
+    <script type="module" src="../assets/js/app.js?v=98"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -772,56 +772,54 @@
 
                     <div id="admin-section-search" data-panel="search" class="hidden">
                         <section id="search" class="py-4">
-                            <div class="bg-gradient-to-r from-red-50 to-white p-6 rounded-xl shadow-lg">
-                                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                                    <div>
-                                        <h2 class="text-2xl font-extrabold text-red-700" data-i18n="searchTitle">Find Donors</h2>
-                                        <p class="mt-2 text-sm text-gray-600 max-w-xl" data-i18n="searchDescription">Search by blood
-                                            group to find nearby donors
-                                            quickly. Connect directly once you locate a match.</p>
+                            <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                                <div>
+                                    <h2 class="text-2xl font-extrabold text-red-700" data-i18n="searchTitle">Find Donors</h2>
+                                    <p class="mt-2 text-sm text-gray-600 max-w-xl" data-i18n="searchDescription">Search by blood
+                                        group to find nearby donors
+                                        quickly. Connect directly once you locate a match.</p>
+                                </div>
+                                <div
+                                    class="w-full md:w-auto how-card compact search-card accent-sky flex flex-col items-center md:items-start md:self-start gap-2">
+                                    <div class="flex items-center gap-2 -mb-1">
+                                        <div class="icon-circle-sm"><i class="fa-solid fa-magnifying-glass text-sm"
+                                                aria-hidden="true"></i></div>
+                                        <h3 class="text-base font-bold text-red-700" data-i18n="searchCardTitle">Search Filters</h3>
                                     </div>
-                                    <div
-                                        class="w-full md:w-auto how-card compact search-card accent-sky flex flex-col items-center md:items-start md:self-start gap-2">
-                                        <div class="flex items-center gap-2 -mb-1">
-                                            <div class="icon-circle-sm"><i class="fa-solid fa-magnifying-glass text-sm"
-                                                    aria-hidden="true"></i></div>
-                                            <h3 class="text-base font-bold text-red-700" data-i18n="searchCardTitle">Search Filters</h3>
+                                    <form id="search-form" class="flex flex-col sm:flex-row items-center gap-2 w-full">
+                                        <div class="field-icon-left w-full sm:flex-1">
+                                            <i class="fi fa-solid fa-droplet" style="top: 1.15rem"></i>
+                                            <select id="search-blood" aria-label="Blood group"
+                                                class="w-full h-9 pl-10 pr-3 rounded-lg border border-gray-100 bg-white text-gray-700 text-sm">
+                                                <option value="select" selected data-i18n="searchSelectDonor">Select donor</option>
+                                                <option value="all" data-i18n="searchAllDonors">All Donor(s)</option>
+                                                <option value="A+">A+</option>
+                                                <option value="A-">A-</option>
+                                                <option value="B+">B+</option>
+                                                <option value="B-">B-</option>
+                                                <option value="O+">O+</option>
+                                                <option value="O-">O-</option>
+                                                <option value="AB+">AB+</option>
+                                                <option value="AB-">AB-</option>
+                                            </select>
                                         </div>
-                                        <form id="search-form" class="flex flex-col sm:flex-row items-center gap-2 w-full">
-                                            <div class="field-icon-left w-full sm:flex-1">
-                                                <i class="fi fa-solid fa-droplet" style="top: 1.15rem"></i>
-                                                <select id="search-blood" aria-label="Blood group"
-                                                    class="w-full h-9 pl-10 pr-3 rounded-lg border border-gray-100 bg-white text-gray-700 text-sm">
-                                                    <option value="select" selected data-i18n="searchSelectDonor">Select donor</option>
-                                                    <option value="all" data-i18n="searchAllDonors">All Donor(s)</option>
-                                                    <option value="A+">A+</option>
-                                                    <option value="A-">A-</option>
-                                                    <option value="B+">B+</option>
-                                                    <option value="B-">B-</option>
-                                                    <option value="O+">O+</option>
-                                                    <option value="O-">O-</option>
-                                                    <option value="AB+">AB+</option>
-                                                    <option value="AB-">AB-</option>
-                                                </select>
-                                            </div>
-                                        </form>
-                                        <div class="w-full flex justify-center items-center">
-                                            <input type="checkbox" id="eligible-only"
-                                                class="h-4 w-4 text-red-600 border-gray-300 rounded focus:ring-red-500">
-                                            <label for="eligible-only" class="ml-2 text-sm text-gray-700 font-medium whitespace-nowrap"
-                                                data-i18n="searchEligibleOnly">Show only
-                                                eligible donors</label>
-                                        </div>
+                                    </form>
+                                    <div class="w-full flex justify-center items-center">
+                                        <input type="checkbox" id="eligible-only"
+                                            class="h-4 w-4 text-red-600 border-gray-300 rounded focus:ring-red-500">
+                                        <label for="eligible-only" class="ml-2 text-sm text-gray-700 font-medium whitespace-nowrap"
+                                            data-i18n="searchEligibleOnly">Show only
+                                            eligible donors</label>
                                     </div>
                                 </div>
-                                <div id="search-loading" class="search-loading hidden mt-6" aria-live="polite" aria-hidden="true">
-                                    <span class="search-loading__spinner" aria-hidden="true"></span>
-                                    <span class="search-loading__text" data-i18n="searchLoading">Loading donors...</span>
-                                </div>
-                                <div id="search-results" class="mt-6 flex flex-col gap-4">
-                                    <div class="text-gray-500 italic" data-i18n="searchNoResults">No results yet. Perform a search to
-                                        display donor entries here.
-                                    </div>
+                            </div>
+                            <div id="search-loading" class="search-loading hidden mt-6" aria-live="polite" aria-hidden="true">
+                                <span class="search-loading__spinner" aria-hidden="true"></span>
+                                <span class="search-loading__text" data-i18n="searchLoading">Loading donors...</span>
+                            </div>
+                            <div id="search-results" class="mt-6 flex flex-col gap-4">
+                                <div class="text-gray-500 italic" data-i18n="searchNoResults">No results yet. Perform a search to
+                                    display donor entries here.
                                 </div>
                             </div>
                         </section>

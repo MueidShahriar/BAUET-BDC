@@ -2975,7 +2975,7 @@ img,
     padding: 0;
     flex: 0 0 auto;
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 4px 12px rgba(15, 23, 42, 0.12);
-    cursor: help;
+    cursor: pointer;
     vertical-align: middle;
 }
 
@@ -2986,14 +2986,9 @@ img,
 }
 
 .donor-status-tooltip {
-    display: block;
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 0.7rem);
-    transform: translateY(0.35rem);
+    position: fixed;
     width: max-content;
-    min-width: min(150px, calc(100vw - 2rem));
-    max-width: min(220px, calc(100vw - 2rem));
+    max-width: min(220px, calc(100vw - 1rem));
     padding: 0.5rem 0.65rem;
     border-radius: 0.75rem;
     background: rgba(15, 23, 42, 0.96);
@@ -3002,21 +2997,10 @@ img,
     font-weight: 500;
     line-height: 1.35;
     text-align: left;
-    white-space: normal;
     overflow-wrap: anywhere;
     box-shadow: 0 14px 30px rgba(15, 23, 42, 0.2);
-    opacity: 0;
     pointer-events: none;
-    visibility: hidden;
-    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
-    z-index: 20;
-}
-
-.donor-status-indicator:hover + .donor-status-tooltip,
-.donor-status-indicator:focus-visible + .donor-status-tooltip {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
+    z-index: 60;
 }
 
 .donor-status-indicator:focus-visible {

@@ -38,7 +38,7 @@ import {
 } from "./modules/carousel.js?v=7";
 import {
     setSearchLoading, runSearch, initSearch
-} from "./modules/search.js?v=34";
+} from "./modules/search.js?v=35";
 import {
     adminListStatus,
     renderAdminMembersList, renderAdminEventsList,
