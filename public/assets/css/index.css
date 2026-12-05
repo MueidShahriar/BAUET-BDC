@@ -4600,7 +4600,7 @@ body.admin-mode section#donor-leaderboard {
     display: none !important;
 }
 
-body.admin-mode section#search {
+body.admin-mode:not(.search-page) section#search {
     display: none !important;
 }
 

@@ -1,5 +1,5 @@
 import state from './state.js';
-import { normalizeBloodGroup, isDonorEligible, getInitials, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageMarkup, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
+import { normalizeBloodGroup, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
 
 function getContactHref() {
     const path = window.location.pathname || '';
@@ -7,10 +7,10 @@ function getContactHref() {
     return `${indexHref}#contact`;
 }
 
-function formatDate(value) {
-    if (!value) return 'Not recorded yet';
+function formatDate(value, fallback = 'Not recorded yet') {
+    if (!value) return fallback;
     const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 'Not recorded yet';
+    if (Number.isNaN(date.getTime())) return fallback;
     const pad = (n) => String(n).padStart(2, '0');
     return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
@@ -58,9 +58,8 @@ function getEligibilityMeta(lastDonateDate) {
 
 function renderDonorCardPublic(d) {
     const isInactive = d.isActive === false;
-    const lastDate = d.lastDonateDate ? (() => { const _d = new Date(d.lastDonateDate); const _p = n => String(n).padStart(2,'0'); return `${_p(_d.getDate())}/${_p(_d.getMonth()+1)}/${_d.getFullYear()}`; })() : '-';
+    const lastDate = formatDate(d.lastDonateDate, '-');
     const donorName = getTextValue(d.fullName || d.name, 'Unknown Donor');
-    const initials = getInitials(donorName, 'D');
     const bloodGroup = getTextValue(d.bloodGroup, '—');
     const location = getTextValue(d.location, '—');
     const rawPhone = getTextValue(d.phone, '—');
@@ -75,9 +74,12 @@ function renderDonorCardPublic(d) {
             aria-controls="donor-status-details"
             aria-expanded="false">
         </button>`;
-    const avatarHtml = d.profilePhoto
-        ? `<img src="${escapeHtml(d.profilePhoto)}" alt="" class="donor-card__avatar-image w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white" loading="lazy" decoding="async" />`
-        : getDefaultAvatarImageMarkup(d.gender, 'w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white donor-card__avatar-image');
+    const defaultAvatar = getDefaultAvatarImageUrl(d.gender);
+    const profilePhoto = getTextValue(d.profilePhoto);
+    const avatarHtml = `<img src="${escapeHtml(profilePhoto || defaultAvatar)}"
+        ${profilePhoto && profilePhoto !== defaultAvatar ? `data-fallback-src="${escapeHtml(defaultAvatar)}"` : ''}
+        alt="" class="donor-card__avatar-image w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white"
+        loading="lazy" decoding="async" />`;
     const contactHref = getContactHref();
     const isPhoneHidden = Boolean(d.isPhoneHidden) || String(d.gender || '').trim().toLowerCase() === 'female';
     const contactDesktop = isPhoneHidden
@@ -167,24 +169,14 @@ function renderDonorCardPublic(d) {
 
 export function setSearchLoading(isLoading) {
     if (!state.searchLoaderEl) return;
-    if (isLoading) {
-        state.searchLoaderShownAt = performance.now ? performance.now() : Date.now();
-        state.searchLoaderEl.classList.remove('hidden');
-        state.searchLoaderEl.setAttribute('aria-hidden', 'false');
-    } else {
-        const now = performance.now ? performance.now() : Date.now();
-        const elapsed = now - state.searchLoaderShownAt;
-        const remaining = Math.max(0, state.SEARCH_LOADER_MIN_MS - elapsed);
-        setTimeout(() => {
-            state.searchLoaderEl.classList.add('hidden');
-            state.searchLoaderEl.setAttribute('aria-hidden', 'true');
-        }, remaining);
-    }
+    state.searchLoaderEl.classList.toggle('hidden', !isLoading);
+    state.searchLoaderEl.setAttribute('aria-hidden', String(!isLoading));
 }
 
 export function renderSearchResults(filteredDonors) {
     const searchResults = document.getElementById('search-results');
     if (!searchResults) return;
+    setSearchLoading(false);
     if (filteredDonors.length === 0) {
         searchResults.innerHTML = emptySearchState();
     } else {
@@ -192,7 +184,6 @@ export function renderSearchResults(filteredDonors) {
         searchResults.innerHTML = header + filteredDonors.map(renderDonorCardPublic).join('');
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
-    setSearchLoading(false);
 }
 
 export function runSearch() {
@@ -206,20 +197,16 @@ export function runSearch() {
     const phoneQuery = normalizePhone(searchPhone?.value);
     const gender = String(searchGender?.value || '').trim().toLowerCase();
     const showEligibleOnly = eligibleOnlyCheckbox?.checked;
-    if (state.searchRunTimeout) {
-        clearTimeout(state.searchRunTimeout);
-        state.searchRunTimeout = null;
-    }
     if (blood === 'select' && !phoneQuery && !gender && !showEligibleOnly) {
         searchResults.innerHTML = '<div class="text-gray-500 italic">No results yet. Perform a search to display donor entries here.</div>';
         setSearchLoading(false);
         return;
     }
-    setSearchLoading(true);
-    searchResults.innerHTML = '';
     const normalized = normalizeBloodGroup(blood);
     let filtered = (blood && blood !== 'all' && blood !== 'select') ? (state.donorsByGroup.get(normalized) || []) : state.donorsList;
-    if (!document.body.classList.contains('admin-mode')) filtered = filtered.filter(d => d.isActive !== false);
+    if (document.body.classList.contains('search-page') || !document.body.classList.contains('admin-mode')) {
+        filtered = filtered.filter(d => d.isActive !== false);
+    }
     if (phoneQuery) {
         filtered = filtered.filter(d => normalizePhone(d.phone || d.contact).includes(phoneQuery));
     }
@@ -310,7 +297,7 @@ function initDonorStatusDetails(results) {
     }).observe(results, { childList: true });
 }
 
-export function initSearch() {
+export function initSearch(onSearch = runSearch) {
     const searchForm = document.getElementById('search-form');
     const searchBlood = document.getElementById('search-blood');
     const searchPhone = document.getElementById('search-phone');
@@ -321,14 +308,21 @@ export function initSearch() {
     if (state.searchLoaderEl) setSearchLoading(false);
     searchForm?.addEventListener('submit', (e) => {
         e.preventDefault();
-        runSearch();
+        onSearch();
     });
-    eligibleOnlyCheckbox?.addEventListener('change', runSearch);
-    searchBlood?.addEventListener('change', runSearch);
-    searchPhone?.addEventListener('input', runSearch);
-    searchGender?.addEventListener('change', runSearch);
+    eligibleOnlyCheckbox?.addEventListener('change', onSearch);
+    searchBlood?.addEventListener('change', onSearch);
+    searchPhone?.addEventListener('input', onSearch);
+    searchGender?.addEventListener('change', onSearch);
     if (searchResults) {
+        searchResults.addEventListener('error', event => {
+            const image = event.target;
+            if (!image.matches('img[data-fallback-src]')) return;
+            const fallback = image.dataset.fallbackSrc;
+            delete image.dataset.fallbackSrc;
+            image.src = fallback;
+        }, true);
         initDonorStatusDetails(searchResults);
-        runSearch();
+        onSearch();
     }
 }

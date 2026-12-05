@@ -20,7 +20,7 @@ import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=8";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { buildDonorIndex } from "../modules/utils.js?v=1";
-import { initSearch, runSearch } from "../modules/search.js?v=35";
+import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=36";
 import { watchPublicRecords } from "../modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
@@ -28,14 +28,22 @@ const auth = getAuth(app);
 const database = getDatabase(app);
 
 
-initSearch();
+const results = document.getElementById('search-results');
+let donorsReady = false;
+initSearch(() => {
+    if (donorsReady) runSearch();
+});
+results.replaceChildren();
+setSearchLoading(true);
 watchPublicRecords('donors', donors => {
-    state.donorsList = Object.values(donors);
+    state.donorsList = donors;
     buildDonorIndex(state.donorsList, state);
+    donorsReady = true;
     runSearch();
 }, err => {
     console.error('Failed to load donors:', err);
-    document.getElementById('search-results').textContent = 'Donor data could not be loaded right now.';
+    setSearchLoading(false);
+    results.textContent = 'Donor data could not be loaded right now.';
 });
 
 function callUpdateLogin() {

@@ -164,6 +164,12 @@ function servePublicRecords(databasePath, project) {
 
 app.get('/api/public/donors', servePublicRecords('donors', donor => {
   const record = pickPublicFields(donor, publicDonorFields);
+  // Public leaderboard scoring needs recency, not an exact last-seen time.
+  const lastActive = new Date(record.lastActiveAt ?? '').getTime();
+  if (Number.isFinite(lastActive)) {
+    const dayMs = 24 * 60 * 60 * 1000;
+    record.lastActiveAt = Math.floor(lastActive / dayMs) * dayMs;
+  }
   const ageGroup = getPublicAgeGroup(donor);
   if (ageGroup) record.ageGroup = ageGroup;
   record.isPhoneHidden = Boolean(donor.isPhoneHidden) || String(donor.gender || '').trim().toLowerCase() === 'female';

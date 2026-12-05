@@ -4,6 +4,7 @@ import {
     ref, onValue, set, runTransaction,
     onDisconnect
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { initDonorActivity } from './donor-activity.js';
 
 const PRESENCE_ACTIVE_WINDOW_MS = 45000;
 const PRESENCE_HEARTBEAT_MS = 15000;
@@ -78,6 +79,7 @@ function getSessionId() {
 }
 
 export function initVisitorTracker(database, isHomePage = false) {
+    initDonorActivity(database);
     ensureVisitorStatsBar();
     const sessionId = getSessionId();
     const pageKey = (window.location.pathname.split('/').pop() || 'index')
