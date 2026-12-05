@@ -2,7 +2,7 @@ import state from './state.js';
 import { chartLabels, chartColors, getPieChartOptions } from './chart-config.js';
 import { inferAgeValue, toggleEmptyState } from './utils.js?v=1';
 import { flushPendingCounts } from './stats-counter.js?v=3';
-import { adminListStatus } from './admin.js?v=17';
+import { adminListStatus } from './admin.js?v=19';
 
 const CHART_RETRY_DELAY_MS = 350;
 const lazyChartSection = document.querySelector('#dashboard-insights[data-chart-src]');

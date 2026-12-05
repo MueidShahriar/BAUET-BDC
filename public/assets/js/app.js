@@ -31,7 +31,7 @@ import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3
 import {
     ensureDashboardCharts, refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=6";
+} from "./modules/dashboard.js?v=8";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
@@ -45,12 +45,13 @@ import {
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=17";
+} from "./modules/admin.js?v=19";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=24";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=11";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=5";
+import { watchAdminRoster } from "./modules/admin-roster.js?v=1";
 import { watchPublicRecords } from "./modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
@@ -87,6 +88,7 @@ const initialAdminDataPending = new Set(adminSources);
 let stopAdminDonors;
 let stopAdminRecent;
 let stopAdminFeedback;
+let adminRoster;
 function markInitialAdminDataReady(source) {
     if (!initialAdminDataPending.delete(source) || initialAdminDataPending.size) return;
     document.documentElement.dataset.adminInitialDataReady = 'true';
@@ -519,6 +521,10 @@ function deleteFeedback(feedbackId) {
 }
 
 function callUpdateLogin() {
+    if (!state.currentUser && adminRoster) {
+        adminRoster.stop();
+        adminRoster = undefined;
+    }
     updateLoginButtonState(database, ref, onValue, (role) => {
         if (isAdminRoute && role === 'admin') {
             finishPreloader();
@@ -531,8 +537,16 @@ function callUpdateLogin() {
             if (adminSources.includes('feedback') && !stopAdminFeedback) {
                 stopAdminFeedback = onValue(feedbackRef, handleFeedback, handleFeedbackLoadError);
             }
+            if (document.body.dataset.adminSection === 'members' && !adminRoster) {
+                adminRoster = watchAdminRoster(database, () => ({
+                    donors: state.donorsList,
+                    donorStatus: adminListStatus.members
+                }));
+            }
             initBloodRequestAdmin({ database, auth, ref, onValue, update });
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
+            adminRoster?.stop();
+            adminRoster = undefined;
             stopAdminDonors?.();
             stopAdminRecent?.();
             stopAdminFeedback?.();
@@ -685,6 +699,7 @@ function handleDonors(data) {
         setSearchErrorState('Donor data could not be shown right now. Please refresh and try again.');
         refreshPublicDonorViews();
     } finally {
+        adminRoster?.render();
         markInitialAdminDataReady('donors');
         markLeaderboardDataReady('donors');
     }
@@ -704,6 +719,7 @@ function handleDonorLoadError(err) {
     } catch (error) {
         console.error('Failed to render empty leaderboard:', error);
     } finally {
+        adminRoster?.render();
         markInitialAdminDataReady('donors');
         markLeaderboardDataReady('donors');
     }

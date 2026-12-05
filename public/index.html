@@ -19,7 +19,7 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="stylesheet" href="assets/css/common.css?v=154">
     <link rel="stylesheet" href="assets/css/index.css?v=128">
-    <link rel="stylesheet" href="assets/css/admin-dashboard.css?v=68">
+    <link rel="stylesheet" href="assets/css/admin-dashboard.css?v=72">
     <link rel="stylesheet" href="assets/css/home.css?v=13">
     <link rel="stylesheet" href="assets/css/home-sections.css?v=11">
 
@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="assets/css/site-navbar.css?v=12">
     <link rel="stylesheet" href="assets/css/login.css?v=4">
     <script type="module" src="assets/js/modules/header.js?v=20"></script>
-    <script type="module" src="assets/js/pages/admin-progress.js?v=6"></script>
+    <script type="module" src="assets/js/pages/admin-progress.js?v=8"></script>
     <link rel="stylesheet" href="assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="assets/css/card-textures.css?v=4">
 </head>
@@ -43,7 +43,7 @@
     </div>
     <script type="module" src="assets/js/pages/home-preloader.js?v=9"></script>
     <script src="assets/js/viewport.js" defer></script>
-    <script type="module" src="assets/js/app.js?v=93"></script>
+    <script type="module" src="assets/js/app.js?v=96"></script>
 
     <a class="home-skip-link" href="#home-content" data-i18n="homeSkipLink">Skip to content</a>
     <header class="site-header site-navbar fixed">
@@ -654,8 +654,7 @@
                                         </span>
                                         <div>
                                             <p class="admin-member-search-panel__label">Quick Member Search</p>
-                                            <p class="admin-member-search-panel__hint">Filter by donor name or blood group
-                                                to reach the right profile instantly.</p>
+                                            <p class="admin-member-search-panel__hint">Search by name, donor ID, phone number, or blood group.</p>
                                         </div>
                                     </div>
                                     <span id="admin-member-search-status" class="admin-member-search-panel__status" hidden></span>
@@ -666,8 +665,7 @@
                                         <input id="admin-member-search-name" type="search" placeholder=" "
                                             class="peer block w-full rounded-lg border-2 border-white bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:outline-none" />
                                         <label for="admin-member-search-name"
-                                            class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1">Member
-                                            name</label>
+                                                    class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1">Name or donor ID</label>
                                     </div>
                                     <div class="field-icon-left">
                                         <i class="fi fa-solid fa-phone"></i>

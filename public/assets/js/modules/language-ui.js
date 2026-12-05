@@ -1,5 +1,5 @@
 
-import { t as translate, getCurrentLanguage, setLanguage } from './language-config.js?v=7';
+import { t as translate, getCurrentLanguage, setLanguage } from './language-config.js?v=8';
 
 export const t = translate;
 

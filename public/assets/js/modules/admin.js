@@ -404,6 +404,7 @@ function isFuzzyNameMatch(query, target) {
 
 function getFilteredAdminMembers() {
     const nameFilter = state.memberSearchName.trim();
+    const donorIdFilter = getDonorIdNumber(nameFilter);
     const phoneFilter = state.memberSearchPhone.replace(/\D/g, '');
     const bloodFilter = state.memberSearchBlood.trim().toUpperCase();
     const roleFilter = state.memberSearchRole || '';
@@ -412,11 +413,13 @@ function getFilteredAdminMembers() {
         const memberPhone = getTextValue(member.phone || member.contact, '').replace(/\D/g, '');
         const memberBloodGroup = getTextValue(member.bloodGroup, '').toUpperCase();
         const memberRole = member.role || 'member';
-        const matchesName = !nameFilter || isFuzzyNameMatch(nameFilter, memberName);
+        const matchesNameOrId = donorIdFilter === null
+            ? !nameFilter || isFuzzyNameMatch(nameFilter, memberName)
+            : getDonorIdNumber(member.donorId || member.rawDonorId) === donorIdFilter;
         const matchesPhone = !phoneFilter || memberPhone.includes(phoneFilter);
         const matchesBlood = !bloodFilter || memberBloodGroup === bloodFilter;
         const matchesRole = !roleFilter || memberRole === roleFilter;
-        return matchesName && matchesPhone && matchesBlood && matchesRole;
+        return matchesNameOrId && matchesPhone && matchesBlood && matchesRole;
     });
     return [...filtered].sort((a, b) => {
         const aId = getDonorIdNumber(a.donorId ?? a.rawDonorId) || 0;
@@ -435,20 +438,21 @@ function hasActiveMemberSearchFilters() {
 function updateAdminMemberSearchStatus() {
     const statusEl = document.getElementById('admin-member-search-status');
     if (!statusEl) return;
-    statusEl.hidden = adminListStatus.members !== 'ready';
-    if (statusEl.hidden) return;
     const nameFilter = state.memberSearchName.trim();
     const phoneFilter = state.memberSearchPhone.trim();
     const bloodFilter = state.memberSearchBlood.trim();
     const roleFilter = state.memberSearchRole;
     const parts = [];
     if (roleFilter) parts.push(`Role: ${roleFilter.charAt(0).toUpperCase() + roleFilter.slice(1)}`);
-    if (nameFilter) parts.push(`Name matches "${nameFilter}"`);
+    if (nameFilter) {
+        const donorId = getDonorIdNumber(nameFilter);
+        parts.push(donorId === null ? `Name matches "${nameFilter}"` : `Donor ID: ${normalizeDonorId(donorId) || donorId}`);
+    }
     if (phoneFilter) parts.push(`Number matches "${phoneFilter}"`);
     if (bloodFilter) parts.push(`Blood group: ${bloodFilter}`);
-    const label = parts.length ? parts.join(' • ') : 'Showing all members';
-    statusEl.textContent = label;
-    statusEl.classList.toggle('is-filtered', parts.length > 0);
+    statusEl.hidden = adminListStatus.members !== 'ready' || !parts.length;
+    statusEl.textContent = statusEl.hidden ? '' : parts.join(' • ');
+    statusEl.classList.toggle('is-filtered', !statusEl.hidden);
 }
 
 export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMemberFn, toggleMemberStatusFn) {
@@ -463,7 +467,7 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
     const filteredMembers = getFilteredAdminMembers();
     if (!filteredMembers.length) {
         const emptyMessage = hasActiveMemberSearchFilters()
-            ? 'No members match your search. Adjust the name, number, or blood group filters, or reset the search to view all members.'
+            ? 'No members match your search. Check the name, donor ID, phone number, or blood group, or reset the search to view all members.'
             : 'No member records found yet. Once donors register, they\'ll appear here automatically.';
         membersListDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">${emptyMessage}</div>`;
         return;

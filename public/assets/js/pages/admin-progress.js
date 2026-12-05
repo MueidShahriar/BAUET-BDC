@@ -123,33 +123,44 @@ function skeletonCardMarkup(section) {
     }
 
     if (section === 'members') {
-        const detailRows = Array.from({ length: 8 }, () => `
+        const copy = text => `<b class="admin-skeleton-copy">${text}</b>`;
+        const detailRows = [
+            ['Email', 'name@example.test'],
+            ['Mobile No.', '01000 000000'],
+            ['Gender', 'Donor gender'],
+            ['Current Location', 'Donor location'],
+            ['Department', 'Department'],
+            ['Batch', 'Batch'],
+            ['Last Active', '00/00/0000'],
+            ['Donations', '00'],
+            ['Age', '00']
+        ].map(([label, value]) => `
             <div class="admin-member-card__detail-row">
                 <i class="admin-skeleton-avatar admin-skeleton-icon"></i>
-                <strong>${line('admin-skeleton-line--label')}</strong>
-                <span>${line('admin-skeleton-line--value')}</span>
+                <strong>${copy(label)}</strong>
+                <span>${copy(value)}</span>
             </div>
         `).join('');
+        const memberAction = '<span class="admin-action-btn admin-skeleton-action"></span>';
         return `
-            <article class="admin-member-card admin-skeleton-card--member" aria-hidden="true">
+            <div class="admin-member-card admin-skeleton-card--member" aria-hidden="true">
                 <div class="admin-member-card__summary">
                     <div class="admin-member-card__avatar"><span class="admin-skeleton-avatar"></span></div>
                     <div class="admin-member-card__body">
                         <div class="admin-member-card__top">
-                            ${line('admin-skeleton-line--member-name')}
-                            <span class="admin-member-card__blood admin-skeleton-pill"></span>
+                            <h4 class="admin-member-card__name">${copy('Member name')}</h4>
+                            <span class="admin-member-card__blood">${copy('A+')}</span>
                         </div>
                         <div class="admin-member-card__status-row">
-                            <span class="admin-member-badge admin-member-badge--eligible admin-skeleton-pill"></span>
-                            <span class="admin-member-badge admin-member-badge--member admin-skeleton-pill"></span>
+                            <span class="admin-member-badge admin-member-badge--eligible">${copy('Eligible')}</span>
+                            <span class="admin-member-badge admin-member-badge--member">${copy('Member')}</span>
                         </div>
-                        <span class="donor-badge admin-member-reputation-badge admin-skeleton-pill"></span>
-                        <div class="admin-member-card__id admin-skeleton-pill">${line('admin-skeleton-line--meta')}</div>
+                        <div class="admin-member-card__id">${copy('Donor ID: BDC-000')}</div>
                     </div>
                 </div>
                 <div class="admin-member-card__info">${detailRows}</div>
-                <div class="admin-member-card__actions">${action}${action}${action}${action}</div>
-            </article>
+                <div class="admin-member-card__actions">${memberAction.repeat(4)}</div>
+            </div>
         `;
     }
 
@@ -298,7 +309,7 @@ function routeSectionSkeletonMarkup(section) {
         `;
     } else if (section === 'members') {
         content = `
-            <div class="admin-panel-card">
+            <div>
                 <div class="admin-member-search-panel">
                     <div class="admin-member-search-panel__header" aria-hidden="true">
                         <div class="admin-member-search-panel__title">
@@ -389,6 +400,13 @@ function initAdminSkeletons(isAdminRoute) {
         const label = statusText?.textContent.trim() || 'Loading data...';
         const i18nKey = statusText?.dataset.i18n || '';
         const section = getAdminListSkeletonSection(message);
+        const list = message.closest('#admin-members-list');
+        if (list) {
+            // The placeholders use the same list grid as the registered member cards.
+            list.innerHTML = skeletonCardsMarkup(label, i18nKey, section);
+            list.querySelector('.admin-skeleton-status').setAttribute('role', 'status');
+            return;
+        }
         message.classList.add('admin-skeleton-list');
         message.setAttribute('aria-live', 'polite');
         message.innerHTML = skeletonCardsMarkup(label, i18nKey, section);
@@ -419,9 +437,21 @@ function showAdminRouteSkeleton(progress) {
     const panel = document.getElementById('admin-panel');
     const main = panel?.closest('main');
     if (!panel || !main) return;
+    if (!panel.hidden) {
+        progress.finish();
+        document.dispatchEvent(new Event('preloader:done'));
+        return;
+    }
 
+    const useMemberLayout = document.body.dataset.adminSection === 'members';
     let skeleton;
-    if (panel.hidden) {
+    if (useMemberLayout) {
+        // Only the static form and member placeholders are painted until auth resolves.
+        panel.inert = true;
+        panel.setAttribute('aria-hidden', 'true');
+        panel.setAttribute('data-member-loading', '');
+        document.body.classList.add('admin-member-layout');
+    } else {
         const requestedSection = new URLSearchParams(window.location.search).get('section');
         const section = document.body.dataset.adminSection || requestedSection || 'events';
         const isDashboard = document.body.classList.contains('admin-dashboard-page') && !requestedSection;
@@ -465,10 +495,15 @@ function showAdminRouteSkeleton(progress) {
             </div>
         `;
         main.prepend(skeleton);
-    } else {
-        progress.finish();
-        document.dispatchEvent(new Event('preloader:done'));
-        return;
+    }
+
+    function clearSkeleton() {
+        skeleton?.remove();
+        if (!useMemberLayout) return;
+        document.body.classList.remove('admin-member-layout');
+        panel.removeAttribute('data-member-loading');
+        panel.removeAttribute('aria-hidden');
+        panel.inert = false;
     }
 
     let failure;
@@ -476,7 +511,7 @@ function showAdminRouteSkeleton(progress) {
         if (!panel.hidden || failure) return;
         window.clearTimeout(startupTimeout);
         progress.hide();
-        skeleton.remove();
+        clearSkeleton();
 
         failure = document.createElement('div');
         failure.className = 'admin-startup-error admin-panel-card mx-auto mt-6 max-w-xl';
@@ -501,7 +536,7 @@ function showAdminRouteSkeleton(progress) {
         if (panel.hidden) return;
         window.clearTimeout(startupTimeout);
         document.removeEventListener('admin:auth-error', showStartupError);
-        skeleton.remove();
+        clearSkeleton();
         failure?.remove();
         observer.disconnect();
         // Auth is done. Each section already has its own data loading state.
