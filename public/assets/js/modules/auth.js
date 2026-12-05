@@ -65,7 +65,7 @@ function restoreLoginButton(button) {
     button.lastElementChild.textContent = t('btnLogin');
 }
 
-function watchAccountRole(database, ref, onValue, uid, { onRole, onProfile, onError }) {
+export function watchAccountRole(database, ref, onValue, uid, { onRole, onProfile, onProfileError, onError }) {
     let adminFlag;
     let profileRole;
     let roleResolved = false;
@@ -90,8 +90,9 @@ function watchAccountRole(database, ref, onValue, uid, { onRole, onProfile, onEr
         profileRole = profile.role || 'member';
         onProfile?.(profile);
         resolveRole();
-    }, () => {
+    }, (error) => {
         profileRole = null;
+        onProfileError?.(error);
         resolveRole();
     }, { onlyOnce: true });
 

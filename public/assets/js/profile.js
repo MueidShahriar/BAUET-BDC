@@ -25,6 +25,7 @@ import {
 } from "./modules/language-ui.js?v=8";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=20";
+import { watchAccountRole } from "./modules/auth.js?v=25";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initChatbot } from "./modules/chatbot.js?v=11";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=6";
@@ -41,6 +42,8 @@ const auth = getAuth(app);
 const database = getDatabase(app);
 
 const notLoggedIn = document.getElementById("not-logged-in");
+const profileLoadError = document.getElementById("profile-load-error");
+const profileSkeleton = document.getElementById("profile-loading-skeleton");
 const profileContent = document.getElementById("profile-content");
 const profileForm = document.getElementById("profile-form");
 const profileAdminSidebar = document.getElementById("profile-admin-sidebar");
@@ -92,11 +95,10 @@ const donorCardBtn = document.getElementById("pf-donor-card");
 const deleteModal = document.getElementById("delete-confirm-modal");
 
 function updateProfileNavbar(isAdmin) {
-  document.body.classList.toggle("admin-mode", isAdmin);
-  if (profileAdminSidebar) profileAdminSidebar.hidden = !isAdmin;
-  syncAdminNavbar(isAdmin);
-  document.getElementById("profile-brand-link")
-    ?.setAttribute("href", isAdmin ? "admin.html" : "../index.html");
+  document.body.classList.toggle("admin-mode", isAdmin === true);
+  if (profileAdminSidebar) profileAdminSidebar.hidden = isAdmin !== true;
+  syncAdminNavbar(isAdmin === true);
+  document.body.classList.toggle("profile-nav-pending", isAdmin === null);
 }
 
 const deleteCancelBtn = document.getElementById("delete-cancel");
@@ -115,9 +117,12 @@ initBackToTop();
 initVisitorTracker(database, false);
 initChatbot();
 
-function hideProfileSkeleton() {
-  document.getElementById("profile-loading-skeleton")?.remove();
+function showProfileLoadError() {
+  profileSkeleton.hidden = true;
+  profileLoadError.hidden = false;
 }
+
+document.getElementById("profile-load-retry")?.addEventListener("click", () => window.location.reload());
 
 function getHomeHref() {
   return window.location.pathname.includes("/pages/")
@@ -195,7 +200,7 @@ function populateProfile(data, email) {
   const name = data.fullName || "Donor";
   const blood = data.bloodGroup || "—";
   const loc = data.location || "—";
-  const role = data.role || "member";
+  const role = state.currentUserRole === "admin" ? "admin" : data.role || "member";
 
   renderProfilePhoto(data.profilePhoto, name);
   if (displayName) displayName.textContent = name;
@@ -318,9 +323,9 @@ function refreshDonationCount() {
 
 let currentUser = null;
 let currentDonorData = {};
-let authStateResolved = false;
 let recentDonationsList = [];
 let stopDonorNotifications = null;
+let stopProfileLoad;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -387,42 +392,61 @@ document.getElementById("profile-blood-request-notification-list")?.addEventList
     .catch(() => showToast("Could not update the notification.", "error"));
 });
 
-setTimeout(() => {
-  if (!authStateResolved) {
-    hideProfileSkeleton();
-    notLoggedIn?.classList.remove("hidden");
-    profileContent?.classList.add("hidden");
-  }
-}, 4500);
+const authTimeout = window.setTimeout(showProfileLoadError, 4500);
 
 onAuthStateChanged(auth, (user) => {
-  authStateResolved = true;
+  window.clearTimeout(authTimeout);
+  stopProfileLoad?.();
   currentUser = user;
   state.currentUser = user;
+  state.currentUserRole = "member";
+  profileLoadError.hidden = true;
+  profileSkeleton.hidden = !user;
+  notLoggedIn?.classList.toggle("hidden", Boolean(user));
+  profileContent?.classList.add("hidden");
   const mobileLogoutBtn = document.getElementById("mobile-logout-btn");
+  logoutHeaderBtn?.classList.toggle("hidden", !user);
+  mobileLogoutBtn?.classList.toggle("hidden", !user);
+  updateProfileNavbar(user ? null : false);
+
   if (!user) {
     if (stopDonorNotifications) stopDonorNotifications();
     stopDonorNotifications = null;
     state.currentUserProfile = null;
     updateBirthdayWish(null);
-    updateProfileNavbar(false);
-    hideProfileSkeleton();
-    notLoggedIn?.classList.remove("hidden");
-    profileContent?.classList.add("hidden");
-    logoutHeaderBtn?.classList.add("hidden");
-    if (mobileLogoutBtn) mobileLogoutBtn.classList.add("hidden");
     return;
   }
-  logoutHeaderBtn?.classList.remove("hidden");
-  if (mobileLogoutBtn) mobileLogoutBtn.classList.remove("hidden");
   initDonorBloodRequestNotifications(user.uid);
 
-  const userRef = ref(database, `donors/${user.uid}`);
-  onValue(
-    userRef,
-    (snapshot) => {
-      if (currentUser?.uid !== user.uid) return;
-      const data = snapshot.val() || {};
+  let profileReady = false;
+  let waitingForRole = true;
+  function revealProfile() {
+    if (!profileReady || waitingForRole) return;
+    window.clearTimeout(loadTimeout);
+    profileLoadError.hidden = true;
+    profileSkeleton.hidden = true;
+    profileContent?.classList.remove("hidden");
+  }
+
+  function finishRoleCheck() {
+    waitingForRole = false;
+    revealProfile();
+  }
+
+  const loadTimeout = window.setTimeout(() => {
+    finishRoleCheck();
+    if (!profileReady) showProfileLoadError();
+  }, 10000);
+
+  const stopRoleCheck = watchAccountRole(database, ref, onValue, user.uid, {
+    onRole(role) {
+      state.currentUserRole = role;
+      updateProfileNavbar(role === "admin");
+      if (statRole) statRole.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+      finishRoleCheck();
+    },
+    onError: finishRoleCheck,
+    onProfile(data) {
       state.currentUserProfile = {
         ...data,
         uid: user.uid,
@@ -432,27 +456,18 @@ onAuthStateChanged(auth, (user) => {
       currentDonorData = { ...data, uid: user.uid };
       populateProfile(data, user.email);
       refreshDonationCount();
-      hideProfileSkeleton();
-      notLoggedIn?.classList.add("hidden");
-      profileContent?.classList.remove("hidden");
-
-      updateProfileNavbar(data.role === "admin");
-      if (data.role !== "admin") {
-        onValue(ref(database, `admins/${user.uid}`), (adminSnapshot) => {
-          if (currentUser?.uid === user.uid) {
-            updateProfileNavbar(Boolean(adminSnapshot.val()) || currentDonorData.role === "admin");
-          }
-        }, () => {}, { onlyOnce: true });
-      }
+      profileReady = true;
+      revealProfile();
     },
-    () => {
-      hideProfileSkeleton();
-      notLoggedIn?.classList.remove("hidden");
-      profileContent?.classList.add("hidden");
-      showToast("Failed to load profile data. Please try again.", "error");
+    onProfileError() {
+      window.clearTimeout(loadTimeout);
+      showProfileLoadError();
     },
-    { onlyOnce: true },
-  );
+  });
+  stopProfileLoad = () => {
+    window.clearTimeout(loadTimeout);
+    stopRoleCheck();
+  };
 });
 
 watchPublicRecords("recent-donations", (records) => {
