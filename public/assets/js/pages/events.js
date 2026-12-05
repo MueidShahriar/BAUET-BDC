@@ -6,7 +6,7 @@ import {
     onAuthStateChanged, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getDatabase, ref, onValue, push
+    getDatabase, ref, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "../modules/firebase-config.js";
@@ -20,14 +20,12 @@ import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=8";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { renderPublicEvents, initEventControls } from "../modules/events-render.js?v=1";
-import { initFeedback } from "../modules/feedback.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
 
 const eventsRef = ref(database, 'events');
-const feedbackRef = ref(database, 'feedback');
 
 onValue(eventsRef, (snapshot) => {
     const data = snapshot.val();
@@ -70,7 +68,6 @@ window.onload = function () {
     });
 
     
-    initFeedback(feedbackRef, push);
 
     
     initAuth({

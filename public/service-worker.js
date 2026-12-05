@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v286';
+const CACHE_VERSION = 'v287';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -14,7 +14,7 @@ const PRECACHE_URLS = [
   '/assets/css/admin-dashboard.css?v=65',
   '/assets/css/home.css?v=13',
   '/assets/css/home-sections.css?v=8',
-  '/assets/css/footer.css?v=4',
+  '/assets/css/footer.css?v=5',
   '/assets/css/site-navbar.css?v=12',
   '/assets/css/login.css?v=4',
   '/assets/js/modules/header.js?v=20',
@@ -24,11 +24,12 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=92',
-  '/assets/js/modules/footer.js?v=3',
-  '/assets/js/pages/search.js?v=38',
+  '/assets/js/app.js?v=93',
+  '/assets/js/modules/footer.js?v=4',
+  '/assets/js/modules/feedback.js?v=1',
+  '/assets/js/pages/search.js?v=39',
   '/assets/css/request-blood.css?v=8',
-  '/assets/js/pages/static-page.js?v=33',
+  '/assets/js/pages/static-page.js?v=34',
   '/assets/js/pages/blood-request.js?v=7',
   '/assets/css/donationGuide.css?v=2',
   '/assets/js/pages/scroll-flow.js?v=1'

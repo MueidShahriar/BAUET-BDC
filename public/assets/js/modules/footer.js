@@ -1,3 +1,5 @@
+import { initFeedback } from './feedback.js?v=1';
+
 const siteUrl = new URL('../../../', import.meta.url);
 const homeUrl = new URL('index.html', siteUrl);
 const pagesUrl = new URL('pages/', siteUrl);
@@ -6,12 +8,6 @@ const FOOTER_HTML = () => {
     const isHomePage = [siteUrl.pathname, homeUrl.pathname].includes(window.location.pathname);
     const homeHref = isHomePage ? '#' : homeUrl.href;
     const contactHref = isHomePage ? '#contact' : `${homeUrl.href}#contact`;
-    const feedbackText = `
-        <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
-        <span data-i18n="footerFeedback">Share Feedback</span>`;
-    const feedback = document.getElementById('feedback-modal')
-        ? `<button id="feedback-btn" class="footer-feedback" type="button">${feedbackText}</button>`
-        : `<a class="footer-feedback" href="${homeUrl.href}#feedback-btn">${feedbackText}</a>`;
     const year = new Date().getFullYear();
 
     return `
@@ -69,7 +65,12 @@ const FOOTER_HTML = () => {
                 </ul>
             </div>
         </div>
-        <div class="footer-feedback-wrap">${feedback}</div>
+        <div class="footer-feedback-wrap">
+            <button id="feedback-btn" class="footer-feedback" type="button" aria-haspopup="dialog" aria-controls="feedback-modal">
+                <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
+                <span data-i18n="footerFeedback">Share Feedback</span>
+            </button>
+        </div>
         <hr class="footer-divider" />
         <div class="footer-bottom">
             <p class="footer-copy">
@@ -96,6 +97,7 @@ export function initFooter() {
     const footerEl = document.getElementById('app-footer');
     if (!footerEl || footerEl.querySelector('.footer-inner')) return;
     footerEl.innerHTML = FOOTER_HTML();
+    initFeedback(footerEl.querySelector('#feedback-btn'));
     window.updatePageLanguage?.();
 }
 

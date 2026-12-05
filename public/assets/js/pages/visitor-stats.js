@@ -6,7 +6,7 @@ import {
     onAuthStateChanged, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getDatabase, ref, onValue, push
+    getDatabase, ref, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "../modules/firebase-config.js";
@@ -18,13 +18,11 @@ import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
 import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=8";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
-import { initFeedback } from "../modules/feedback.js";
 import state from "../modules/state.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
-const feedbackRef = ref(database, 'feedback');
 
 function callUpdateLogin() {
     updateLoginButtonState(database, ref, onValue);
@@ -37,7 +35,6 @@ window.onload = function () {
     initFloatObserver();
     initBackToTop();
     initLanguageSystem();
-    initFeedback(feedbackRef, push);
     initVisitorTracker(database, false);
 
     window.addEventListener('languageChanged', () => callUpdateLogin());

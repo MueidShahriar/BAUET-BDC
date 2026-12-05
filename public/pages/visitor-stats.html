@@ -121,7 +121,7 @@
             font-family: 'Fira Code', 'JetBrains Mono', Consolas, monospace;
         }
     </style>
-    <link rel="stylesheet" href="../assets/css/footer.css?v=4">
+    <link rel="stylesheet" href="../assets/css/footer.css?v=5">
     <link rel="stylesheet" href="../assets/css/site-navbar.css?v=12">
     <link rel="stylesheet" href="../assets/css/login.css?v=4">
     <script type="module" src="../assets/js/modules/header.js?v=20"></script>
@@ -379,7 +379,7 @@
     </div>
 
     <footer id="app-footer" class="site-footer"></footer>
-    <script type="module" src="../assets/js/modules/footer.js?v=3"></script>
+    <script type="module" src="../assets/js/modules/footer.js?v=4"></script>
 
     <div id="fab-wrap" class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <button type="button" id="back-to-top"
@@ -399,53 +399,6 @@
             <div class="mt-4 text-right">
                 <button id="success-close" class="px-4 py-2 bg-red-600 text-white rounded">Close</button>
             </div>
-        </div>
-    </div>
-
-    <div id="feedback-modal" class="fixed inset-0 hidden items-center justify-center z-50">
-        <div class="absolute inset-0 bg-black opacity-40"></div>
-        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md mx-4 z-10 w-full">
-            <div class="flex items-start justify-between mb-3">
-                <div>
-                    <h3 class="text-lg font-bold text-red-700" data-i18n="feedbackTitle">Share Your Feedback</h3>
-                    <p class="text-sm text-gray-600" data-i18n="feedbackDesc">Let us know how we can improve the BAUET BDC.</p>
-                </div>
-                <button type="button" id="feedback-close" class="text-gray-400 hover:text-gray-600"
-                    aria-label="Close feedback form">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
-            </div>
-            <form id="feedback-form" class="grid gap-4">
-                <div class="field-icon-left">
-                    <i class="fi fa-solid fa-user"></i>
-                    <input name="name" id="feedback-name" type="text" placeholder=" "
-                        class="peer block w-full rounded-lg border-2 border-gray-100 bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:outline-none" />
-                    <label for="feedback-name"
-                        class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3.5 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3.5 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1">Name</label>
-                </div>
-                <div class="field-icon-left">
-                    <i class="fi fa-solid fa-envelope"></i>
-                    <input name="email" id="feedback-email" type="email" placeholder=" " autocomplete="email"
-                        class="peer block w-full rounded-lg border-2 border-gray-100 bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:outline-none" />
-                    <label for="feedback-email"
-                        class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3.5 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3.5 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1">Email (optional)</label>
-                </div>
-                <div class="field-icon-left">
-                    <i class="fi fa-solid fa-comment"></i>
-                    <textarea name="message" id="feedback-message" placeholder=" " required rows="4"
-                        class="peer block w-full rounded-lg border-2 border-gray-100 bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:outline-none"></textarea>
-                    <label for="feedback-message"
-                        class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1">Your feedback</label>
-                </div>
-                <div class="flex justify-end gap-3">
-                    <button type="button" id="feedback-cancel" class="px-4 py-2 rounded-lg border border-gray-200" data-i18n="modalCancel">Cancel</button>
-                    <button type="submit"
-                        class="px-5 py-2 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 flex items-center gap-2">
-                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-                        <span data-i18n="feedbackSend">Send</span>
-                    </button>
-                </div>
-            </form>
         </div>
     </div>
 
@@ -490,7 +443,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/pages/visitor-stats.js?v=32"></script>
+    <script type="module" src="../assets/js/pages/visitor-stats.js?v=33"></script>
 </body>
 
 </html>

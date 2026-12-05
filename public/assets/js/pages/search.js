@@ -6,7 +6,7 @@ import {
     onAuthStateChanged, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getDatabase, ref, onValue, push
+    getDatabase, ref, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "../modules/firebase-config.js";
@@ -21,14 +21,12 @@ import { initLanguageSystem } from "../modules/language-ui.js?v=8";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { buildDonorIndex } from "../modules/utils.js?v=1";
 import { initSearch, runSearch } from "../modules/search.js?v=34";
-import { initFeedback } from "../modules/feedback.js";
 import { watchPublicRecords } from "../modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
 
-const feedbackRef = ref(database, 'feedback');
 
 initSearch();
 watchPublicRecords('donors', donors => {
@@ -67,7 +65,6 @@ window.onload = function () {
     });
 
     
-    initFeedback(feedbackRef, push);
 
     
     initAuth({

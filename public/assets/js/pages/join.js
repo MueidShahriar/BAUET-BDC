@@ -6,7 +6,7 @@ import {
     onAuthStateChanged, sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getDatabase, ref, set, onValue, push, runTransaction
+    getDatabase, ref, set, onValue, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "../modules/firebase-config.js";
@@ -20,13 +20,10 @@ import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=8";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { initJoinForm } from "../modules/join-form.js?v=6";
-import { initFeedback } from "../modules/feedback.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
-
-const feedbackRef = ref(database, 'feedback');
 
 function callUpdateLogin() {
     updateLoginButtonState(database, ref, onValue);
@@ -55,7 +52,6 @@ window.onload = function () {
     });
 
     
-    initFeedback(feedbackRef, push);
 
     
     initJoinForm({ auth, database, ref, set, runTransaction, createUserWithEmailAndPassword });

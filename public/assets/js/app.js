@@ -48,7 +48,6 @@ import {
 } from "./modules/admin.js?v=17";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=24";
 import { initJoinForm } from "./modules/join-form.js?v=6";
-import { initFeedback } from "./modules/feedback.js";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=11";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=5";
@@ -960,7 +959,6 @@ function initPage() {
     runInitStep('stats counter', () => initStatsCounter());
     runInitStep('chatbot loader', () => scheduleChatbotInit());
 
-    runInitStep('feedback', () => initFeedback(feedbackRef, push));
     const isHomePage = /\/(index\.html)?(\?.*)?(\#.*)?$/i.test(window.location.pathname);
     runInitStep('visitor tracker', () => initVisitorTracker(database, isHomePage)); 
     runInitStep('join form', () => initJoinForm({ auth, database, ref, set, runTransaction, createUserWithEmailAndPassword }));
