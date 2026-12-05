@@ -142,6 +142,7 @@ export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) 
         sort: document.getElementById('admin-request-sort')
     };
     let requests = [];
+    let requestsLoaded = false;
     let notifications = [];
 
     async function authorizedFetch(path, options = {}) {
@@ -172,6 +173,7 @@ export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) 
     }
 
     function renderRequests() {
+        if (!requestsLoaded) return;
         const visible = filteredRequests();
         document.getElementById('admin-request-visible-count').textContent = String(visible.length);
         document.getElementById('admin-request-total-count').textContent = String(requests.length);
@@ -303,9 +305,11 @@ export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) 
     });
 
     onValue(ref(database, 'bloodRequests'), snapshot => {
+        requestsLoaded = true;
         requests = objectValuesWithIds(snapshot.val()).map(item => ({ ...item, requestId: item.requestId || item.id }));
         renderRequests();
     }, error => {
+        requestsLoaded = false;
         listElement.innerHTML = `<div class="admin-request-empty admin-request-empty--error"><strong>Could not load blood requests.</strong><span>${escapeHtml(error.message)}</span></div>`;
     });
     onValue(ref(database, 'adminNotifications'), snapshot => {

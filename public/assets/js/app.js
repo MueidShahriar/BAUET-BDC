@@ -50,7 +50,7 @@ import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=24";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=11";
-import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=5";
+import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=6";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=1";
 import { watchPublicRecords } from "./modules/public-records.js?v=3";
 
@@ -215,7 +215,9 @@ const adminListRenderers = {
     members: () => renderAdminMembersList(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus),
     recent: () => renderAdminRecentDonationsList(deleteRecentDonation),
     events: () => renderAdminEventsList(deleteEvent),
-    feedback: () => renderAdminFeedbackList(deleteFeedback)
+    feedback: () => {
+        if (!initialAdminDataPending.has('feedback')) renderAdminFeedbackList(deleteFeedback);
+    }
 };
 const dirtyAdminLists = new Set(Object.keys(adminListRenderers));
 let adminListRenderScheduled = false;
