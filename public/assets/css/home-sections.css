@@ -117,13 +117,14 @@ body.home-page #recent-donor .recent-card__stats {
 }
 
 body.home-page #recent-donor .recent-card__stat {
+    --recent-stat-surface: #fffbfa;
     min-width: 0;
     min-height: 0;
     gap: 0.2rem;
     padding: 0.6rem 0.65rem;
     border: 1px solid #f3e7e5;
     border-radius: 0.65rem;
-    background: #fffbfa;
+    background: var(--recent-stat-surface);
 }
 
 body.home-page #recent-donor .recent-card__stat--wide {
@@ -131,8 +132,8 @@ body.home-page #recent-donor .recent-card__stat--wide {
 }
 
 body.home-page #recent-donor .recent-card__stat--accent {
+    --recent-stat-surface: #fff2f4;
     border-color: #f0d6db;
-    background: #fff2f4;
 }
 
 body.home-page #recent-donor .recent-card__stat-label {
@@ -161,6 +162,28 @@ body.home-page #recentDonorCarousel,
 body.home-page #recentDonorCarousel .carousel-inner {
     margin: 0;
     padding: 0;
+}
+
+body.home-page #recent-donor #recentDonorCarousel .recent-card {
+    --recent-card-texture:
+        radial-gradient(ellipse 13px 8px at 17px 13px, rgba(190, 18, 60, 0.045) 0 64%, transparent 72%,
+            rgba(190, 18, 60, 0.24) 80% 88%, transparent 97%) 0 0 / 62px 44px,
+        radial-gradient(ellipse 10px 6px at 46px 32px, transparent 68%,
+            rgba(190, 18, 60, 0.18) 78% 89%, transparent 99%) 0 0 / 62px 44px;
+    background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.8), transparent 82%),
+        var(--recent-card-texture),
+        radial-gradient(ellipse at 100% 0%, #ffe7ee, transparent 68%),
+        #fff linear-gradient(145deg, #fff, #fff8fa) no-repeat !important;
+}
+
+body.home-page #recent-donor #recentDonorCarousel .recent-card__stat {
+    --recent-stat-grid-line: rgba(190, 18, 60, 0.085);
+    background:
+        linear-gradient(90deg, var(--recent-stat-surface) 16%, transparent 88%),
+        linear-gradient(90deg, var(--recent-stat-grid-line) 1px, transparent 1px) right bottom / 12px 12px,
+        linear-gradient(var(--recent-stat-grid-line) 1px, transparent 1px) right bottom / 12px 12px;
+    background-color: var(--recent-stat-surface);
 }
 
 body.home-page #recent-donor .recent-carousel-nav {

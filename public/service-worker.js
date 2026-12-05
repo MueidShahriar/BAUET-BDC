@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v291';
+const CACHE_VERSION = 'v295';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -13,7 +13,7 @@ const PRECACHE_URLS = [
   '/assets/css/index.css?v=128',
   '/assets/css/admin-dashboard.css?v=68',
   '/assets/css/home.css?v=13',
-  '/assets/css/home-sections.css?v=8',
+  '/assets/css/home-sections.css?v=11',
   '/assets/css/footer.css?v=5',
   '/assets/css/site-navbar.css?v=12',
   '/assets/css/login.css?v=4',
