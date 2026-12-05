@@ -23,6 +23,7 @@
     <script type="module" src="../assets/js/modules/header.js?v=20"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
+    <link rel="stylesheet" href="../assets/css/leaderboard-score.css?v=1">
 </head>
 
 <body class="leaderboard-page bg-white text-gray-900 loading">
@@ -38,7 +39,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=99"></script>
+    <script type="module" src="../assets/js/app.js?v=100"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -150,6 +151,32 @@
                             data-i18n="badgeBronzeRange">(1–3 donations)</span></span>
                 </div>
             </div>
+
+            <details id="ai-score">
+                <summary data-i18n="leaderboardScoreGuideTitle">How is the AI Score calculated?</summary>
+                <div class="ai-score__body">
+                    <p data-i18n-html="leaderboardScoreGuideIntro">Despite the name, this is a points-based calculation, not an AI prediction. The total is capped at <strong>200 points</strong>.</p>
+                    <dl class="ai-score__rules">
+                        <div>
+                            <dt data-i18n="leaderboardDonations">Donations</dt>
+                            <dd data-i18n-html="leaderboardScoreGuideDonations"><strong>12 points</strong> per recorded donation.</dd>
+                        </div>
+                        <div>
+                            <dt data-i18n="leaderboardScoreGuideRecencyLabel">Last donation</dt>
+                            <dd data-i18n-html="leaderboardScoreGuideRecency"><strong>24 points</strong> within 30 days, <strong>16</strong> within 90 days, or <strong>8</strong> within 180 days.</dd>
+                        </div>
+                        <div>
+                            <dt data-i18n="leaderboardScoreGuideActivityLabel">Site activity</dt>
+                            <dd data-i18n-html="leaderboardScoreGuideActivity"><strong>18 points</strong> within 7 days, <strong>10</strong> within 30 days, or <strong>4</strong> within 90 days.</dd>
+                        </div>
+                        <div>
+                            <dt data-i18n="leaderboardScoreGuideResponseLabel">Response</dt>
+                            <dd data-i18n-html="leaderboardScoreGuideResponse">Up to <strong>30 points</strong> based on response rate (for example, 80% earns <strong>24</strong>). If only response time is recorded, the thresholds are 15/60/180 minutes for <strong>26/16/8 points</strong>, or 1/4/12 hours for <strong>20/12/6 points</strong> when recorded in hours.</dd>
+                        </div>
+                    </dl>
+                    <p data-i18n="leaderboardScoreGuideRanking">Only one bonus applies per category. Missing data or values outside the thresholds earn no bonus. Donors rank by donation count first, then by AI Score, then by the most recent donation.</p>
+                </div>
+            </details>
 
             <div id="leaderboard-list" class="leaderboard-grid mt-6" data-limit="all" aria-live="polite"></div>
             <div id="leaderboard-empty" class="leaderboard-empty hidden" data-i18n="leaderboardEmpty">

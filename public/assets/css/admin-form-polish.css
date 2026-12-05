@@ -374,7 +374,8 @@ body.admin-section-page:is([data-admin-section="recent"], [data-admin-section="m
         :is(input:not([type="hidden"]), select, textarea) {
         height: 3.25rem !important;
         min-height: 3.25rem !important;
-        font-size: 0.84rem !important;
+        /* Avoid mobile focus zoom without disabling zoom for the page. */
+        font-size: 16px !important;
     }
 
     body.admin-section-page:is([data-admin-section="recent"], [data-admin-section="members"])
@@ -385,5 +386,16 @@ body.admin-section-page:is([data-admin-section="recent"], [data-admin-section="m
         .input-wrap > label {
         font-size: 0.74rem !important;
     }
+}
+
+/* Keep long, offscreen lists from competing with the forms for layout and paint. */
+body.admin-section-page[data-admin-section="members"] #admin-members-list > .admin-member-card {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 19rem;
+}
+
+body.admin-section-page[data-admin-section="recent"] #admin-recent-donations-list > .admin-event-card {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 13rem;
 }
 

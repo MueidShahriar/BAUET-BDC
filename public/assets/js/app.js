@@ -188,7 +188,7 @@ function findDonorForRecentDonationInput(rawId) {
 function fillRecentDonorFromId({ onlyEmpty = false } = {}) {
     const idField = document.getElementById('donor-id');
     const rawId = idField?.value.trim();
-    if (!rawId || (onlyEmpty && document.getElementById('admin-recent-donor-id')?.value)) return;
+    if (!rawId || (onlyEmpty && (document.activeElement === idField || document.getElementById('admin-recent-donor-id')?.value))) return;
     const normalizedId = normalizeDonorId(rawId);
     if (normalizedId && rawId !== normalizedId) idField.value = normalizedId;
 
@@ -220,6 +220,7 @@ const adminListRenderers = {
     }
 };
 const dirtyAdminLists = new Set(Object.keys(adminListRenderers));
+const ADMIN_EDIT_FORMS = '#admin-recent-donor-form, #admin-member-form, .admin-member-search-panel';
 let adminListRenderScheduled = false;
 
 function getActiveAdminSection() {
@@ -235,6 +236,10 @@ function scheduleAdminListRender(section) {
         adminListRenderScheduled = false;
         if (state.currentUserRole !== 'admin') return;
         const activeSection = getActiveAdminSection();
+        const focusedField = document.activeElement;
+        // Keep live list updates pending while an admin is editing or searching.
+        if ((activeSection === 'members' || activeSection === 'recent') &&
+            focusedField?.matches('input, select, textarea') && focusedField.closest(ADMIN_EDIT_FORMS)) return;
         if (dirtyAdminLists.delete(activeSection)) adminListRenderers[activeSection]();
     }));
 }
@@ -1090,9 +1095,12 @@ function initPage() {
         }
     });
     const recentDonorIdField = document.getElementById('donor-id');
-    recentDonorIdField?.addEventListener('input', () => fillRecentDonorFromId());
     recentDonorIdField?.addEventListener('change', () => fillRecentDonorFromId());
     document.getElementById('clear-recent-donor-btn')?.addEventListener('click', clearAdminRecentDonorForm);
+
+    document.getElementById('admin-panel')?.addEventListener('focusout', event => {
+        if (event.target.closest(ADMIN_EDIT_FORMS)) scheduleAdminListRender();
+    });
 
     const adminMemberForm = document.getElementById('admin-member-form');
     adminMemberForm?.addEventListener('submit', ev => {
@@ -1117,7 +1125,7 @@ function initPage() {
     document.getElementById('admin-member-search-reset')?.addEventListener('click', () => resetAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus));
     document.getElementById('admin-member-search-blood')?.addEventListener('change', () => applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus));
     ['admin-member-search-name', 'admin-member-search-phone'].forEach(id => document.getElementById(id)?.addEventListener('keydown', ev => {
-        if (ev.key === 'Enter') { ev.preventDefault(); applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus); }
+        if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus); }
     }));
 
     document.getElementById('admin-monthly-report-btn')?.addEventListener('click', () =>

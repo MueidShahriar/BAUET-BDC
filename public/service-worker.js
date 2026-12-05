@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v305';
+const CACHE_VERSION = 'v308';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -18,15 +18,18 @@ const PRECACHE_URLS = [
   '/assets/css/site-navbar.css?v=12',
   '/assets/css/login.css?v=4',
   '/assets/js/modules/header.js?v=20',
+  '/assets/js/modules/language-ui.js?v=8',
+  '/assets/js/modules/language-config.js?v=10',
   '/assets/js/modules/visitor-tracker.js',
   '/assets/js/modules/donor-activity.js',
   '/assets/js/pages/admin-progress.js?v=9',
   '/assets/css/tailwind.css?v=1',
   '/assets/css/card-textures.css?v=4',
+  '/assets/css/leaderboard-score.css?v=1',
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=99',
+  '/assets/js/app.js?v=100',
   '/assets/js/modules/footer.js?v=4',
   '/assets/js/modules/feedback.js?v=1',
   '/assets/js/pages/search.js?v=41',
