@@ -969,6 +969,7 @@ body.admin-mode #admin-panel {
 /* Section banners are headers, but shouldn't inherit the legacy navbar gradient. */
 #admin-panel .admin-dashboard-header {
     background:
+        radial-gradient(circle, rgba(255, 255, 255, 0.12) 1px, transparent 1.5px) center / 16px 16px repeat,
         radial-gradient(ellipse at 100% 0%, #85314f 0%, transparent 58%),
         linear-gradient(115deg, #2d1b29, #512339) !important;
 }
