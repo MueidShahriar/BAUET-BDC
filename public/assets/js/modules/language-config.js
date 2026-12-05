@@ -19,7 +19,7 @@ export const translations = {
         btnBecomeDonor: "Become a Donor",
         btnSearchDonors: "Search Donors",
         homeTitleFirst: "Donate blood,",
-        homeTitleSecond: "Save lives.",
+        homeTitleSecond: "Save live.",
         homeIntro: "Find a blood donor by blood group and location, or register to give through the BAUET donor network.",
         homeFindDonor: "Find a donor",
         homeBecomeDonor: "Become a donor",
