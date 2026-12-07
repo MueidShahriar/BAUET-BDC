@@ -882,6 +882,11 @@ body:is(.admin-mode, .admin-loading-layout) #admin-panel #admin-members-list .ad
     border-bottom-color: var(--dashboard-border) !important;
 }
 
+#admin-panel [data-panel="members"] #admin-members-list .admin-member-card__detail-row:has(> .fa-note-sticky) > span {
+    color: #dc2626;
+    text-align: justify;
+}
+
 body:is(.admin-mode, .admin-loading-layout) #admin-panel #admin-members-list .admin-member-card__actions {
     margin-top: 0.5rem !important;
 }
