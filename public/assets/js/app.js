@@ -40,18 +40,18 @@ import {
     setSearchLoading, runSearch, initSearch
 } from "./modules/search.js?v=36";
 import {
-    adminListStatus,
+    adminListStatus, setAdminRosterIds,
     renderAdminMembersList, renderAdminEventsList,
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=19";
+} from "./modules/admin.js?v=20";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=26";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=6";
-import { watchAdminRoster } from "./modules/admin-roster.js?v=1";
+import { watchAdminRoster } from "./modules/admin-roster.js?v=2";
 import { watchPublicRecords } from "./modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
@@ -527,7 +527,10 @@ function callUpdateLogin() {
                 adminRoster = watchAdminRoster(database, () => ({
                     donors: state.donorsList,
                     donorStatus: adminListStatus.members
-                }));
+                }), ids => {
+                    setAdminRosterIds(ids);
+                    if (state.memberSearchRole === 'admin') scheduleAdminListRender('members');
+                });
             }
             initBloodRequestAdmin({ database, auth, ref, onValue, update });
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
@@ -1090,6 +1093,19 @@ function initPage() {
         }
     });
     document.getElementById('clear-member-btn')?.addEventListener('click', clearAdminMemberForm);
+
+    document.getElementById('admin-roster-toggle')?.addEventListener('click', () => {
+        if (state.currentUserRole !== 'admin') return;
+        const showAdmins = state.memberSearchRole !== 'admin';
+        applyAdminMemberRoleFilter(showAdmins ? 'admin' : '');
+        if (!showAdmins) return;
+        const registeredMembers = document.getElementById('registered-members');
+        registeredMembers.querySelector('h4').focus({ preventScroll: true });
+        registeredMembers.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            block: 'start'
+        });
+    });
 
     document.getElementById('admin-member-search-btn')?.addEventListener('click', () => applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus));
     document.getElementById('admin-member-search-reset')?.addEventListener('click', () => resetAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus));

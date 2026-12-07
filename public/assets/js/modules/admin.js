@@ -17,6 +17,11 @@ import {
 import { openModal, closeModal, showModalMessage, attachConfirmHandler } from './modals.js';
 
 export const adminListStatus = { members: 'loading', recent: 'loading', events: 'loading' };
+let adminRosterIds = new Set();
+
+export function setAdminRosterIds(ids) {
+    adminRosterIds = new Set(ids);
+}
 
 function canRenderAdminList(list, section) {
     if (!list || state.currentUserRole !== 'admin') return false;
@@ -418,7 +423,8 @@ function getFilteredAdminMembers() {
             : getDonorIdNumber(member.donorId || member.rawDonorId) === donorIdFilter;
         const matchesPhone = !phoneFilter || memberPhone.includes(phoneFilter);
         const matchesBlood = !bloodFilter || memberBloodGroup === bloodFilter;
-        const matchesRole = !roleFilter || memberRole === roleFilter;
+        const matchesRole = !roleFilter || memberRole === roleFilter ||
+            (roleFilter === 'admin' && adminRosterIds.has(member.id));
         return matchesNameOrId && matchesPhone && matchesBlood && matchesRole;
     });
     return [...filtered].sort((a, b) => {
@@ -429,10 +435,6 @@ function getFilteredAdminMembers() {
         const bName = getTextValue(b.fullName || b.name, '');
         return aName.localeCompare(bName);
     });
-}
-
-function hasActiveMemberSearchFilters() {
-    return Boolean(state.memberSearchName.trim() || state.memberSearchPhone.trim() || state.memberSearchBlood.trim() || state.memberSearchRole);
 }
 
 function updateAdminMemberSearchStatus() {
@@ -458,17 +460,24 @@ function updateAdminMemberSearchStatus() {
 export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMemberFn, toggleMemberStatusFn) {
     const membersListDiv = document.getElementById('admin-members-list');
     if (!membersListDiv || state.currentUserRole !== 'admin') return;
+    const adminOnly = state.memberSearchRole === 'admin';
+    document.getElementById('admin-roster-toggle')?.setAttribute('aria-pressed', String(adminOnly));
+    const rosterFeedback = document.getElementById('admin-roster-feedback');
+    if (rosterFeedback) rosterFeedback.hidden = !adminOnly;
     updateAdminMemberSearchStatus();
     if (!canRenderAdminList(membersListDiv, 'members')) return;
     if (!state.donorsList.length) {
-        membersListDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">No member records found yet. Once donors register, they'll appear here automatically.</div>`;
+        const emptyMessage = adminOnly
+            ? 'No registered administrator profiles to show.'
+            : "No member records found yet. Once donors register, they'll appear here automatically.";
+        membersListDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">${emptyMessage}</div>`;
         return;
     }
     const filteredMembers = getFilteredAdminMembers();
     if (!filteredMembers.length) {
-        const emptyMessage = hasActiveMemberSearchFilters()
-            ? 'No members match your search. Check the name, donor ID, phone number, or blood group, or reset the search to view all members.'
-            : 'No member records found yet. Once donors register, they\'ll appear here automatically.';
+        const emptyMessage = adminOnly && !state.memberSearchName && !state.memberSearchPhone && !state.memberSearchBlood
+            ? 'No registered administrator profiles to show.'
+            : 'No members match your search. Check the name, donor ID, phone number, or blood group, or reset the search to view all members.';
         membersListDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">${emptyMessage}</div>`;
         return;
     }

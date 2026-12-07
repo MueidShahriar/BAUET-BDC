@@ -1,8 +1,8 @@
 import { onValue, ref } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { t } from './language-ui.js?v=8';
-import { escapeHtml, getTextValue } from './utils.js?v=1';
+import { escapeHtml } from './utils.js?v=1';
 
-export function watchAdminRoster(database, getDonorData) {
+export function watchAdminRoster(database, getDonorData, onFlagsChange) {
     const list = document.getElementById('admin-roster-list');
     const count = document.getElementById('admin-roster-count');
     const status = document.getElementById('admin-roster-status');
@@ -25,31 +25,25 @@ export function watchAdminRoster(database, getDonorData) {
             if (donor.role === 'admin') administratorIds.add(donor.id);
         });
 
-        const rows = Array.from(administratorIds, id => {
-            const profile = profiles.get(id);
-            return {
-                name: getTextValue(profile?.fullName) || getTextValue(profile?.name),
-                identifier: getTextValue(profile?.donorId, id)
-            };
-        });
-        rows.sort((a, b) => a.name.localeCompare(b.name) || a.identifier.localeCompare(b.identifier));
-
-        list.innerHTML = rows.map(({ name, identifier }) => `
+        const unlinkedIds = donorStatus === 'ready'
+            ? flaggedIds.filter(id => !profiles.has(id)).sort()
+            : [];
+        list.innerHTML = unlinkedIds.map(id => `
             <li>
-                <strong${name ? '' : ' data-i18n="adminRosterUnlinked"'}>${escapeHtml(name || t('adminRosterUnlinked'))}</strong>
-                <span>${escapeHtml(identifier)}</span>
+                <strong data-i18n="adminRosterUnlinked">${t('adminRosterUnlinked')}</strong>
+                <span>${escapeHtml(id)}</span>
             </li>`).join('');
-        list.hidden = !rows.length;
+        list.hidden = !unlinkedIds.length;
 
         const incomplete = flagStatus === 'error' || donorStatus === 'error';
-        count.textContent = String(rows.length);
+        count.textContent = String(administratorIds.size);
         count.hidden = incomplete;
         if (flagStatus === 'error' && donorStatus === 'error') {
             showStatus('adminListLoadError');
         } else if (incomplete) {
             showStatus('adminRosterIncomplete');
         } else {
-            showStatus(rows.length ? '' : 'adminRosterEmpty');
+            showStatus(administratorIds.size ? '' : 'adminRosterEmpty');
         }
     }
 
@@ -58,10 +52,12 @@ export function watchAdminRoster(database, getDonorData) {
             .filter(([, enabled]) => enabled === true)
             .map(([id]) => id);
         flagStatus = 'ready';
+        onFlagsChange(flaggedIds);
         render();
     }, () => {
         flaggedIds = [];
         flagStatus = 'error';
+        onFlagsChange(flaggedIds);
         render();
     });
 
@@ -69,6 +65,7 @@ export function watchAdminRoster(database, getDonorData) {
         render,
         stop() {
             unsubscribe();
+            onFlagsChange([]);
             list.replaceChildren();
             list.hidden = true;
             count.hidden = true;
