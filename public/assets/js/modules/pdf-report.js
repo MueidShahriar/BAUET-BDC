@@ -1,4 +1,4 @@
-import { formatPhoneForDisplay } from './utils.js?v=1';
+import { formatPhoneForDisplay, getDonationDetailData, getDonorIdNumber, getTextValue, normalizeBloodGroup } from './utils.js?v=1';
 
 let pdfLibraryPromise;
 
@@ -24,563 +24,546 @@ export async function loadJsPdf() {
   return pdfLibraryPromise;
 }
 
-export function createMonthlyReportDownloader({
-  getRecentDonations,
-  groupRecentDonationsByMonth,
-  chartLabels,
-  refreshDashboardCharts,
-  ensureDashboardCharts,
-  getDonationDetailData,
-  formatDateDisplay,
-  showModalMessage,
-}) {
-  let isGenerating = false;
+const reportDateFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Dhaka',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+const monthNames = Array.from({ length: 12 }, (_, month) =>
+  new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(2000, month, 1)))
+);
+const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
-  async function downloadMonthlyReportPdf(triggerEl) {
-    if (isGenerating) return;
-    isGenerating = true;
-    if (triggerEl) {
-      triggerEl.setAttribute("disabled", "disabled");
-      triggerEl.setAttribute("aria-busy", "true");
+function reportDay(date) {
+  const parts = reportDateFormat.formatToParts(date);
+  const part = type => parts.find(item => item.type === type).value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function getDonationDay(donation) {
+  for (const raw of [donation.date, donation.donationDate]) {
+    if (typeof raw === 'number' && raw > 0 && Number.isFinite(new Date(raw).getTime())) {
+      return reportDay(new Date(raw));
     }
-    try {
-      refreshDashboardCharts();
-      ensureDashboardCharts();
-      await new Promise(requestAnimationFrame);
-      const jsPdfCtor = await loadJsPdf();
-      if (!jsPdfCtor) throw new Error("jsPDF unavailable");
-      const donationEntries = getRecentDonations();
-      const { monthGroups, undated } =
-        groupRecentDonationsByMonth(donationEntries);
-      const monthCounts = monthGroups.map((group) => group.length);
-      const totalDonations = donationEntries.length;
-      const countedByMonths = monthCounts.reduce(
-        (sum, value) => sum + Number(value || 0),
-        0,
-      );
-      let peakIndex = -1;
-      let peakValue = -1;
-      monthCounts.forEach((value, idx) => {
-        if (Number(value || 0) > peakValue) {
-          peakValue = Number(value || 0);
-          peakIndex = idx;
-        }
-      });
-      const doc = new jsPdfCtor({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
-      });
-      const marginX = 20;
-      const marginY = 12;
-      const bottomMargin = 12;
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const contentWidth = pageWidth - marginX * 2;
-      let cursorY = marginY;
-      const palette = {
-        primary: [220, 38, 38],
-        text: [33, 37, 41],
-        muted: [107, 114, 128],
-        panel: [248, 250, 252],
-        border: [229, 231, 235],
-      };
-      const setTextColor = (rgb) => doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-      const ensureSpace = (needed = 6) => {
-        if (cursorY + needed > pageHeight - bottomMargin) {
-          doc.addPage();
-          cursorY = marginY;
-        }
-      };
-      const getEntryEstimatedHeight = (donation = {}) => {
-        const hasNotes = Boolean((donation?.notes ?? "").toString().trim());
-        const hasComment = Boolean(
-          (donation?.publicComment ?? "").toString().trim(),
-        );
-        const hasPhone = Boolean((donation?.phone ?? "").toString().trim());
-        const patientFieldCount = [
-          donation?.patientName,
-          donation?.patientProblem,
-          donation?.patientAge,
-          donation?.patientAddress,
-          donation?.patientContact,
-        ].filter((value) => String(value ?? "").trim()).length;
-        const patientRowCount = patientFieldCount
-          ? Math.ceil(patientFieldCount / 3)
-          : 0;
+    if (typeof raw !== 'string' || !raw.trim()) continue;
+    const value = raw.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      const day = new Date(`${value}T00:00:00+06:00`);
+      if (!Number.isNaN(day.getTime()) && reportDay(day) === value) return value;
+      continue;
+    }
+    const date = new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value) ? `${value}+06:00` : value);
+    if (!Number.isNaN(date.getTime())) return reportDay(date);
+  }
+  return '';
+}
 
-        return (
-          10 +
-          5 +
-          4 +
-          (hasPhone ? 4 : 0) +
-          4 +
-          (hasNotes ? 4 : 0) +
-          (hasComment ? 4 : 0) +
-          (patientRowCount ? 10 + patientRowCount * 4 : 0) +
-          3
-        );
-      };
+function periodLabel(period) {
+  if (!period) return 'All time';
+  const [year, month] = period.split('-');
+  return `${monthNames[Number(month) - 1]} ${year}`;
+}
 
-      const ensureEntrySpace = (estimatedHeight = 24) => {
-        ensureSpace(estimatedHeight);
-      };
-      const drawDivider = () => {
-        ensureSpace(3);
-        doc.setDrawColor(...palette.border);
-        doc.setLineWidth(0.3);
-        doc.line(marginX, cursorY, marginX + contentWidth, cursorY);
-        cursorY += 3;
-        doc.setDrawColor(0);
-      };
-      const drawSectionTitle = (title) => {
-        ensureSpace(10);
-        doc.setFillColor(...palette.panel);
-        doc.rect(marginX, cursorY, contentWidth, 7, "F");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        setTextColor(palette.primary);
-        doc.text(title, marginX + 2, cursorY + 5);
-        cursorY += 10;
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        setTextColor(palette.text);
-      };
-      const writeSummaryBox = (lines = []) => {
-        if (!lines.length) return;
-        const boxHeight = lines.length * 5 + 6;
-        ensureSpace(boxHeight + 2);
-        doc.setFillColor(...palette.panel);
-        doc.setDrawColor(...palette.border);
-        doc.setLineWidth(0.3);
-        doc.rect(marginX, cursorY, contentWidth, boxHeight, "FD");
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        setTextColor(palette.text);
-        let y = cursorY + 6;
-        lines.forEach((line) => {
-          doc.text(line, marginX + 3, y);
-          y += 5;
-        });
-        cursorY += boxHeight + 2;
-        doc.setDrawColor(0);
-      };
-      const drawMonthHeader = (
-        label,
-        yearText,
-        count,
-        firstEntryHeight = 24,
-      ) => {
-        ensureSpace(11 + firstEntryHeight);
-        doc.setFillColor(252, 231, 233);
-        doc.rect(marginX, cursorY, contentWidth, 7, "F");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        setTextColor(palette.primary);
-        const headerText = `${label} ${yearText ? yearText + " " : ""}(${count})`;
-        doc.text(headerText, marginX + 2, cursorY + 5);
-        cursorY += 11;
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        setTextColor(palette.text);
-      };
-      const writeWrappedText = (text, indent = 0, lineGap = 6) => {
-        const segments = doc.splitTextToSize(
-          String(text),
-          contentWidth - indent,
-        );
-        segments.forEach((segment) => {
-          ensureSpace(lineGap);
-          doc.text(segment, marginX + indent, cursorY);
-          cursorY += lineGap;
-        });
-      };
-      const writeInlineSegments = (segments, indent = 0, lineGap = 5) => {
-        ensureSpace(lineGap);
-        let currentX = marginX + indent;
-        segments.forEach((segment) => {
-          if (!segment) return;
-          const text = (segment.text ?? "").toString();
-          if (!text) return;
-          const isBold = !!segment.bold;
-          const color = Array.isArray(segment.color)
-            ? segment.color
-            : palette.text;
-          doc.setTextColor(color[0], color[1], color[2]);
-          doc.setFont("helvetica", isBold ? "bold" : "normal");
-          doc.text(text, currentX, cursorY);
-          currentX += doc.getTextWidth(text);
-        });
-        cursorY += lineGap;
-        doc.setFont("helvetica", "normal");
-        setTextColor(palette.text);
-      };
-      const addGap = (gap = 6) => {
-        ensureSpace(gap);
-        cursorY += gap;
-      };
-      const writeDonationEntry = (entryNumber, detail) => {
-        if (!detail) return;
-        drawSectionTitle("Donor Information");
-        const firstLineSegments = [
-          { text: `${entryNumber}. `, bold: true },
-          { text: `${detail.displayDate} - `, bold: false },
-          { text: `${detail.donorName} `, bold: true },
-        ];
-        if (detail.bloodGroup && detail.bloodGroup !== "—") {
-          firstLineSegments.push({ text: "(", bold: false });
-          firstLineSegments.push({
-            text: "Blood Group: ",
-            bold: true,
-            color: palette.primary,
-          });
-          firstLineSegments.push({
-            text: `${detail.bloodGroup}`,
-            bold: true,
-            color: palette.primary,
-          });
-          firstLineSegments.push({ text: ")", bold: false });
-        }
-        writeInlineSegments(firstLineSegments, 0, 5);
-        const locationSegments = [
-          { text: "Location: ", bold: true },
-          { text: detail.location || "—", bold: false },
-          { text: " | ", bold: false },
-          { text: "Department: ", bold: true },
-          { text: detail.department || "—", bold: false },
-        ];
-        writeInlineSegments(locationSegments, 8, 4);
-        const phoneText = formatPhoneForDisplay(detail.phone || "").trim();
-        if (phoneText) {
-          const contactSegments = [
-            { text: "Contact: ", bold: true },
-            { text: phoneText, bold: false },
-          ];
-          writeInlineSegments(contactSegments, 8, 4);
-        }
-        const batchAgeWeightSegments = [
-          { text: "Batch: ", bold: true },
-          { text: detail.batch || "—", bold: false },
-          { text: " | ", bold: false },
-          { text: "Age: ", bold: true },
-          { text: detail.age || "—", bold: false },
-          { text: " | ", bold: false },
-          { text: "Weight: ", bold: true },
-          { text: detail.weight || "—", bold: false },
-        ];
-        writeInlineSegments(batchAgeWeightSegments, 8, 4);
-        if (detail.notes) {
-          writeInlineSegments(
-            [
-              { text: "Notes: ", bold: true },
-              { text: detail.notes, bold: false },
-            ],
-            8,
-            4,
-          );
-        }
-        if (detail.comment) {
-          writeInlineSegments(
-            [
-              { text: "Comment: ", bold: true },
-              { text: detail.comment, bold: false },
-            ],
-            8,
-            4,
-          );
-        }
-        const patientFields = [
-          ["Patient Name", detail.patientName],
-          ["Patient Problem", detail.patientProblem],
-          ["Patient Age", detail.patientAge],
-          ["Patient Address", detail.patientAddress],
-          ["Patient Contact", formatPhoneForDisplay(detail.patientContact)],
-        ].filter(([, value]) => String(value || "").trim());
-        if (patientFields.length) {
-          drawSectionTitle("Patient Information");
-          for (let index = 0; index < patientFields.length; index += 3) {
-            const rowFields = patientFields.slice(index, index + 3);
-            const rowSegments = [];
-            rowFields.forEach(([label, value], fieldIndex) => {
-              if (fieldIndex > 0) rowSegments.push({ text: " | ", bold: false });
-              rowSegments.push({ text: `${label.replace("Patient ", "")}: `, bold: true });
-              rowSegments.push({ text: String(value).trim(), bold: false });
-            });
-            writeInlineSegments(rowSegments, 8, 4);
-          }
-        }
-      };
-      const now = new Date();
-      const drawReportHeader = () => {
-        ensureSpace(20);
-        doc.setFillColor(...palette.primary);
-        doc.rect(marginX, cursorY, contentWidth, 14, "F");
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(16);
-        doc.setTextColor(255, 255, 255);
-        doc.text("Monthly Blood Donation Report", marginX + 4, cursorY + 9);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(9);
-        const _pR = (n) => String(n).padStart(2, "0");
-        doc.text(
-          `Generated on ${_pR(now.getDate())}/${_pR(now.getMonth() + 1)}/${now.getFullYear()}`,
-          marginX + 4,
-          cursorY + 13,
-        );
-        cursorY += 16;
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        setTextColor(palette.text);
-        addGap(2);
-      };
-      drawReportHeader();
+function displayDay(day) {
+  return day ? day.split('-').reverse().join('/') : '—';
+}
 
-      const yearGroups = {};
-      donationEntries.forEach((entry) => {
-        if (!entry) return;
-        const rawDate = entry.date || entry.donationDate;
-        const dateObj = rawDate ? new Date(rawDate) : null;
-        if (!dateObj || Number.isNaN(dateObj.getTime())) return;
-        const year = dateObj.getFullYear();
-        if (!yearGroups[year]) yearGroups[year] = [];
-        yearGroups[year].push(entry);
-      });
+function previousPeriod(period) {
+  const date = new Date(`${period}-01T00:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() - 1);
+  return date.toISOString().slice(0, 7);
+}
 
-      const sortedYears = Object.keys(yearGroups)
-        .map(Number)
-        .sort((a, b) => b - a);
+function donorId(donation) {
+  return [donation.donorId, donation.rawDonorId]
+    .map(getDonorIdNumber)
+    .find(id => Number.isSafeInteger(id) && id > 0);
+}
 
-      const yearlyCounts = sortedYears.map((year) => ({
-        year,
-        count: yearGroups[year].length,
-      }));
+export function getDonationReportData(donations, period = '', donors = []) {
+  const rows = donations.filter(donation => donation && typeof donation === 'object').map(donation => {
+    const day = getDonationDay(donation);
+    return { donation, day, month: day.slice(0, 7), donorId: donorId(donation) };
+  }).sort((a, b) => b.day.localeCompare(a.day));
 
-      const summaryLines = [`Total donations: ${totalDonations}`];
-      writeSummaryBox(summaryLines);
-
-      drawSectionTitle("Yearly Summary");
-      yearlyCounts.forEach(({ year, count }) => {
-        writeWrappedText(
-          `${year}: ${count} donation${count !== 1 ? "s" : ""}`,
-          6,
-          5,
-        );
-      });
-      if (yearlyCounts.length === 0) {
-        writeWrappedText("No yearly data available", 6, 5);
-      }
-      addGap(3);
-
-      drawSectionTitle("Monthly Summary");
-      if (sortedYears.length > 0) {
-        const yearlyMonthData = sortedYears.map((year) => {
-          const yearDonations = yearGroups[year];
-          const monthlyCountsForYear = chartLabels.months.map(() => 0);
-          yearDonations.forEach((entry) => {
-            const rawDate = entry.date || entry.donationDate;
-            const dateObj = rawDate ? new Date(rawDate) : null;
-            if (dateObj && !Number.isNaN(dateObj.getTime())) {
-              monthlyCountsForYear[dateObj.getMonth()]++;
-            }
-          });
-          return { year, counts: monthlyCountsForYear };
-        });
-
-        const colWidth = (contentWidth - 30) / sortedYears.length;
-        const tableStartX = marginX;
-        const monthColWidth = 30;
-
-        ensureSpace(12);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10);
-        setTextColor(palette.text);
-        doc.text("Month", tableStartX + 2, cursorY);
-        sortedYears.forEach((year, idx) => {
-          doc.setTextColor(...palette.primary);
-          doc.text(
-            String(year),
-            tableStartX + monthColWidth + idx * colWidth + colWidth / 2 - 10,
-            cursorY,
-          );
-        });
-        cursorY += 6;
-
-        doc.setDrawColor(...palette.border);
-        doc.setLineWidth(0.3);
-        doc.line(marginX, cursorY, marginX + contentWidth, cursorY);
-        cursorY += 3;
-
-        doc.setFont("helvetica", "normal");
-        chartLabels.months.forEach((month, monthIdx) => {
-          ensureSpace(6);
-          setTextColor(palette.text);
-          doc.text(month, tableStartX + 2, cursorY);
-
-          yearlyMonthData.forEach((yearData, yearIdx) => {
-            const count = yearData.counts[monthIdx];
-            const displayValue = count === 0 ? "-" : String(count);
-            const textColor = count === 0 ? palette.muted : palette.text;
-            doc.setTextColor(...textColor);
-            doc.text(
-              displayValue,
-              tableStartX +
-                monthColWidth +
-                yearIdx * colWidth +
-                colWidth / 2 -
-                10,
-              cursorY,
-            );
-          });
-          cursorY += 5;
-        });
-
-        setTextColor(palette.text);
-      } else {
-        writeWrappedText("No monthly data available", 6, 5);
-      }
-      addGap(3);
-
-      drawSectionTitle("Donation details by date");
-      let printedAnyDetails = false;
-
-      sortedYears.forEach((year) => {
-        const yearDonations = yearGroups[year];
-
-        const monthGroupsForYear = chartLabels.months.map(() => []);
-        yearDonations.forEach((entry) => {
-          const rawDate = entry.date || entry.donationDate;
-          const dateObj = rawDate ? new Date(rawDate) : null;
-          if (dateObj && !Number.isNaN(dateObj.getTime())) {
-            monthGroupsForYear[dateObj.getMonth()].push({
-              donation: entry,
-              dateObj,
-            });
-          }
-        });
-
-        monthGroupsForYear.forEach((group) => {
-          group.sort((a, b) => {
-            const aTime = a.dateObj ? a.dateObj.getTime() : 0;
-            const bTime = b.dateObj ? b.dateObj.getTime() : 0;
-            return bTime - aTime;
-          });
-        });
-
-        for (let idx = monthGroupsForYear.length - 1; idx >= 0; idx -= 1) {
-          const entries = monthGroupsForYear[idx];
-          if (!entries.length) continue;
-          printedAnyDetails = true;
-
-          const firstEntry = entries[0];
-          const firstEntryHeight = getEntryEstimatedHeight(
-            firstEntry?.donation,
-          );
-
-          drawMonthHeader(
-            chartLabels.months[idx],
-            String(year),
-            entries.length,
-            firstEntryHeight,
-          );
-
-          entries.forEach(({ donation, dateObj }, entryIdx) => {
-            const detail = getDonationDetailData(donation, dateObj) || {
-              displayDate: formatDateDisplay(dateObj),
-              donorName: donation?.name || "Details unavailable",
-              bloodGroup: donation?.bloodGroup || "—",
-              location: "—",
-              department: "—",
-              batch: "—",
-              age: "—",
-              weight: "—",
-              notes: "",
-              comment: "",
-              patientName: "",
-              patientProblem: "",
-              patientAge: "",
-              patientAddress: "",
-              patientContact: "",
-            };
-            const rawPhone = donation?.phone;
-            detail.phone = rawPhone == null ? "" : String(rawPhone).trim();
-            ensureEntrySpace(getEntryEstimatedHeight(donation));
-            writeDonationEntry(entryIdx + 1, detail);
-            addGap(0);
-            drawDivider();
-          });
-          addGap(3);
-        }
-      });
-      if (undated.length) {
-        drawSectionTitle(`No Date Provided (${undated.length})`);
-        undated.forEach(({ donation }, entryIdx) => {
-          const detail = getDonationDetailData(donation, null) || {
-            displayDate: "—",
-            donorName: donation?.name || "Details unavailable",
-            bloodGroup: donation?.bloodGroup || "—",
-            location: "—",
-            department: "—",
-            batch: "—",
-            age: "—",
-            weight: "—",
-            notes: "",
-            comment: "",
-            patientName: "",
-            patientProblem: "",
-            patientAge: "",
-            patientAddress: "",
-            patientContact: "",
-          };
-          const rawPhone = donation?.phone;
-          detail.phone = rawPhone == null ? "" : String(rawPhone).trim();
-          ensureEntrySpace(getEntryEstimatedHeight(donation));
-          writeDonationEntry(entryIdx + 1, detail);
-          addGap(0);
-          drawDivider();
-        });
-        addGap(4);
-      }
-      if (!printedAnyDetails && !undated.length) {
-        writeWrappedText(
-          "No donation entries are available for the selected period.",
-          0,
-          6,
-        );
-      }
-      const fileName = `monthly-donation-report-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}.pdf`;
-      const totalPages = doc.getNumberOfPages();
-
-      for (let page = 1; page <= totalPages; page++) {
-        doc.setPage(page);
-
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(107, 114, 128);
-
-        doc.text(
-          `Page ${page} of ${totalPages}`,
-          pageWidth / 2,
-          pageHeight - 10,
-          { align: "center" },
-        );
-      }
-
-      doc.save(fileName);
-    } catch (error) {
-      console.error("Failed to generate monthly report:", error);
-      showModalMessage(
-        "success-modal",
-        "Unable to generate monthly report. Please try again.",
-        "Error",
-      );
-    } finally {
-      if (triggerEl) {
-        triggerEl.removeAttribute("disabled");
-        triggerEl.removeAttribute("aria-busy");
-      }
-      isGenerating = false;
+  const byMonth = new Map();
+  const totalsByDonor = new Map();
+  for (const row of rows) {
+    const monthRows = byMonth.get(row.month) ?? [];
+    monthRows.push(row);
+    byMonth.set(row.month, monthRows);
+    if (row.donorId !== undefined) {
+      totalsByDonor.set(row.donorId, (totalsByDonor.get(row.donorId) ?? 0) + 1);
+    }
+  }
+  // A saved lifetime total can include donations predating the report archive.
+  for (const donor of donors) {
+    if (!donor) continue;
+    const id = donorId(donor);
+    const savedTotal = Number(getTextValue(donor.totalDonations));
+    if (id !== undefined && Number.isSafeInteger(savedTotal) && savedTotal > (totalsByDonor.get(id) ?? 0)) {
+      totalsByDonor.set(id, savedTotal);
     }
   }
 
-  return downloadMonthlyReportPdf;
+  const entries = period ? byMonth.get(period) ?? [] : rows;
+  const unique = new Set();
+  const groupCounts = Object.fromEntries([...bloodGroups, 'Unknown'].map(group => [group, 0]));
+  let missingIds = 0;
+  for (const entry of entries) {
+    if (entry.donorId === undefined) missingIds++;
+    else unique.add(entry.donorId);
+
+    const group = normalizeBloodGroup(getDonationDetailData(entry.donation).bloodGroup);
+    groupCounts[bloodGroups.includes(group) ? group : 'Unknown']++;
+  }
+
+  const priorPeriod = period ? previousPeriod(period) : '';
+  return {
+    period,
+    entries,
+    groups: period ? [[period, entries]] : [...byMonth],
+    priorPeriod,
+    priorTotal: priorPeriod ? byMonth.get(priorPeriod)?.length ?? 0 : 0,
+    uniqueDonors: unique.size,
+    missingIds,
+    groupCounts,
+    totalsByDonor,
+  };
+}
+
+async function loadClubLogo() {
+  try {
+    const logo = new Image();
+    logo.src = new URL('../../../image/bauet-bdc-report-logo.webp', import.meta.url).href;
+    await logo.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = logo.naturalWidth;
+    canvas.height = logo.naturalHeight;
+    canvas.getContext('2d').drawImage(logo, 0, 0, canvas.width, canvas.height);
+    return { data: canvas.toDataURL('image/png'), aspect: canvas.width / canvas.height };
+  } catch {
+    return null;
+  }
+}
+
+export function writeDonationReport(doc, report, { logo = null, generatedOn = reportDay(new Date()) } = {}) {
+  const width = doc.internal.pageSize.getWidth();
+  const height = doc.internal.pageSize.getHeight();
+  const left = 16;
+  const content = width - 2 * left;
+  const bottom = height - 21;
+  const continuationTop = 24;
+  const sectionGap = 4;
+  const ink = [34, 42, 55];
+  const muted = [90, 100, 115];
+  const accent = [153, 27, 45];
+  const pale = [250, 239, 241];
+  const panel = [248, 250, 252];
+  const line = [221, 226, 233];
+  const period = report.period;
+  const title = period ? 'Monthly Blood Donation Report' : 'All-Time Blood Donation Report';
+  const firstDay = report.entries.findLast(entry => entry.day)?.day;
+  const lastDay = report.entries[0]?.day;
+  const coverage = period ? periodLabel(period)
+    : firstDay ? `All time | ${displayDay(firstDay)} - ${displayDay(lastDay)}` : 'All time';
+  let y;
+  let repeatHeading;
+  let repeatInformation;
+
+  function font(size, weight = 'normal', color = ink) {
+    doc.setFont('helvetica', weight);
+    doc.setFontSize(size);
+    doc.setTextColor(...color);
+  }
+
+  function pageHeader(firstPage = false) {
+    const headerLogoSize = 17;
+    if (logo) {
+      const size = 110;
+      const logoWidth = Math.min(size, size * logo.aspect);
+      const logoHeight = logoWidth / logo.aspect;
+      doc.saveGraphicsState();
+      doc.setGState(new doc.GState({ opacity: 0.1 }));
+      doc.addImage(logo.data, 'PNG', (width - logoWidth) / 2, (height - logoHeight) / 2,
+        logoWidth, logoHeight, 'club-logo');
+      doc.restoreGraphicsState();
+    }
+    if (firstPage && logo) {
+      const headerWidth = Math.min(headerLogoSize, headerLogoSize * logo.aspect);
+      const headerHeight = headerWidth / logo.aspect;
+      doc.addImage(logo.data, 'PNG', left, 12 + (headerLogoSize - headerHeight) / 2,
+        headerWidth, headerHeight, 'club-logo');
+    }
+    const start = left + (firstPage && logo ? headerLogoSize + 4 : 0);
+    if (firstPage) {
+      font(10, 'bold', accent);
+      doc.text('BAUET Blood Donation Club', start, 16);
+      font(18, 'bold');
+      doc.text(title, start, 24);
+    }
+    font(8, 'normal', muted);
+    doc.text(`${coverage}  |  Generated ${displayDay(generatedOn)}`, start, firstPage ? 30 : 16);
+    y = firstPage ? 39 : continuationTop;
+    doc.setDrawColor(...line);
+    doc.line(left, y - 4, width - left, y - 4);
+  }
+
+  function addPage() {
+    doc.addPage();
+    pageHeader();
+    repeatHeading?.();
+    if (repeatInformation) drawRow(repeatInformation);
+  }
+
+  function prepareRow(cells, columns, style = {}) {
+    const { size = 9, weight = 'normal', color = ink, fill, gap = 4.1, padding = 2 } = style;
+    font(size, weight, color);
+    const segments = cells.map((value, index) =>
+      doc.splitTextToSize(String(value || '—'), columns[index] - 2 * padding)
+    );
+    const lines = Math.max(...segments.map(cell => cell.length));
+    return { columns, segments, lines, size, weight, color, fill, gap, padding, depth: lines * gap + 2 * padding };
+  }
+
+  function prepareInlineRow(parts, indent = 8, trailing = '') {
+    const size = 9.5;
+    const gap = 4.2;
+    const padding = 0.7;
+    font(size, 'bold', accent);
+    const reserved = trailing ? doc.getTextWidth(trailing) + 4 : 0;
+    const available = content - indent - 2 * padding - reserved;
+    const lines = [[]];
+    let used = 0;
+    for (const part of parts) {
+      font(size, part.weight, part.color);
+      const tokens = part.keepTogether ? [part.text] : part.text.match(/\S+|[^\S\r\n]+|\r\n|\r|\n/g) ?? [];
+      for (const token of tokens) {
+        if (/^[\r\n]/.test(token)) {
+          lines.push([]);
+          used = 0;
+          continue;
+        }
+        const pieces = doc.getTextWidth(token) > available ? doc.splitTextToSize(token, available) : [token];
+        for (const piece of pieces) {
+          const pieceWidth = doc.getTextWidth(piece);
+          if (used > 0 && used + pieceWidth > available) {
+            lines.push([]);
+            used = 0;
+          }
+          if (!used && !piece.trim()) continue;
+          const current = lines.at(-1);
+          const last = current.at(-1);
+          if (last?.part === part) last.text += piece;
+          else current.push({ text: piece, part });
+          used += pieceWidth;
+        }
+      }
+    }
+    return {
+      columns: [content], segments: [lines], lines: lines.length,
+      size, gap, padding, indent, trailing, depth: lines.length * gap + 2 * padding,
+    };
+  }
+
+  function drawRow(row) {
+    let offset = 0;
+    while (offset < row.lines) {
+      if (y + row.gap + 2 * row.padding > bottom) addPage();
+      const count = Math.min(row.lines - offset, Math.max(1, Math.floor((bottom - y - 2 * row.padding) / row.gap)));
+      const rowHeight = count * row.gap + 2 * row.padding;
+      if (row.fill) {
+        doc.setFillColor(...row.fill);
+        doc.rect(left, y, content, rowHeight, 'F');
+      }
+      font(row.size, row.weight, row.color);
+      let x = left;
+      row.segments.forEach((cell, index) => {
+        cell.slice(offset, offset + count).forEach((text, indexInCell) => {
+          const baseline = y + row.padding + row.gap * (indexInCell + 0.78);
+          if (typeof text === 'string') {
+            doc.text(text, x + row.padding, baseline);
+          } else {
+            let start = x + row.padding + row.indent;
+            for (const run of text) {
+              font(row.size, run.part.weight, run.part.color);
+              doc.text(run.text, start, baseline);
+              start += doc.getTextWidth(run.text);
+            }
+          }
+        });
+        x += row.columns[index];
+      });
+      if (row.trailing && offset + count === row.lines) {
+        font(row.size, 'bold', accent);
+        const baseline = y + row.padding + row.gap * (count - 1 + 0.78);
+        doc.text(row.trailing, width - left - row.padding, baseline, { align: 'right' });
+      }
+      offset += count;
+      y += rowHeight;
+    }
+  }
+
+  function startSection(headings, firstRowDepth = 17) {
+    repeatHeading = undefined;
+    const tableStart = headings.reduce((sum, row) => sum + row.depth, 0);
+    const firstBlock = tableStart + Math.min(firstRowDepth, bottom - continuationTop - tableStart);
+    if (y + firstBlock > bottom) addPage();
+    repeatHeading = () => headings.forEach(drawRow);
+    repeatHeading();
+  }
+
+  function summaryTitle(label) {
+    return prepareRow([label], [content], { size: 11, weight: 'bold', color: accent, padding: 2.4 });
+  }
+
+  function startTable(label, headings, columns) {
+    startSection([
+      summaryTitle(label),
+      prepareRow(headings, columns, { size: 8.5, weight: 'bold', color: accent, fill: pale }),
+    ]);
+  }
+
+  pageHeader(true);
+  const total = report.entries.length;
+  const change = total - report.priorTotal;
+  const comparison = change === 0 ? 'No change' : `${change > 0 ? '+' : ''}${change} vs previous month`;
+  const cards = [
+    ['Total Donations', String(total), period ? 'Selected month' : 'All recorded donations'],
+    ['Unique Donors', String(report.uniqueDonors), 'Distinct Donor IDs'],
+    period
+      ? ['Previous Month', String(report.priorTotal), `${periodLabel(report.priorPeriod)} | ${comparison}`]
+      : ['Dated Months', String(report.groups.filter(([month]) => month).length), 'Months with donations'],
+  ];
+  const cardWidth = (content - 8) / 3;
+  cards.forEach(([label, number, note], index) => {
+    const x = left + index * (cardWidth + 4);
+    doc.setDrawColor(...line);
+    doc.roundedRect(x, y, cardWidth, 25, 2, 2, 'S');
+    font(8, 'bold', accent);
+    doc.text(label, x + 3, y + 5.5);
+    font(17, 'bold');
+    doc.text(number, x + 3, y + 15);
+    font(7.5, 'normal', muted);
+    doc.splitTextToSize(note, cardWidth - 6).forEach((text, lineIndex) => {
+      doc.text(text, x + 3, y + 20 + lineIndex * 3);
+    });
+  });
+  y += 29;
+  if (report.missingIds) {
+    drawRow(prepareRow([`${report.missingIds} donation(s) without a valid Donor ID are excluded from the unique donor count.`],
+      [content], { size: 8, color: muted, padding: 1 }));
+  }
+  drawRow(summaryTitle('Blood Group Breakdown'));
+  const groupColumns = bloodGroups.map(() => content / bloodGroups.length);
+  drawRow(prepareRow(bloodGroups, groupColumns, { fill: pale, weight: 'bold', size: 8 }));
+  drawRow(prepareRow(bloodGroups.map(group => String(report.groupCounts[group])), groupColumns, { weight: 'bold' }));
+  y += sectionGap;
+
+  const monthCounts = new Map(report.groups.map(([month, entries]) => [month, entries.length]));
+  const years = new Map();
+  for (const [month, count] of monthCounts) {
+    if (!month) continue;
+    const year = month.slice(0, 4);
+    years.set(year, (years.get(year) ?? 0) + count);
+  }
+
+  if (!period && years.size) {
+    const summaryColumns = [content - 34, 34];
+    startTable('Yearly Summary', ['Year', 'Donations'], summaryColumns);
+    for (const [year, count] of years) drawRow(prepareRow([year, count], summaryColumns));
+    y += sectionGap;
+  }
+
+  if (period) {
+    const widths = [content - 70, 35, 35];
+    const [year, month] = period.split('-');
+    startTable('Monthly Summary', ['Month', 'Year', 'Donations'], widths);
+    drawRow(prepareRow([monthNames[Number(month) - 1], year, String(total)], widths, { padding: 1.25, fill: panel }));
+    y += sectionGap;
+  } else if (years.size) {
+    const yearWidth = 22;
+    const widths = [yearWidth, ...monthNames.map(() => (content - yearWidth) / monthNames.length)];
+    startTable('Monthly Summary', ['Year', ...monthNames.map(month => month.slice(0, 3))], widths);
+    [...years.keys()].forEach((year, rowIndex) => {
+      const counts = monthNames.map((_, monthIndex) => {
+        const month = String(monthIndex + 1).padStart(2, '0');
+        return monthCounts.get(`${year}-${month}`) || '—';
+      });
+      drawRow(prepareRow([year, ...counts], widths, {
+        size: 8.5,
+        padding: 1.25,
+        fill: rowIndex % 2 === 0 ? panel : undefined,
+      }));
+    });
+    y += sectionGap;
+  }
+  if (!total) {
+    repeatHeading = undefined;
+    drawRow(prepareRow(['No donations were recorded for this period.'], [content], { color: muted }));
+  }
+
+  const sectionTitle = label => prepareRow([label], [content], { weight: 'bold', color: accent, fill: panel });
+  const entryDepth = sections => sections.flatMap(({ heading, lines }) => [heading, ...lines])
+    .reduce((sum, row) => sum + row.depth, 0);
+  const text = (value, weight, color) => ({ text: String(value), weight, color });
+  function labeledLine(fields, trailing) {
+    return prepareInlineRow(fields.flatMap(([label, value], index) => [
+      ...(index ? [text(' | ')] : []),
+      text(`${label}: `, 'bold'),
+      text(value || '—'),
+    ]), 8, trailing);
+  }
+
+  function prepareEntry(entry, index) {
+    const detail = getDonationDetailData(entry.donation);
+    const phone = formatPhoneForDisplay(entry.donation.phone || entry.donation.contact);
+    const name = getTextValue(detail.donorName, 'Anonymous Donor');
+    const firstLine = [
+      text(`${index + 1}. `, 'bold'),
+      text(`${displayDay(entry.day)} - `),
+      text(name, 'bold'),
+    ];
+    const identifiers = [];
+    if (detail.bloodGroup && detail.bloodGroup !== '—') identifiers.push(`Blood Group: ${detail.bloodGroup}`);
+    if (entry.donorId !== undefined) identifiers.push(`Donor ID: BDC-${entry.donorId}`);
+    if (identifiers.length) {
+      firstLine.push({ ...text(` (${identifiers.join(' | ')})`, 'bold', accent), keepTogether: true });
+    }
+
+    const totalDonations = report.totalsByDonor.get(entry.donorId);
+    const donorLines = [
+      prepareInlineRow(firstLine, 0),
+      labeledLine([['Location', detail.location], ['Department', detail.department]]),
+      labeledLine([
+        ['Batch', detail.batch], ['Age', detail.age], ['Weight', detail.weight],
+        ...(phone ? [['Contact', phone]] : []),
+      ], `Total Donation: ${totalDonations ?? 'Not Recorded'}`),
+    ];
+    if (detail.notes) donorLines.push(labeledLine([['Notes', detail.notes]]));
+    if (detail.comment) donorLines.push(labeledLine([['Comment', detail.comment]]));
+
+    const sections = [{ heading: sectionTitle('Donor Information'), lines: donorLines }];
+    const patientFields = [
+      ['Name', detail.patientName], ['Problem', detail.patientProblem], ['Age', detail.patientAge],
+      ['Address', detail.patientAddress], ['Contact', formatPhoneForDisplay(detail.patientContact)],
+    ].filter(([, value]) => value);
+    if (patientFields.length) {
+      const lines = [];
+      for (let i = 0; i < patientFields.length; i += 3) {
+        lines.push(labeledLine(patientFields.slice(i, i + 3)));
+      }
+      sections.push({ heading: sectionTitle('Patient Information'), lines });
+    }
+    return sections;
+  }
+
+  for (const [month, entries] of report.groups) {
+    if (!entries.length) continue;
+    const firstEntry = prepareEntry(entries[0], 0);
+    const label = `${month ? periodLabel(month) : 'No Date Provided'} (${entries.length})`;
+    const monthHeading = prepareRow([label], [content], { weight: 'bold', color: accent, fill: pale });
+    startSection([monthHeading], entryDepth(firstEntry));
+
+    entries.forEach((entry, index) => {
+      const sections = index ? prepareEntry(entry, index) : firstEntry;
+      const depth = entryDepth(sections);
+      if (index && depth <= bottom - continuationTop - monthHeading.depth && y + depth > bottom) addPage();
+      for (const { heading, lines } of sections) {
+        const firstLine = lines[0];
+        if (y + heading.depth + firstLine.gap + 2 * firstLine.padding > bottom) addPage();
+        drawRow(heading);
+        repeatInformation = heading;
+        lines.forEach(drawRow);
+        repeatInformation = undefined;
+      }
+      if (y + 1 < bottom) {
+        doc.setDrawColor(...line);
+        doc.line(left, y + 1, width - left, y + 1);
+      }
+      y += 3;
+    });
+    y += 3;
+  }
+
+  doc.setProperties({ title: `${title} - ${coverage}`, author: 'BAUET Blood Donation Club' });
+  const pages = doc.getNumberOfPages();
+  for (let page = 1; page <= pages; page++) {
+    doc.setPage(page);
+    doc.setDrawColor(...line);
+    doc.line(left, height - 16, width - left, height - 16);
+    font(8, 'normal', muted);
+    if (page === 1) doc.text('BAUET Blood Donation Club', left, height - 11);
+    doc.text(`Page ${page} of ${pages}`, width - left, height - 11, { align: 'right' });
+  }
+  return period ? `monthly-donation-report-${period}.pdf` : 'all-time-donation-report.pdf';
+}
+
+export function initDonationReport(form, { getDonors = () => [], onError, onSuccess, onPeriodChange } = {}) {
+  if (!form) return;
+  const month = form.elements.namedItem('month');
+  const year = form.elements.namedItem('year');
+  const monthly = form.querySelector('[type="submit"]');
+  const allTime = form.querySelector('[data-report-all-time]');
+  const [currentYear, currentMonth] = reportDay(new Date()).split('-');
+  let donations = null;
+  let downloading = false;
+  let accessGeneration = 0;
+
+  month.replaceChildren(...monthNames.map((name, index) => new Option(name, String(index + 1).padStart(2, '0'))));
+  month.value = currentMonth;
+
+  function updateControls() {
+    monthly.disabled = allTime.disabled = donations === null || downloading;
+    month.disabled = year.disabled = downloading;
+    onPeriodChange?.(getDonationReportData(donations ?? [], `${year.value}-${month.value}`));
+  }
+
+  function setDonations(entries) {
+    if (entries === null && donations !== null) accessGeneration++;
+    donations = entries;
+    const selectedYear = year.value || currentYear;
+    const years = new Set([currentYear, selectedYear]);
+    for (const entry of entries ?? []) {
+      const key = entry && getDonationDay(entry).slice(0, 4);
+      if (key) years.add(key);
+    }
+    year.replaceChildren(...[...years].sort((a, b) => Number(b) - Number(a)).map(value => new Option(value, value)));
+    year.value = selectedYear;
+    updateControls();
+  }
+
+  async function download(period, trigger) {
+    if (downloading || donations === null) return;
+    const report = getDonationReportData(donations, period, getDonors());
+    const generation = accessGeneration;
+    downloading = true;
+    trigger.setAttribute('aria-busy', 'true');
+    updateControls();
+    try {
+      const [Pdf, logo] = await Promise.all([loadJsPdf(), loadClubLogo()]);
+      if (donations === null || accessGeneration !== generation) return;
+      const doc = new Pdf({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      doc.save(writeDonationReport(doc, report, { logo }));
+      onSuccess?.();
+    } catch (error) {
+      console.error('Failed to generate donation report:', error);
+      onError?.('Unable to generate the donation report. Please try again.');
+    } finally {
+      downloading = false;
+      trigger.removeAttribute('aria-busy');
+      updateControls();
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    download(`${year.value}-${month.value}`, monthly);
+  });
+  form.addEventListener('change', updateControls);
+  allTime.addEventListener('click', () => download('', allTime));
+  setDonations(null);
+  return { setDonations };
 }

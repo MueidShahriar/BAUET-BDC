@@ -9,9 +9,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "./modules/firebase-config.js";
-import { chartLabels, chartColors, getPieChartOptions } from "./modules/chart-config.js";
 import { initLanguageSystem, t } from "./modules/language-ui.js?v=8";
-import { createMonthlyReportDownloader } from "./modules/pdf-report.js?v=2";
+import { initDonationReport } from "./modules/pdf-report.js?v=9";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
@@ -22,14 +21,13 @@ import {
     openModal, closeModal, showModalMessage, attachConfirmHandler
 } from "./modules/modals.js";
 import {
-    buildDonorIndex, formatDateDisplay,
-    getDonationDetailData, groupRecentDonationsByMonth,
+    buildDonorIndex,
     normalizeDonorId, getDonorIdNumber, getMaxDonorIdNumber, DONOR_ID_COUNTER_SEED,
     formatPhoneForDisplay, getEventDateValue
 } from "./modules/utils.js?v=1";
 import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3";
 import {
-    ensureDashboardCharts, refreshDashboardCharts,
+    refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
 } from "./modules/dashboard.js?v=8";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
@@ -89,21 +87,19 @@ let stopAdminDonors;
 let stopAdminRecent;
 let stopAdminFeedback;
 let adminRoster;
+let donationReport;
 function markInitialAdminDataReady(source) {
     if (!initialAdminDataPending.delete(source) || initialAdminDataPending.size) return;
     document.documentElement.dataset.adminInitialDataReady = 'true';
     document.dispatchEvent(new Event('admin:data-ready'));
 }
-const downloadMonthlyReportPdf = createMonthlyReportDownloader({
-    getRecentDonations: () => Array.isArray(state.recentDonationsList) ? [...state.recentDonationsList] : [],
-    groupRecentDonationsByMonth: (donations) => groupRecentDonationsByMonth(donations, chartLabels),
-    chartLabels,
-    refreshDashboardCharts,
-    ensureDashboardCharts,
-    getDonationDetailData,
-    formatDateDisplay,
-    showModalMessage
-});
+function syncDonationReport() {
+    donationReport?.setDonations(
+        state.currentUser && state.currentUserRole === 'admin' &&
+        adminListStatus.recent === 'ready' && adminListStatus.members !== 'loading'
+            ? state.recentDonationsList : null
+    );
+}
 
 function updateAdminOverviewCounts({ donors, donations, events, admins } = {}) {
     const donorsEl = document.getElementById('admin-overview-donors');
@@ -507,6 +503,7 @@ function deleteFeedback(feedbackId) {
 }
 
 function callUpdateLogin() {
+    if (!state.currentUser) syncDonationReport();
     if (!state.currentUser && adminRoster) {
         adminRoster.stop();
         adminRoster = undefined;
@@ -544,7 +541,9 @@ function callUpdateLogin() {
             state.donorsByGroup.clear();
             state.feedbackList = [];
             state.recentDonationsList = [];
+            adminListStatus.recent = 'loading';
         }
+        syncDonationReport();
         scheduleAdminListRender();
         requestAnimationFrame(() => ensureUniqueDonorIds());
     });
@@ -689,6 +688,7 @@ function handleDonors(data) {
         refreshPublicDonorViews();
     } finally {
         adminRoster?.render();
+        syncDonationReport();
         markInitialAdminDataReady('donors');
     }
 }
@@ -708,6 +708,7 @@ function handleDonorLoadError(err) {
         console.error('Failed to render empty leaderboard:', error);
     } finally {
         adminRoster?.render();
+        syncDonationReport();
         markInitialAdminDataReady('donors');
     }
 }
@@ -835,6 +836,7 @@ function handleRecentDonations(data) {
         refreshPublicDonorViews();
     } finally {
         scheduleAdminListRender('members');
+        syncDonationReport();
         markInitialAdminDataReady('recentDonations');
     }
 }
@@ -852,6 +854,7 @@ function handleRecentLoadError(err) {
         console.error('Failed to render leaderboard without donation data:', error);
     } finally {
         scheduleAdminListRender('members');
+        syncDonationReport();
         markInitialAdminDataReady('recentDonations');
     }
 }
@@ -1114,9 +1117,11 @@ function initPage() {
         if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus); }
     }));
 
-    document.getElementById('admin-monthly-report-btn')?.addEventListener('click', () =>
-        downloadMonthlyReportPdf(document.getElementById('admin-monthly-report-btn'))
-    );
+    donationReport = initDonationReport(document.querySelector('[data-donation-report]'), {
+        getDonors: () => adminListStatus.members === 'ready' ? state.donorsList : [],
+        onError: message => showModalMessage('success-modal', message, 'Error')
+    });
+    syncDonationReport();
 }
 
 // The module is deferred and all the page controls are already parsed.

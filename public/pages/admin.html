@@ -27,12 +27,13 @@
     <script type="module" src="../assets/js/modules/header.js?v=20"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
+    <link rel="stylesheet" href="../assets/css/pdf-report.css?v=1">
 </head>
 
 <body class="bg-white text-gray-900 admin-dashboard-page">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" crossorigin="anonymous" integrity="sha384-Sse/HDqcypGpyTDpvZOJNnG0TT3feGQUkF9H+mnRvic+LjR+K1NhTt8f51KIQ3v3" async></script>
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=102"></script>
+    <script type="module" src="../assets/js/app.js?v=111"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -271,10 +272,21 @@
             </div>
 
             <div class="admin-dashboard-report">
-                <button id="admin-monthly-report-btn" type="button">
-                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-                    <span data-i18n="adminMonthlyReport">Download Monthly Report (PDF)</span>
-                </button>
+                <form class="donation-report-controls" data-donation-report aria-label="Donation report period">
+                    <label for="admin-report-month">Month
+                        <select id="admin-report-month" name="month"></select>
+                    </label>
+                    <label for="admin-report-year">Year
+                        <select id="admin-report-year" name="year"></select>
+                    </label>
+                    <div class="donation-report-controls__actions">
+                        <button id="admin-monthly-report-btn" type="submit" disabled>
+                            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                            <span data-i18n="adminMonthlyReport">Monthly Report (PDF)</span>
+                        </button>
+                        <button type="button" class="donation-report-all-time" data-report-all-time disabled>All-time Report (PDF)</button>
+                    </div>
+                </form>
             </div>
 
             <div class="admin-overview-grid" aria-label="Admin dashboard sections">

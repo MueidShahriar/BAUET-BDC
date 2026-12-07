@@ -1,0 +1,90 @@
+.donation-report-controls {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: flex-end;
+    gap: 0.55rem;
+}
+
+.donation-report-controls label {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+    color: #6f2336;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: start;
+}
+
+.donation-report-controls select {
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid #e7c7d2;
+    border-radius: 0.6rem;
+    background: #fff;
+    color: #342b35;
+    font-size: 0.85rem;
+}
+
+.donation-report-controls__actions {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.donation-report-all-time {
+    min-height: 2.75rem;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid #d48ba4;
+    border-radius: 0.6rem;
+    background: #fff5f7;
+    color: #8c2144;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.donation-report-all-time:disabled {
+    opacity: 0.55;
+}
+
+.donation-report-controls :is(select, .donation-report-all-time):focus-visible {
+    outline: 2px solid #a7133d;
+    outline-offset: 2px;
+}
+
+.pdf-card .donation-report-controls {
+    justify-content: stretch;
+}
+
+.pdf-card .donation-report-controls label {
+    flex: 1;
+}
+
+.pdf-card .donation-report-controls__actions {
+    width: 100%;
+}
+
+.pdf-card .donation-report-controls__actions button {
+    flex: 1 1 10rem;
+    width: auto;
+}
+
+@media (max-width: 620px) {
+    .donation-report-controls {
+        width: 100%;
+    }
+
+    .donation-report-controls label {
+        flex: 1;
+    }
+
+    .donation-report-controls__actions {
+        width: 100%;
+    }
+
+    .donation-report-controls__actions button {
+        flex: 1 1 auto !important;
+    }
+}
