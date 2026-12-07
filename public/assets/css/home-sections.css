@@ -32,6 +32,10 @@ body.home-page #recent-donor > .home-section-title {
     margin-block-end: 1rem;
 }
 
+body.home-page #donor-leaderboard .home-section-title {
+    color: var(--home-dark-red) !important;
+}
+
 body.home-page .home-section-description {
     margin: 0.4rem 0 0;
     color: var(--section-muted);

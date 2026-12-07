@@ -34,7 +34,10 @@ function renderHomeDonorCard(entry, rank) {
         : getDefaultAvatarImageMarkup(donor.gender);
     const badgeTier = badge?.tier || 'neutral';
     const badgeMarkup = badgeLabel
-        ? `<span class="donor-badge ${badge.className}">${badgeLabel}</span>`
+        ? `<span class="donor-badge ${badge.className}">
+                <i class="fa-solid fa-medal" aria-hidden="true"></i>
+                <span>${badgeLabel}</span>
+            </span>`
         : '';
 
     return `

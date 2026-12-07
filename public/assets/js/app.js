@@ -49,7 +49,7 @@ import {
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=24";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
-import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=11";
+import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=6";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=1";
 import { watchPublicRecords } from "./modules/public-records.js?v=3";
@@ -94,27 +94,6 @@ function markInitialAdminDataReady(source) {
     document.documentElement.dataset.adminInitialDataReady = 'true';
     document.dispatchEvent(new Event('admin:data-ready'));
 }
-const leaderboardInitialData = {
-    donorsReady: false,
-    recentDonationsReady: false,
-    initialized: false,
-    finishScheduled: false
-};
-function markLeaderboardDataReady(source) {
-    if (!isLeaderboardRoute) return;
-    if (source === 'donors') leaderboardInitialData.donorsReady = true;
-    if (source === 'recentDonations') leaderboardInitialData.recentDonationsReady = true;
-    if (
-        !leaderboardInitialData.initialized ||
-        !leaderboardInitialData.donorsReady ||
-        !leaderboardInitialData.recentDonationsReady ||
-        leaderboardInitialData.finishScheduled
-    ) return;
-
-    leaderboardInitialData.finishScheduled = true;
-    requestAnimationFrame(() => requestAnimationFrame(finishPreloader));
-}
-
 const downloadMonthlyReportPdf = createMonthlyReportDownloader({
     getRecentDonations: () => Array.isArray(state.recentDonationsList) ? [...state.recentDonationsList] : [],
     groupRecentDonationsByMonth: (donations) => groupRecentDonationsByMonth(donations, chartLabels),
@@ -708,7 +687,6 @@ function handleDonors(data) {
     } finally {
         adminRoster?.render();
         markInitialAdminDataReady('donors');
-        markLeaderboardDataReady('donors');
     }
 }
 
@@ -728,7 +706,6 @@ function handleDonorLoadError(err) {
     } finally {
         adminRoster?.render();
         markInitialAdminDataReady('donors');
-        markLeaderboardDataReady('donors');
     }
 }
 
@@ -856,7 +833,6 @@ function handleRecentDonations(data) {
     } finally {
         scheduleAdminListRender('members');
         markInitialAdminDataReady('recentDonations');
-        markLeaderboardDataReady('recentDonations');
     }
 }
 
@@ -874,7 +850,6 @@ function handleRecentLoadError(err) {
     } finally {
         scheduleAdminListRender('members');
         markInitialAdminDataReady('recentDonations');
-        markLeaderboardDataReady('recentDonations');
     }
 }
 
@@ -947,11 +922,6 @@ function initContactScroll() {
 }
 
 function initPage() {
-    if (isLeaderboardRoute) {
-        leaderboardInitialData.initialized = true;
-        markLeaderboardDataReady();
-        window.setTimeout(finishPreloader, 12000);
-    }
     runInitStep('header', () => initHeader());
     runInitStep('language system', () => initLanguageSystem());
     window.addEventListener('languageChanged', () => callUpdateLogin());
