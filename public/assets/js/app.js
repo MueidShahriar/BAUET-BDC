@@ -46,7 +46,7 @@ import {
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
 } from "./modules/admin.js?v=19";
-import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=24";
+import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=26";
 import { initJoinForm } from "./modules/join-form.js?v=6";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";

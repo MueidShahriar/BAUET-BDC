@@ -2,7 +2,7 @@ import state from './state.js';
 import { openModal, closeModal, showModalMessage } from './modals.js';
 import { t } from './language-ui.js?v=8';
 import { getDefaultAvatarImageUrl } from './utils.js?v=1';
-import { updateBirthdayWish } from './birthday-wish.js?v=6';
+import { updateBirthdayWish } from './birthday-wish.js?v=7';
 import { getFriendlyAuthError } from './auth-errors.js?v=2';
 import { syncAdminNavbar } from './header.js?v=20';
 

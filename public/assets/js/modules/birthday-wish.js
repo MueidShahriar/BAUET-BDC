@@ -63,33 +63,40 @@ function createBirthdayBanner() {
     partyPopper.className = 'birthday-wish__popper';
     partyPopper.setAttribute('aria-hidden', 'true');
     partyPopper.innerHTML = `
-        <svg viewBox="0 0 140 120" focusable="false">
+        <svg viewBox="0 0 96 96" focusable="false">
+            <defs>
+                <linearGradient id="birthday-popper-rose" x1="0%" y1="25%" x2="90%" y2="80%">
+                    <stop stop-color="#f87f9d"/>
+                    <stop offset=".5" stop-color="#d73863"/>
+                    <stop offset="1" stop-color="#941d47"/>
+                </linearGradient>
+                <linearGradient id="birthday-popper-gold" x1="0%" y1="30%" x2="100%" y2="80%">
+                    <stop stop-color="#fff1bf"/>
+                    <stop offset=".56" stop-color="#edbf61"/>
+                    <stop offset="1" stop-color="#bd7631"/>
+                </linearGradient>
+            </defs>
+            <path d="M30 43 11 86c-.8 1.8.4 2.9 2.3 1.9L55 65Z" fill="url(#birthday-popper-rose)"/>
+            <path d="M24 56c4.5 6 11 11 18.8 15.7l-8.4 4.6c-5.4-3.3-10-7.1-14-12.2Zm-7 16c2.6 3.2 6 5.9 9.8 8.3l-6.4 3.5c-2.1-1.5-4-3.1-5.7-5Z"
+                fill="url(#birthday-popper-gold)"/>
+            <path d="M28 48 13 84" fill="none" stroke="#fff4dd" stroke-linecap="round"
+                stroke-width="1.5" opacity=".65"/>
+            <ellipse cx="43" cy="54" rx="17.5" ry="6.8" fill="url(#birthday-popper-gold)" transform="rotate(42 43 54)"/>
+            <ellipse cx="43" cy="53" rx="13.5" ry="3.7" fill="#7e1c41" transform="rotate(42 43 53)"/>
             <g class="birthday-wish__popper-burst">
-                <path d="M54 57C49 42 44 28 34 16" fill="none" stroke="#fbbf24" stroke-linecap="round" stroke-width="3.5"/>
-                <path d="M58 54C59 37 56 21 56 7" fill="none" stroke="#f59e0b" stroke-linecap="round" stroke-width="3.5"/>
-                <path d="M62 53C72 37 78 22 80 8" fill="none" stroke="#14b8a6" stroke-linecap="round" stroke-width="3.5"/>
-                <path d="M65 55C81 43 90 31 98 18" fill="none" stroke="#ec4899" stroke-linecap="round" stroke-width="3.5"/>
-                <path d="M67 58C85 53 101 45 116 37" fill="none" stroke="#0ea5e9" stroke-linecap="round" stroke-width="3.5"/>
-                <path d="M66 62C84 65 101 62 119 58" fill="none" stroke="#84cc16" stroke-linecap="round" stroke-width="3.5"/>
-                <path d="M62 65C77 76 91 82 106 86" fill="none" stroke="#8b5cf6" stroke-linecap="round" stroke-width="3.5"/>
-                <path d="M83 34c7-8 15 0 20-8s-2-10 4-15M91 48c7-7 15 1 20-6s-1-9 5-13M88 70c7 7 15-1 21 6s2 9 8 12" fill="none" stroke="#ec4899" stroke-linecap="round" stroke-width="2.8"/>
-                <path d="m23 24 5 10-10-3z" fill="#fb7185"/>
-                <path d="m44 13 3 12-7-2z" fill="#f59e0b"/>
-                <path d="m73 19 10-8 1 12z" fill="#8b5cf6"/>
-                <path d="m115 28 11 4-9 5z" fill="#14b8a6"/>
-                <path d="m105 10 3 5 6 1-5 4-1 6-4-5-6-1 5-4z" fill="#fbbf24"/>
-                <path d="m101 76 3 5 6 1-5 4-1 6-4-5-6-1 5-4z" fill="#0ea5e9"/>
-                <circle cx="31" cy="45" r="3" fill="#0ea5e9"/>
-                <circle cx="63" cy="9" r="2.5" fill="#ec4899"/>
-                <circle cx="128" cy="43" r="3" fill="#f97316"/>
-                <circle cx="120" cy="76" r="2.5" fill="#84cc16"/>
-                <circle cx="79" cy="29" r="2.4" fill="#f97316"/>
+                <g fill="none" stroke-linecap="round" stroke-width="4">
+                    <path d="M36 47c1-10-8-12-6-21" stroke="#df7293"/>
+                    <path d="M42 51c1-11 13-12 10-22-1.4-5.5 1.8-10.5 7-12" stroke="#cf882a"/>
+                    <path d="M47 54c5-9 16-6 19-15 2.2-6.4 7-9.4 14-9" stroke="#bd3b65"/>
+                    <path d="M51 57c9-.5 12-6.8 20-3.8" stroke="#e8ab53"/>
+                </g>
+                <path d="M77 6c1.1 5.6 3.9 8.4 9.5 9.5-5.6 1.1-8.4 3.9-9.5 9.5-1.1-5.6-3.9-8.4-9.5-9.5C73.1 14.4 75.9 11.6 77 6Z" fill="#c9872c"/>
+                <path d="M19 17c.8 3.6 2.6 5.4 6.2 6.2-3.6.8-5.4 2.6-6.2 6.2-.8-3.6-2.6-5.4-6.2-6.2 3.6-.8 5.4-2.6 6.2-6.2Z" fill="#df7492"/>
+                <path d="M83 43c.9 3.8 2.9 5.8 6.7 6.7-3.8.9-5.8 2.9-6.7 6.7-.9-3.8-2.9-5.8-6.7-6.7 3.8-.9 5.8-2.9 6.7-6.7Z" fill="#a82551"/>
+                <circle cx="43" cy="13" r="2.6" fill="#bf4770"/>
+                <circle cx="21" cy="39" r="2.2" fill="#d79840"/>
+                <circle cx="67" cy="65" r="2.5" fill="#c95b7b"/>
             </g>
-            <path d="M7 111 42 43 74 62z" fill="#fbbf24"/>
-            <path d="m42 43 32 19-16 25z" fill="#f59e0b"/>
-            <path d="m26 74 8 4-5 9-8-4zM17 91l8 4-5 9-8-4z" fill="#fff" opacity=".88"/>
-            <path d="m40 42 35 20-5 9-35-20z" fill="#d97706"/>
-            <path d="m7 111 11-2-8 10z" fill="#be123c"/>
         </svg>`;
 
     const icon = document.createElement('span');

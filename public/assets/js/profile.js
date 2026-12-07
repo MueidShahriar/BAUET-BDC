@@ -25,10 +25,10 @@ import {
 } from "./modules/language-ui.js?v=8";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=20";
-import { watchAccountRole } from "./modules/auth.js?v=25";
+import { watchAccountRole } from "./modules/auth.js?v=26";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initChatbot } from "./modules/chatbot.js?v=11";
-import { updateBirthdayWish } from "./modules/birthday-wish.js?v=6";
+import { updateBirthdayWish } from "./modules/birthday-wish.js?v=7";
 import {
   getDonationCountForDonor,
   normalizeDonorId,
