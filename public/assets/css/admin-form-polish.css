@@ -1,4 +1,8 @@
 /* Page-scoped polish for Recent Donations and Member Management only. */
+body.admin-section-page[data-admin-section="recent"] #admin-panel .admin-recent-donor-heading {
+    padding-inline-start: 0.3rem;
+}
+
 body.admin-section-page:is([data-admin-section="recent"], [data-admin-section="members"]) {
     --admin-form-ink: #342b35;
     --admin-form-muted: #6f6570;

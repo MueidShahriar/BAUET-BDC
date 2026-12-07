@@ -878,6 +878,11 @@ body:is(.admin-mode, .admin-loading-layout) #admin-panel #admin-members-list .ad
     box-shadow: none !important;
 }
 
+#admin-panel [data-panel="members"] #admin-members-list .admin-member-card__id {
+    padding: 0.2rem 0.44rem !important;
+    border-radius: 0.2rem;
+}
+
 body:is(.admin-mode, .admin-loading-layout) #admin-panel #admin-members-list .admin-member-card__detail-row {
     border-bottom-color: var(--dashboard-border) !important;
 }
