@@ -96,7 +96,9 @@ const deleteModal = document.getElementById("delete-confirm-modal");
 
 function updateProfileNavbar(isAdmin) {
   document.body.classList.toggle("admin-mode", isAdmin === true);
-  if (profileAdminSidebar) profileAdminSidebar.hidden = isAdmin !== true;
+  profileAdminSidebar.hidden = isAdmin !== true;
+  profileAdminSidebar.inert = isAdmin !== true;
+  profileAdminSidebar.setAttribute("aria-hidden", String(isAdmin !== true));
   syncAdminNavbar(isAdmin === true);
   document.body.classList.toggle("profile-nav-pending", isAdmin === null);
 }
@@ -117,8 +119,16 @@ initBackToTop();
 initVisitorTracker(database, false);
 initChatbot();
 
+function setProfileLoading(loading) {
+  profileSkeleton.hidden = !loading;
+  profileContent.classList.toggle("profile-loading-skeleton", loading);
+  profileContent.inert = loading;
+  profileContent.setAttribute("aria-hidden", String(loading));
+}
+
 function showProfileLoadError() {
-  profileSkeleton.hidden = true;
+  setProfileLoading(false);
+  profileContent.classList.add("hidden");
   profileLoadError.hidden = false;
 }
 
@@ -401,9 +411,9 @@ onAuthStateChanged(auth, (user) => {
   state.currentUser = user;
   state.currentUserRole = "member";
   profileLoadError.hidden = true;
-  profileSkeleton.hidden = !user;
+  setProfileLoading(Boolean(user));
   notLoggedIn?.classList.toggle("hidden", Boolean(user));
-  profileContent?.classList.add("hidden");
+  profileContent.classList.toggle("hidden", !user);
   const mobileLogoutBtn = document.getElementById("mobile-logout-btn");
   logoutHeaderBtn?.classList.toggle("hidden", !user);
   mobileLogoutBtn?.classList.toggle("hidden", !user);
@@ -424,8 +434,8 @@ onAuthStateChanged(auth, (user) => {
     if (!profileReady || waitingForRole) return;
     window.clearTimeout(loadTimeout);
     profileLoadError.hidden = true;
-    profileSkeleton.hidden = true;
-    profileContent?.classList.remove("hidden");
+    setProfileLoading(false);
+    profileContent.classList.remove("hidden");
   }
 
   function finishRoleCheck() {

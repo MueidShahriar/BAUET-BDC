@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#e11d48" />
     <title>My Profile - BAUET BDC</title>
+    <script src="../assets/js/pages/profile-loading.js?v=1"></script>
     <link rel="shortcut icon" href="../image/blood-drop.png" type="image/x-icon">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=154">
-    <link rel="stylesheet" href="../assets/css/profile.css?v=9">
+    <link rel="stylesheet" href="../assets/css/profile.css?v=10">
     <meta name="description" content="Manage your donor profile at BAUET BDC.">
     <link rel="stylesheet" href="../assets/css/footer.css?v=5">
     <link rel="stylesheet" href="../assets/css/donor-documents.css?v=1">
@@ -112,7 +113,7 @@
 
     <main class="profile-main">
         <div class="profile-admin-layout">
-            <aside id="profile-admin-sidebar" class="profile-admin-sidebar" aria-label="Admin sections" hidden>
+            <aside id="profile-admin-sidebar" class="profile-admin-sidebar" aria-label="Admin sections" aria-hidden="true" hidden inert>
                 <a href="admin.html"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span data-i18n="navDashboard">Dashboard</span></a>
                 <a href="profile.html" class="active" aria-current="page"><i class="fa-solid fa-user" aria-hidden="true"></i><span data-i18n="profileTitle">My Profile</span></a>
                 <a href="admin-events.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span data-i18n="navEvents">Events</span></a>
@@ -124,107 +125,7 @@
             </aside>
 
             <div class="profile-admin-content">
-        <div id="profile-loading-skeleton" class="profile-loading-skeleton" role="status">
-            <span class="sr-only">Loading profile...</span>
-            <div class="profile-hero-card" aria-hidden="true">
-                <div class="profile-hero-inner">
-                    <span class="profile-avatar profile-skeleton-fill"></span>
-                    <div class="profile-skeleton-lines profile-skeleton-identity">
-                        <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-line profile-skeleton-line--name profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-line profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                    </div>
-                    <div class="profile-documents">
-                        <span class="profile-skeleton-action profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-action profile-skeleton-fill"></span>
-                    </div>
-                </div>
-                <div class="profile-quick-stats">
-                    <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-skeleton-fill"></span>
-                        <div class="profile-skeleton-lines">
-                            <span class="profile-skeleton-line profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                        </div>
-                    </div>
-                    <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-skeleton-fill"></span>
-                        <div class="profile-skeleton-lines">
-                            <span class="profile-skeleton-line profile-skeleton-fill profile-skeleton-line--short"></span>
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                        </div>
-                    </div>
-                    <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-skeleton-fill"></span>
-                        <div class="profile-skeleton-lines">
-                            <span class="profile-skeleton-line profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                        </div>
-                    </div>
-                    <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-skeleton-fill"></span>
-                        <div class="profile-skeleton-lines">
-                            <span class="profile-skeleton-line profile-skeleton-fill profile-skeleton-line--short"></span>
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                        </div>
-                    </div>
-                    <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-skeleton-fill"></span>
-                        <div class="profile-skeleton-lines">
-                            <span class="profile-skeleton-line profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="profile-workspace" aria-hidden="true">
-                <div class="profile-form-card profile-editor">
-                    <div class="profile-form-header profile-skeleton-heading">
-                        <span class="profile-form-header-icon profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-line profile-skeleton-fill"></span>
-                    </div>
-                    <div class="profile-form-body profile-form-grid">
-                        <div class="pf-field">
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        </div>
-                        <div class="pf-field">
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        </div>
-                        <div class="pf-field">
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        </div>
-                        <div class="pf-field">
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        </div>
-                        <div class="pf-field">
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        </div>
-                        <div class="pf-field">
-                            <span class="profile-skeleton-line profile-skeleton-line--short profile-skeleton-fill"></span>
-                            <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        </div>
-                    </div>
-                </div>
-                <div class="profile-form-card profile-recent-card">
-                    <div class="profile-form-header profile-skeleton-heading">
-                        <span class="profile-form-header-icon profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-line profile-skeleton-fill"></span>
-                    </div>
-                    <div class="profile-form-body profile-recent-grid">
-                        <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                        <span class="profile-skeleton-field profile-skeleton-fill"></span>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <div id="profile-loading-skeleton" class="sr-only" role="status">Loading profile...</div>
         <div id="profile-load-error" class="profile-empty-state" hidden>
             <p role="alert" data-i18n="authNetworkError">We could not connect. Check your internet connection and try again.</p>
             <button type="button" id="profile-load-retry" class="pf-btn pf-btn--primary">Try again</button>
@@ -246,7 +147,7 @@
             </div>
         </div>
 
-        <div id="profile-content" class="hidden">
+        <div id="profile-content" class="profile-loading-skeleton" aria-hidden="true" inert>
             <div class="profile-hero-card">
                 <div class="profile-hero-inner">
                     <div class="profile-avatar" id="profile-avatar">
@@ -262,22 +163,22 @@
                         </button>
                     </div>
                     <div class="profile-hero-info">
-                        <p class="profile-section-label" data-i18n="profileTitle">My Profile</p>
-                        <h1 id="profile-display-name" class="profile-name">Donor Name</h1>
+                        <p class="profile-section-label profile-skeleton-text" data-i18n="profileTitle">My Profile</p>
+                        <h1 id="profile-display-name" class="profile-name profile-skeleton-text">Donor Name</h1>
                         <div class="profile-hero-meta">
                             <span id="profile-display-blood"
-                                class="profile-blood-chip">
+                                class="profile-blood-chip profile-skeleton-text">
                                 <i class="fa-solid fa-droplet text-[10px]"></i>
                                 <span>—</span>
                             </span>
                             <span id="profile-display-location"
-                                class="profile-location">
+                                class="profile-location profile-skeleton-text">
                                 <i class="fa-solid fa-location-dot text-[10px]"></i>
                                 <span>—</span>
                             </span>
                         </div>
-                        <p id="profile-display-email" class="profile-email">—</p>
-                        <div class="profile-id-chip">
+                        <p id="profile-display-email" class="profile-email profile-skeleton-text">—</p>
+                        <div class="profile-id-chip profile-skeleton-text">
                             <span class="profile-id-chip__label" data-i18n="profileDonorId">Donor ID</span>
                             <span id="profile-display-id" class="profile-id-chip__value">—</span>
                         </div>
@@ -297,19 +198,19 @@
                     <div class="profile-stat-item">
                         <span class="profile-stat-icon"><i class="fa-solid fa-calendar-check"></i></span>
                         <div>
-                            <p class="profile-stat-label" data-i18n="profileLastDonationLabel">Last Donation</p>
-                            <p id="profile-stat-last" class="profile-stat-value">Not recorded</p>
+                            <p class="profile-stat-label profile-skeleton-text" data-i18n="profileLastDonationLabel">Last Donation</p>
+                            <p id="profile-stat-last" class="profile-stat-value profile-skeleton-text">Not recorded</p>
                         </div>
                     </div>
                     <div class="profile-stat-item">
                         <span class="profile-stat-icon profile-stat-icon--green"><i
                                 class="fa-solid fa-circle-check"></i></span>
                         <div>
-                            <p class="profile-stat-label" data-i18n="profileEligibilityLabel">
+                            <p class="profile-stat-label profile-skeleton-text" data-i18n="profileEligibilityLabel">
                                 Eligibility
                             </p>
 
-                            <p id="profile-stat-eligible" class="profile-stat-value">—</p>
+                            <p id="profile-stat-eligible" class="profile-stat-value profile-skeleton-text">—</p>
 
                             <p id="profile-stat-eligible-date" class="profile-stat-detail" hidden>
                                 <span data-i18n="profileNextEligible">Next eligible</span>
@@ -321,24 +222,24 @@
                         <span class="profile-stat-icon profile-stat-icon--amber"><i
                                 class="fa-solid fa-hand-holding-droplet"></i></span>
                         <div>
-                            <p class="profile-stat-label" data-i18n="profileDonationCount">Donation Count</p>
-                            <p id="profile-stat-donations" class="profile-stat-value">0</p>
+                            <p class="profile-stat-label profile-skeleton-text" data-i18n="profileDonationCount">Donation Count</p>
+                            <p id="profile-stat-donations" class="profile-stat-value profile-skeleton-text">0</p>
                         </div>
                     </div>
                     <div class="profile-stat-item">
                         <span class="profile-stat-icon profile-stat-icon--blue"><i
                                 class="fa-solid fa-id-badge"></i></span>
                         <div>
-                            <p class="profile-stat-label" data-i18n="profileMemberRole">Member Role</p>
-                            <p id="profile-stat-role" class="profile-stat-value">Member</p>
+                            <p class="profile-stat-label profile-skeleton-text" data-i18n="profileMemberRole">Member Role</p>
+                            <p id="profile-stat-role" class="profile-stat-value profile-skeleton-text">Member</p>
                         </div>
                     </div>
                     <div class="profile-stat-item">
                         <span class="profile-stat-icon profile-stat-icon--purple"><i
                                 class="fa-solid fa-calendar-plus"></i></span>
                         <div>
-                            <p class="profile-stat-label" data-i18n="profileMemberSince">Member Since</p>
-                            <p id="profile-stat-member-since" class="profile-stat-value">—</p>
+                            <p class="profile-stat-label profile-skeleton-text" data-i18n="profileMemberSince">Member Since</p>
+                            <p id="profile-stat-member-since" class="profile-stat-value profile-skeleton-text">—</p>
                         </div>
                     </div>
                 </div>
@@ -364,7 +265,7 @@
                         <div class="flex items-center gap-2.5">
                             <span class="profile-form-header-icon"><i class="fa-solid fa-hand-holding-droplet"></i></span>
                             <div>
-                                <h2 data-i18n="profileRecentTitle">Recent Donation Details</h2>
+                                <h2 class="profile-skeleton-text" data-i18n="profileRecentTitle">Recent Donation Details</h2>
                             </div>
                         </div>
                     </div>
@@ -372,32 +273,32 @@
                         <div id="profile-recent-empty" class="profile-recent-empty" data-i18n="profileRecentEmpty">No recent donation details yet.</div>
                         <div id="profile-recent-grid" class="profile-recent-grid hidden">
                             <div class="profile-recent-item">
-                                <span class="profile-recent-label" data-i18n="profileDonationDate">Donation Date</span>
-                                <span id="profile-recent-date" class="profile-recent-value">—</span>
+                                <span class="profile-recent-label profile-skeleton-text" data-i18n="profileDonationDate">Donation Date</span>
+                                <span id="profile-recent-date" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
                             <div class="profile-recent-item">
-                                <span class="profile-recent-label" data-i18n="profileBloodGroup">Blood Group</span>
-                                <span id="profile-recent-blood" class="profile-recent-value">—</span>
+                                <span class="profile-recent-label profile-skeleton-text" data-i18n="profileBloodGroup">Blood Group</span>
+                                <span id="profile-recent-blood" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
                             <div class="profile-recent-item">
-                                <span class="profile-recent-label" data-i18n="profileDonationLocation">Donation Location</span>
-                                <span id="profile-recent-location" class="profile-recent-value">—</span>
+                                <span class="profile-recent-label profile-skeleton-text" data-i18n="profileDonationLocation">Donation Location</span>
+                                <span id="profile-recent-location" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
                             <div class="profile-recent-item">
-                                <span class="profile-recent-label" data-i18n="Department">Department</span>
-                                <span id="profile-recent-department" class="profile-recent-value">—</span>
+                                <span class="profile-recent-label profile-skeleton-text" data-i18n="Department">Department</span>
+                                <span id="profile-recent-department" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
                             <div class="profile-recent-item">
-                                <span class="profile-recent-label" data-i18n="Batch">Batch</span>
-                                <span id="profile-recent-batch" class="profile-recent-value">—</span>
+                                <span class="profile-recent-label profile-skeleton-text" data-i18n="Batch">Batch</span>
+                                <span id="profile-recent-batch" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
                             <div class="profile-recent-item">
-                                <span class="profile-recent-label" data-i18n="profileDonationAge">Age</span>
-                                <span id="profile-recent-age" class="profile-recent-value">—</span>
+                                <span class="profile-recent-label profile-skeleton-text" data-i18n="profileDonationAge">Age</span>
+                                <span id="profile-recent-age" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
                             <div class="profile-recent-item">
-                                <span class="profile-recent-label" data-i18n="profileDonationWeight">Weight</span>
-                                <span id="profile-recent-weight" class="profile-recent-value">—</span>
+                                <span class="profile-recent-label profile-skeleton-text" data-i18n="profileDonationWeight">Weight</span>
+                                <span id="profile-recent-weight" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
                         </div>
                     </div>
@@ -408,9 +309,9 @@
                         <div class="flex items-center gap-2.5">
                             <span class="profile-form-header-icon"><i class="fa-solid fa-pen-to-square"></i></span>
                             <div>
-                                <h2 class="text-base sm:text-lg font-bold text-gray-900" data-i18n="profileEditTitle">Edit
+                                <h2 class="text-base sm:text-lg font-bold text-gray-900 profile-skeleton-text" data-i18n="profileEditTitle">Edit
                                     Profile</h2>
-                                <p class="text-xs text-gray-500 mt-0.5" data-i18n="profileEditDesc">Update your personal and
+                                <p class="text-xs text-gray-500 mt-0.5 profile-skeleton-text" data-i18n="profileEditDesc">Update your personal and
                                     donation details</p>
                             </div>
                         </div>
@@ -531,7 +432,7 @@
                     <section class="profile-account-card" aria-labelledby="profile-security-title">
                         <span class="profile-form-header-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
                         <div>
-                            <h2 id="profile-security-title" data-i18n="profileSecurityTitle">Account Security</h2>
+                            <h2 id="profile-security-title" class="profile-skeleton-text" data-i18n="profileSecurityTitle">Account Security</h2>
                             <button id="pf-change-password" type="button" class="pf-btn">
                                 <i class="fa-solid fa-key" aria-hidden="true"></i>
                                 <span data-i18n="profileChangePassword">Change Password</span>
@@ -541,8 +442,8 @@
                     <section class="profile-account-card profile-account-card--danger" aria-labelledby="profile-danger-title">
                         <span class="profile-form-header-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
                         <div>
-                            <h2 id="profile-danger-title" data-i18n="profileDangerZone">Danger Zone</h2>
-                            <p data-i18n="profileDangerDesc">Permanently delete your account and all associated data. This
+                            <h2 id="profile-danger-title" class="profile-skeleton-text" data-i18n="profileDangerZone">Danger Zone</h2>
+                            <p class="profile-skeleton-text" data-i18n="profileDangerDesc">Permanently delete your account and all associated data. This
                                 action cannot be undone.</p>
                             <button id="pf-delete" type="button" class="pf-btn">
                                 <i class="fa-solid fa-trash-alt" aria-hidden="true"></i>
@@ -694,7 +595,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/profile.js?v=39"></script>
+    <script type="module" src="../assets/js/profile.js?v=40"></script>
 </body>
 
 </html>
