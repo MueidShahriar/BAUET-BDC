@@ -29,10 +29,13 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     }
 
     const joinForm = document.getElementById('join-form');
+    const submitButton = document.getElementById('join-submit');
     const phoneInput = document.getElementById('phone');
     const phoneToast = document.getElementById('join-phone-toast');
     const phoneToastMessage = document.getElementById('join-phone-toast-message');
     let phoneToastTimeout;
+    let isSubmitting = false;
+    let pendingProfile = null;
 
     function hidePhoneToast() {
         window.clearTimeout(phoneToastTimeout);
@@ -105,6 +108,7 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
 
     joinForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
         clearJoinFeedback();
         const fd = new FormData(joinForm);
         const email = fd.get('email')?.toString().trim();
@@ -155,32 +159,43 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         if (password !== confirm) { setJoinFeedback('Passwords do not match. Please re-enter them.', 'error'); return; }
         if (password.length < 6) { setJoinFeedback('Password must be at least 6 characters.', 'error'); return; }
 
+        isSubmitting = true;
+        if (submitButton) submitButton.disabled = true;
         let accountCreated = false;
         try {
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const normalizedEmail = email.toLowerCase();
+            // Retry an unfinished profile save only for the account created by this form.
+            if (pendingProfile?.uid !== auth.currentUser?.uid || pendingProfile?.email !== normalizedEmail) {
+                const { user } = await createUserWithEmailAndPassword(auth, email, password);
+                pendingProfile = { uid: user.uid, email: normalizedEmail, createdAt: new Date().toISOString() };
+            }
             accountCreated = true;
-            const user = userCredential.user;
-            const donorRef = ref(database, 'donors/' + user.uid);
-            const counterRef = ref(database, 'stats/donorIdCounter');
-            const result = await runTransaction(counterRef, (current) => {
-                const currentNum = getDonorIdNumber(current);
-                const counterCurrent = Number.isFinite(currentNum) ? currentNum : DONOR_ID_COUNTER_SEED;
-                const existingMax = getMaxDonorIdNumber(state.donorsList);
-                return Math.max(counterCurrent, existingMax, DONOR_ID_COUNTER_SEED) + 1;
-            });
-            if (!result.committed) throw new Error('Failed to allocate donor ID');
-            const donorId = normalizeDonorId(result.snapshot.val());
-            await set(donorRef, {
+            const { uid, createdAt } = pendingProfile;
+            if (!pendingProfile.donorId) {
+                const counterRef = ref(database, 'stats/donorIdCounter');
+                const result = await runTransaction(counterRef, (current) => {
+                    const currentNum = getDonorIdNumber(current);
+                    const counterCurrent = Number.isFinite(currentNum) ? currentNum : DONOR_ID_COUNTER_SEED;
+                    const existingMax = getMaxDonorIdNumber(state.donorsList);
+                    return Math.max(counterCurrent, existingMax, DONOR_ID_COUNTER_SEED) + 1;
+                });
+                if (!result.committed) throw new Error('Failed to allocate donor ID');
+                pendingProfile.donorId = normalizeDonorId(result.snapshot.val());
+            }
+            await set(ref(database, 'donors/' + uid), {
                 ...donorData,
-                donorId,
+                donorId: pendingProfile.donorId,
                 totalDonations: 0,
                 email,
-                createdAt: new Date().toISOString()
+                createdAt
             });
-            setJoinFeedback(`Welcome, ${donorData.fullName}! Your donor profile was created successfully.`, 'success');
-            showModalMessage('success-modal', `Welcome, ${donorData.fullName}! Your donor profile was created successfully.`, 'Success');
+            pendingProfile = null;
             joinForm.reset();
-            setTimeout(() => clearJoinFeedback(), 7000);
+            if (auth.currentUser?.uid === uid) {
+                window.location.replace(new URL('../../../pages/profile.html', import.meta.url));
+            } else {
+                setJoinFeedback('Your donor profile was created. Sign in with your new account to open it.');
+            }
         } catch (error) {
             console.error('Join form submission failed:', error);
             if (accountCreated) {
@@ -191,6 +206,9 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
                 setJoinFeedback(message, 'error');
                 showModalMessage('success-modal', message, t('authRegistrationFailedTitle'));
             }
+        } finally {
+            isSubmitting = false;
+            if (submitButton) submitButton.disabled = false;
         }
     });
 

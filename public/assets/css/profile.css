@@ -110,7 +110,7 @@ body:has(.profile-main) {
 }
 
 @media (min-width: 1024px) {
-    body:is(.admin-mode, .profile-nav-pending) .profile-main {
+    .profile-main {
         width: 100%;
         padding-inline: clamp(0.8rem, 3vw, 2rem);
     }

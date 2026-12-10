@@ -45,7 +45,7 @@ import {
     renderAdminRecentDonationsList, renderAdminFeedbackList
 } from "./modules/admin.js?v=20";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=26";
-import { initJoinForm } from "./modules/join-form.js?v=6";
+import { initJoinForm } from "./modules/join-form.js?v=7";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=6";
