@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v340';
+const CACHE_VERSION = 'v341';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [

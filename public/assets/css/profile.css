@@ -560,19 +560,23 @@ body:has(.profile-main) {
     font-size: 0.76rem;
 }
 
-.pf-date-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    column-gap: 0.35rem;
+.pf-date-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.pf-date-control .pf-input {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
 }
 
 .pf-clear-date {
-    min-height: 1.5rem;
-    padding: 0 0.15rem;
-    border: 0;
-    background: transparent;
+    padding-inline: 0.5rem;
+    border: 1px solid #ded3dc;
+    border-inline-start: 0;
+    border-start-end-radius: 0.58rem;
+    border-end-end-radius: 0.58rem;
+    background: #fcfafc;
     color: var(--profile-accent);
     font-size: 0.72rem;
     font-weight: 700;
@@ -981,10 +985,6 @@ textarea.pf-input {
     font-size: 0.9rem;
 }
 
-.profile-toast--success .profile-toast-inner {
-    background: #111827;
-}
-
 .profile-toast--error .profile-toast-inner {
     background: #374151;
 }
@@ -1058,7 +1058,7 @@ textarea.pf-input {
     content: '';
 }
 
-.profile-loading-skeleton .pf-input,
+.profile-loading-skeleton :is(.pf-field > .pf-input, .pf-date-control),
 .profile-loading-skeleton .pf-field::after {
     grid-area: 2 / 1;
 }

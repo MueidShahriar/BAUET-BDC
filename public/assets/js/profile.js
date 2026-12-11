@@ -144,7 +144,7 @@ function getHomeHref() {
 }
 
 function showToast(message, type = "success") {
-  if (type === "success" && state.currentUserRole === "admin") {
+  if (type === "success") {
     showAdminSuccessToast(message);
     return;
   }
@@ -153,10 +153,7 @@ function showToast(message, type = "success") {
   toast.classList.add(`profile-toast--${type}`);
   toast.classList.remove("hidden");
   if (toastIcon) {
-    toastIcon.className =
-      type === "success"
-        ? "fa-solid fa-check-circle"
-        : "fa-solid fa-circle-xmark";
+    toastIcon.className = "fa-solid fa-circle-xmark";
   }
   if (toastMsg) toastMsg.textContent = message;
 
