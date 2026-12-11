@@ -35,20 +35,18 @@ function canRenderAdminList(list, section) {
     return true;
 }
 
-function scrollToMemberEditForm() {
-    const form = document.getElementById('admin-member-form');
+function focusEditForm(form) {
     if (!form) return;
-    // Wait for the browser to finish the button click/layout work before measuring.
-    requestAnimationFrame(() => {
-        const headerOffset = document.querySelector('header')?.offsetHeight || 0;
-        const formTop = form.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({
-            top: Math.max(0, formTop - headerOffset - 16),
-            behavior: 'smooth'
-        });
-        const firstField = document.getElementById('admin-member-fullname');
-        if (firstField) window.setTimeout(() => firstField.focus({ preventScroll: true }), 300);
+    form.querySelector('input:not([type="hidden"])')?.focus({ preventScroll: true });
+    form.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     });
+}
+
+function setRecentDonationEditMode(form, id) {
+    form.elements.namedItem('recent-donor-id').value = id;
+    form.querySelector('[type="submit"] span').textContent = id ? 'Save Changes' : 'Add Recent Donor';
 }
 
 function getMemberLocation(member) {
@@ -87,10 +85,9 @@ function getMemberLastDonationDate(member) {
     return getTextValue(member?.lastDonateDate || lastInfo.lastDonateDate || lastInfo.date, '');
 }
 
-function renderRecentDonationCardAdmin(d) {
-    const donationDate = d.date ? (() => { const _d = new Date(d.date + 'T00:00:00'); const _p = n => String(n).padStart(2,'0'); return `${_p(_d.getDate())}/${_p(_d.getMonth()+1)}/${_d.getFullYear()}`; })() : '—';
+function renderRecentDonationCardAdmin(d, serial) {
+    const donationDate = formatDateDisplay(parseDonationDate(d.date || d.donationDate));
     const donorName = getTextValue(d.name || d.donorName || d.fullName, 'Unknown');
-    const initials = getInitials(donorName, '?');
     const bloodGroup = getTextValue(d.bloodGroup, '—');
     const donorId = normalizeDonorId(d.donorId) || d.donorId || '';
     const phone = formatPhoneForDisplay(getTextValue(d.phone, ''));
@@ -106,7 +103,10 @@ function renderRecentDonationCardAdmin(d) {
         <div class="admin-event-card">
             <div class="admin-event-card__body">
                 <div class="recent-donor-info">
-                <div class="admin-event-card__title admin-recent-donor-heading"><span>${escapeHtml(donorName)}</span><span class="admin-recent-blood-badge">${escapeHtml(bloodGroup)}</span></div>
+                <div class="admin-event-card__title admin-recent-donor-heading">
+                    <span class="admin-recent-number">#${serial}</span>
+                    <span>${escapeHtml(donorName)}</span><span class="admin-recent-blood-badge">${escapeHtml(bloodGroup)}</span>
+                </div>
                 <div class="admin-event-card__meta">
                     <span><i class="fa-regular fa-calendar"></i> ${donationDate}</span>
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(getTextValue(d.location, '—'))}</span>
@@ -136,7 +136,7 @@ function renderRecentDonationCardAdmin(d) {
                 </div>
             </div>
             <div class="admin-event-card__actions">
-                <button data-recent-id="${escapeHtml(d.id)}" class="edit-recent-btn admin-action-btn admin-action-btn--edit" title="Edit"><i class="fa-solid fa-pen-to-square" data-recent-id="${escapeHtml(d.id)}"></i></button>
+                <button type="button" data-recent-id="${escapeHtml(d.id)}" class="edit-recent-btn admin-action-btn admin-action-btn--edit" title="Edit" aria-label="Edit donation for ${escapeHtml(donorName)}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
                 <button data-recent-id="${escapeHtml(d.id)}" class="delete-recent-btn admin-action-btn admin-action-btn--delete" title="Delete"><i class="fa-solid fa-trash-can" data-recent-id="${escapeHtml(d.id)}"></i></button>
             </div>
         </div>`;
@@ -149,14 +149,15 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
         listDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">No recent donations recorded yet.</div>`;
         return;
     }
-    listDiv.innerHTML = state.recentDonationsList.map(renderRecentDonationCardAdmin).join('');
+    const count = state.recentDonationsList.length;
+    listDiv.innerHTML = state.recentDonationsList.map((donation, index) => renderRecentDonationCardAdmin(donation, count - index)).join('');
     listDiv.querySelectorAll('.edit-recent-btn').forEach(button => {
         button.addEventListener('click', (ev) => {
-            const recentId = ev.target.closest('[data-recent-id]')?.dataset.recentId || ev.target.dataset.recentId;
+            const recentId = ev.currentTarget.dataset.recentId;
             const data = state.recentDonationsList.find(d => d.id === recentId);
-            if (data) {
-                const idField = document.getElementById('admin-recent-donor-id');
-                if (idField) idField.value = data.id;
+            const form = document.getElementById('admin-recent-donor-form');
+            if (data && form) {
+                setRecentDonationEditMode(form, data.id);
                 const patientNameF = document.getElementById('patient-name'); if (patientNameF) patientNameF.value = data.patientName || '';
                 const patientProblemF = document.getElementById('patient-problem'); if (patientProblemF) patientProblemF.value = data.patientProblem || '';
                 const patientAgeF = document.getElementById('patient-age'); if (patientAgeF) patientAgeF.value = data.patientAge || '';
@@ -164,7 +165,7 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
                 const patientContactF = document.getElementById('patient-contact'); if (patientContactF) patientContactF.value = formatPhoneForDisplay(data.patientContact || '');
                 const donorIdField = document.getElementById('donor-id');
                 if (donorIdField) donorIdField.value = normalizeDonorId(data.donorId) || data.donorId || '';
-                const nameF = document.getElementById('donor-name'); if (nameF) nameF.value = data.name || '';
+                const nameF = document.getElementById('donor-name'); if (nameF) nameF.value = data.name || data.donorName || data.fullName || '';
                 const bgF = document.getElementById('donor-blood-group'); if (bgF) bgF.value = data.bloodGroup || '';
                 const locF = document.getElementById('donor-location'); if (locF) locF.value = data.location || '';
                 const deptF = document.getElementById('donor-department'); if (deptF) deptF.value = data.department || '';
@@ -172,8 +173,12 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
                 const ageF = document.getElementById('donor-age'); if (ageF) ageF.value = data.age || '';
                 const numberF = document.getElementById('donor-number'); if (numberF) numberF.value = formatPhoneForDisplay(data.phone || '');
                 const weightF = document.getElementById('donor-weight'); if (weightF) weightF.value = data.weight || '';
-                const dateF = document.getElementById('donation-date'); if (dateF) dateF.value = data.date || '';
-                document.getElementById('admin-recent-donor-form')?.scrollIntoView({ behavior: 'smooth' });
+                const dateF = document.getElementById('donation-date');
+                const date = parseDonationDate(data.date || data.donationDate);
+                if (dateF) dateF.valueAsDate = date
+                    ? new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+                    : null;
+                focusEditForm(form);
             }
         });
     });
@@ -505,7 +510,7 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
             const memberData = state.donorsList.find(d => d.id === memberId);
             if (memberData) {
                 document.getElementById('admin-member-id').value = memberData.id;
-                document.getElementById('admin-member-fullname').value = memberData.fullName || '';
+                document.getElementById('admin-member-fullname').value = memberData.fullName || memberData.name || '';
                 document.getElementById('admin-member-email').value = memberData.email || '';
                 document.getElementById('admin-member-phone').value = formatPhoneForDisplay(memberData.phone || '');
                 document.getElementById('admin-member-bloodGroup').value = memberData.bloodGroup || '';
@@ -518,7 +523,7 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
                 if (hidePhoneField) hidePhoneField.checked = memberData.isPhoneHidden || false;
                 const commentField = document.getElementById('admin-member-comment');
                 if (commentField) commentField.value = memberData.publicComment || '';
-                scrollToMemberEditForm();
+                focusEditForm(document.getElementById('admin-member-form'));
             }
         });
     });
@@ -641,9 +646,9 @@ export function clearAdminEventForm() {
 
 export function clearAdminRecentDonorForm() {
     const form = document.getElementById('admin-recent-donor-form');
-    if (form) form.reset();
-    const idField = document.getElementById('admin-recent-donor-id');
-    if (idField) idField.value = '';
+    if (!form) return;
+    form.reset();
+    setRecentDonationEditMode(form, '');
 }
 
 export function clearAdminMemberForm() {

@@ -23,13 +23,13 @@ import {
 import {
     buildDonorIndex,
     normalizeDonorId, getDonorIdNumber, getMaxDonorIdNumber, DONOR_ID_COUNTER_SEED,
-    formatPhoneForDisplay, getEventDateValue
+    formatPhoneForDisplay, getEventDateValue, parseDonationDate
 } from "./modules/utils.js?v=1";
 import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3";
 import {
     refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=11";
+} from "./modules/dashboard.js?v=12";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
@@ -43,7 +43,7 @@ import {
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=22";
+} from "./modules/admin.js?v=23";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=26";
 import { initJoinForm } from "./modules/join-form.js?v=7";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
@@ -197,6 +197,7 @@ const adminListRenderers = {
 };
 const dirtyAdminLists = new Set(Object.keys(adminListRenderers));
 const ADMIN_EDIT_FORMS = '#admin-recent-donor-form, #admin-member-form, .admin-member-search-panel';
+const ADMIN_EDIT_BUTTONS = '.edit-member-btn, .edit-recent-btn';
 let adminListRenderScheduled = false;
 
 function getActiveAdminSection() {
@@ -215,7 +216,8 @@ function scheduleAdminListRender(section) {
         const focusedField = document.activeElement;
         // Keep live list updates pending while an admin is editing or searching.
         if ((activeSection === 'members' || activeSection === 'recent') &&
-            focusedField?.matches('input, select, textarea') && focusedField.closest(ADMIN_EDIT_FORMS)) return;
+            (focusedField?.matches(ADMIN_EDIT_BUTTONS) ||
+                (focusedField?.matches('input, select, textarea') && focusedField.closest(ADMIN_EDIT_FORMS)))) return;
         if (dirtyAdminLists.delete(activeSection)) adminListRenderers[activeSection]();
     }));
 }
@@ -805,8 +807,8 @@ function handleRecentDonations(data) {
             donorId: normalizeDonorId(record.donorId) || record.donorId
         }));
         list.sort((a, b) => {
-            const ad = a.date ? new Date(a.date).getTime() : 0;
-            const bd = b.date ? new Date(b.date).getTime() : 0;
+            const ad = parseDonationDate(a.date || a.donationDate)?.getTime() ?? 0;
+            const bd = parseDonationDate(b.date || b.donationDate)?.getTime() ?? 0;
             return bd - ad;
         });
         state.recentDonationsList = list;
@@ -1068,8 +1070,13 @@ function initPage() {
     recentDonorIdField?.addEventListener('change', () => fillRecentDonorFromId());
     document.getElementById('clear-recent-donor-btn')?.addEventListener('click', clearAdminRecentDonorForm);
 
-    document.getElementById('admin-panel')?.addEventListener('focusout', event => {
-        if (event.target.closest(ADMIN_EDIT_FORMS)) scheduleAdminListRender();
+    const adminPanel = document.getElementById('admin-panel');
+    adminPanel?.addEventListener('mousedown', event => {
+        // The click moves focus to the form. Avoid a native focus scroll before it fires.
+        if (event.button === 0 && event.target.closest(ADMIN_EDIT_BUTTONS)) event.preventDefault();
+    });
+    adminPanel?.addEventListener('focusout', event => {
+        if (event.target.closest(`${ADMIN_EDIT_FORMS}, ${ADMIN_EDIT_BUTTONS}`)) scheduleAdminListRender();
     });
 
     const adminMemberForm = document.getElementById('admin-member-form');

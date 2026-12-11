@@ -2,7 +2,7 @@ import state from './state.js';
 import { chartLabels, chartColors, getPieChartOptions } from './chart-config.js';
 import { inferAgeValue, toggleEmptyState } from './utils.js?v=1';
 import { flushPendingCounts } from './stats-counter.js?v=3';
-import { adminListStatus } from './admin.js?v=22';
+import { adminListStatus } from './admin.js?v=23';
 
 const chartSection = document.querySelector('#dashboard-insights[data-chart-src]');
 const chartError = chartSection?.querySelector('[data-chart-error]');

@@ -106,6 +106,7 @@ function skeletonCardMarkup(section) {
                 <div class="admin-event-card__body">
                     <div class="recent-donor-info">
                         <div class="admin-event-card__title admin-recent-donor-heading">
+                            <span class="admin-recent-number">${copy('#000')}</span>
                             ${copy('Donor name')}
                             <span class="admin-recent-blood-badge">${copy('A+')}</span>
                         </div>

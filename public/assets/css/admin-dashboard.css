@@ -754,6 +754,20 @@ body:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-tabpanel > [data
     scroll-margin-top: calc(var(--header-height, 4rem) + 0.85rem);
 }
 
+#admin-panel :is(#admin-member-form, #admin-recent-donor-form) {
+    scroll-margin-top: calc(var(--header-height, 4rem) + 1rem);
+}
+
+#admin-panel .admin-recent-number {
+    flex: none;
+    border-radius: 0.4rem;
+    padding: 0.13rem 0.4rem;
+    background: #f7e8ee;
+    color: #861b42;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
 body.admin-mode:not(.admin-section-page, .admin-dashboard-page) #admin-panel .admin-workspace {
     display: none !important;
 }
