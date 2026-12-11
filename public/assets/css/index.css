@@ -4575,7 +4575,7 @@ body.admin-mode section#about {
     display: none !important;
 }
 
-body.admin-mode section#dashboard-insights {
+body.admin-mode section#dashboard-insights:not(#admin-panel *) {
     display: none !important;
 }
 

@@ -1632,7 +1632,9 @@ body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .a
 
 body.admin-dashboard-page.admin-section-view #admin-panel > .admin-dashboard-header,
 body.admin-dashboard-page.admin-section-view #admin-panel > .admin-overview-grid,
-body.admin-dashboard-page.admin-section-view #admin-panel > .admin-dashboard-report {
+body.admin-dashboard-page.admin-section-view #admin-panel > .admin-dashboard-report,
+body.admin-dashboard-page.admin-section-view #dashboard-insights,
+body.admin-dashboard-page:not(.admin-mode) #dashboard-insights {
     display: none !important;
 }
 

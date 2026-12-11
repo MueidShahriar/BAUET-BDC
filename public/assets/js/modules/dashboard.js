@@ -2,38 +2,15 @@ import state from './state.js';
 import { chartLabels, chartColors, getPieChartOptions } from './chart-config.js';
 import { inferAgeValue, toggleEmptyState } from './utils.js?v=1';
 import { flushPendingCounts } from './stats-counter.js?v=3';
-import { adminListStatus } from './admin.js?v=19';
+import { adminListStatus } from './admin.js?v=20';
 
-const CHART_RETRY_DELAY_MS = 350;
-const lazyChartSection = document.querySelector('#dashboard-insights[data-chart-src]');
-
-function setDashboardChartsLoading(isLoading) {
-    if (lazyChartSection) {
-        lazyChartSection.setAttribute('aria-busy', Boolean(isLoading).toString());
-    }
-}
-
-function scheduleDashboardChartRetry() {
-    if (state.dashboardChartRetryTimer) return;
-    const hasChartCanvas = document.getElementById('ageGroupChart')
-        || document.getElementById('bloodGroupChart')
-        || document.getElementById('monthlyDonationsChart');
-    if (!hasChartCanvas) return;
-    state.dashboardChartRetryTimer = window.setTimeout(() => {
-        state.dashboardChartRetryTimer = null;
-        refreshDashboardCharts();
-    }, CHART_RETRY_DELAY_MS);
-}
+const chartSection = document.querySelector('#dashboard-insights[data-chart-src]');
+const chartError = chartSection?.querySelector('[data-chart-error]');
+const chartResults = chartSection?.querySelector('[data-chart-results]');
+let chartLibraryFailed = false;
 
 export function ensureDashboardCharts() {
-    if (typeof Chart === 'undefined') {
-        if (!lazyChartSection) scheduleDashboardChartRetry();
-        return false;
-    }
-    if (state.dashboardChartRetryTimer) {
-        window.clearTimeout(state.dashboardChartRetryTimer);
-        state.dashboardChartRetryTimer = null;
-    }
+    if (typeof Chart === 'undefined') return false;
     if (!state.ageGroupChart) {
         const ctx = document.getElementById('ageGroupChart');
         if (ctx) {
@@ -229,31 +206,33 @@ export function updateMonthlyDonationsChart() {
 }
 
 export function refreshDashboardCharts() {
-    if (lazyChartSection) {
-        const { members, recent } = adminListStatus;
-        if (members === 'loading' || recent === 'loading' || typeof Chart === 'undefined') return;
-        const unavailable = members === 'error' || recent === 'error';
-        lazyChartSection.querySelector('[data-chart-error]').hidden = !unavailable;
-        if (unavailable) {
-            setDashboardChartsLoading(false);
-            return;
-        }
-    }
+    if (!chartSection?.getClientRects().length) return;
+    const { members, recent } = adminListStatus;
+    const unavailable = chartLibraryFailed || members === 'error' || recent === 'error';
+    const loading = !unavailable && (members === 'loading' || recent === 'loading' || typeof Chart === 'undefined');
+    chartSection.setAttribute('aria-busy', String(loading));
+    chartError.hidden = !unavailable;
+    chartResults.classList.toggle('hidden', unavailable);
+    if (loading || unavailable) return;
+
     updateAgeGroupChart();
     updateMonthlyDonationsChart();
     updateBloodGroupChart();
-    setDashboardChartsLoading(false);
 }
 
-function loadHomepageCharts() {
+function loadDashboardCharts() {
     const script = document.createElement('script');
-    script.src = lazyChartSection.dataset.chartSrc;
-    script.integrity = lazyChartSection.dataset.chartIntegrity;
+    script.src = chartSection.dataset.chartSrc;
+    script.integrity = chartSection.dataset.chartIntegrity;
     script.crossOrigin = 'anonymous';
-    script.addEventListener('load', refreshDashboardCharts, { once: true });
+    script.addEventListener('load', () => {
+        chartLibraryFailed = typeof Chart === 'undefined';
+        refreshDashboardCharts();
+    }, { once: true });
     script.addEventListener('error', () => {
-        setDashboardChartsLoading(false);
-        lazyChartSection.querySelector('[data-chart-error]').hidden = false;
+        chartLibraryFailed = true;
+        script.remove();
+        refreshDashboardCharts();
     }, { once: true });
     document.head.append(script);
 }
@@ -261,39 +240,22 @@ function loadHomepageCharts() {
 export function setupStatsVisibilityObserver() {
     if (state.isStatsObserverInitialized) return;
     state.isStatsObserverInitialized = true;
-    if (lazyChartSection) {
-        if (!('IntersectionObserver' in window)) {
-            loadHomepageCharts();
-            return;
-        }
-        const chartObserver = new IntersectionObserver((entries) => {
-            if (!entries.some(entry => entry.isIntersecting)) return;
-            chartObserver.disconnect();
-            loadHomepageCharts();
-        }, { rootMargin: '300px 0px' });
-        chartObserver.observe(lazyChartSection);
-        return;
-    }
-    const section = document.getElementById('dashboard-insights');
-    if (!section || !('IntersectionObserver' in window)) {
+    if (!chartSection || !('IntersectionObserver' in window)) {
         window.__statsVisible__ = true;
         flushPendingCounts();
+        if (chartSection) loadDashboardCharts();
         return;
     }
-    const observer = new IntersectionObserver((entries) => {
-        const entry = entries.find(Boolean);
-        if (!entry) return;
-        window.__statsVisible__ = entry.isIntersecting;
-        if (entry.isIntersecting) {
-            flushPendingCounts();
-            refreshDashboardCharts();
-        }
-    }, { threshold: 0.25 });
-    observer.observe(section);
+    const chartObserver = new IntersectionObserver((entries) => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        chartObserver.disconnect();
+        loadDashboardCharts();
+    }, { rootMargin: '300px 0px' });
+    chartObserver.observe(chartSection);
 }
 
 export function initDashboardRefreshTimer() {
-    if (!state.dashboardRefreshTimer) {
+    if (chartSection && !state.dashboardRefreshTimer) {
         state.dashboardRefreshTimer = window.setInterval(() => {
             if (document.visibilityState === 'hidden') return;
             refreshDashboardCharts();
@@ -302,6 +264,11 @@ export function initDashboardRefreshTimer() {
             if (document.visibilityState === 'visible') {
                 refreshDashboardCharts();
             }
+        });
+        window.addEventListener('online', () => {
+            if (!chartLibraryFailed) return;
+            chartLibraryFailed = false;
+            loadDashboardCharts();
         });
     }
 }

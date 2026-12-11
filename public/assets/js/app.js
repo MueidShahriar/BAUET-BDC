@@ -29,7 +29,7 @@ import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3
 import {
     refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=8";
+} from "./modules/dashboard.js?v=9";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
@@ -842,6 +842,7 @@ function handleRecentLoadError(err) {
         state.recentDonationsList = [];
         renderRecentDonorsCarousel([], { unavailable: true });
         setRecentLoading(false);
+        runInitStep('donor charts', refreshDashboardCharts);
         refreshPublicDonorViews();
     } catch (error) {
         console.error('Failed to render leaderboard without donation data:', error);
