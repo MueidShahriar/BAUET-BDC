@@ -495,7 +495,7 @@ export function writeDonationReport(doc, report, { logo = null, generatedOn = re
     doc.setDrawColor(...line);
     doc.line(left, height - 16, width - left, height - 16);
     font(8, 'normal', muted);
-    if (page === 1) doc.text('BAUET Blood Donation Club', left, height - 11);
+    doc.text('BAUET Blood Donation Club', left, height - 11);
     doc.text(`Page ${page} of ${pages}`, width - left, height - 11, { align: 'right' });
   }
   return period ? `monthly-donation-report-${period}.pdf` : 'all-time-donation-report.pdf';

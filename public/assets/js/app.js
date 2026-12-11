@@ -10,7 +10,7 @@ import {
 
 import { firebaseConfig } from "./modules/firebase-config.js";
 import { initLanguageSystem, t } from "./modules/language-ui.js?v=8";
-import { initDonationReport } from "./modules/pdf-report.js?v=10";
+import { initDonationReport } from "./modules/pdf-report.js?v=11";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
