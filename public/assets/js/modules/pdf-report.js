@@ -436,7 +436,7 @@ export function writeDonationReport(doc, report, { logo = null, generatedOn = re
     const totalDonations = report.totalsByDonor.get(entry.donorId);
     const donorLines = [
       prepareInlineRow(firstLine, 0),
-      labeledLine([['Location', detail.location], ['Department', detail.department]]),
+      labeledLine([['Donation Center', detail.location], ['Department', detail.department]]),
       labeledLine([
         ['Batch', detail.batch], ['Age', detail.age], ['Weight', detail.weight],
         ...(phone ? [['Contact', phone]] : []),
