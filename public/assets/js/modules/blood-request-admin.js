@@ -1,4 +1,5 @@
 import { requestBloodApi } from './blood-request-api.js?v=2';
+import { showAdminSuccessToast } from './admin-toast.js?v=1';
 
 const STATUS_OPTIONS = ['Pending', 'Verified', 'In Progress', 'Fulfilled', 'Cancelled', 'Expired'];
 const STATUS_TRANSITIONS = {
@@ -229,9 +230,10 @@ export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) 
                 const result = await authorizedFetch(`${encodeURIComponent(requestId)}/status`, {
                     method: 'POST', body: JSON.stringify({ status: nextStatus })
                 });
-                message.textContent = result.matchedDonorCount
+                message.textContent = '';
+                showAdminSuccessToast(result.matchedDonorCount
                     ? `Status updated. ${result.matchedDonorCount} eligible donor notification${result.matchedDonorCount === 1 ? '' : 's'} created.`
-                    : 'Status updated successfully.';
+                    : 'Status updated successfully.');
             } catch (error) {
                 message.textContent = error.message;
                 actionButton.disabled = false;
@@ -251,6 +253,7 @@ export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) 
                 notifications = notifications.filter(item => item.requestId !== requestId);
                 renderRequests();
                 renderNotifications();
+                showAdminSuccessToast(`Closed request ${requestId} deleted successfully.`);
             } catch (error) {
                 message.dataset.type = 'error';
                 message.textContent = error.message;

@@ -48,7 +48,8 @@ import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=26";
 import { initJoinForm } from "./modules/join-form.js?v=7";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
-import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=6";
+import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=7";
+import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=2";
 import { watchPublicRecords } from "./modules/public-records.js?v=3";
 
@@ -273,11 +274,11 @@ function saveEvent(eventData) {
     delete eventData.id;
     if (eventId) {
         update(ref(database, 'events/' + eventId), eventData)
-            .then(() => showModalMessage('success-modal', 'Event updated successfully!', 'Success'))
+            .then(() => showAdminSuccessToast('Event updated successfully!'))
             .catch(error => showModalMessage('success-modal', `Failed to update event: ${error.message}`, 'Error'));
     } else {
         set(push(eventsRef), eventData)
-            .then(() => showModalMessage('success-modal', 'New event created successfully!', 'Success'))
+            .then(() => showAdminSuccessToast('New event created successfully!'))
             .catch(error => showModalMessage('success-modal', `Failed to create event: ${error.message}`, 'Error'));
     }
     clearAdminEventForm();
@@ -291,7 +292,7 @@ function deleteEvent(eventId) {
     attachConfirmHandler(() => {
         const modal = document.getElementById('delete-confirm-modal');
         remove(ref(database, 'events/' + eventId))
-            .then(() => { closeModal(modal); showModalMessage('success-modal', 'Event deleted successfully!', 'Success'); })
+            .then(() => { closeModal(modal); showAdminSuccessToast('Event deleted successfully!'); })
             .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete event: ${error.message}`, 'Error'); });
     }, { title: 'Delete Event', message: 'Deleting this event is permanent and cannot be undone.' });
 }
@@ -304,7 +305,7 @@ function deleteMember(memberId) {
     attachConfirmHandler(() => {
         const modal = document.getElementById('delete-confirm-modal');
         remove(ref(database, 'donors/' + memberId))
-            .then(() => { closeModal(modal); showModalMessage('success-modal', 'Member profile deleted successfully!', 'Success'); })
+            .then(() => { closeModal(modal); showAdminSuccessToast('Member profile deleted successfully!'); })
             .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete member data: ${error.message}`, 'Error'); });
     }, { title: 'Delete Member', message: 'Deleting this member profile is permanent and cannot be undone.' });
 }
@@ -323,7 +324,7 @@ function toggleMemberStatus(memberId, memberData) {
         update(ref(database, 'donors/' + memberId), { isActive: nextStatus })
             .then(() => {
                 closeModal(modal);
-                showModalMessage('success-modal', `${memberName} has been ${nextStatus ? 'activated' : 'deactivated'}.`, 'Success');
+                showAdminSuccessToast(`${memberName} has been ${nextStatus ? 'activated' : 'deactivated'}.`);
             })
             .catch(error => {
                 closeModal(modal);
@@ -365,11 +366,7 @@ function promoteMemberToAdmin(memberId, memberData) {
             .then(() => {
                 closeModal(modal);
 
-                showModalMessage(
-                    'success-modal',
-                    `${memberName} is now an admin.`,
-                    'Success'
-                );
+                showAdminSuccessToast(`${memberName} is now an admin.`);
 
                 clearAdminMemberForm();
             })
@@ -433,11 +430,7 @@ function demoteAdminToMember(memberId, memberData) {
             .then(() => {
                 closeModal(modal);
 
-                showModalMessage(
-                    'success-modal',
-                    `${memberName} is now a member.`,
-                    'Success'
-                );
+                showAdminSuccessToast(`${memberName} is now a member.`);
 
                 clearAdminMemberForm();
             })
@@ -483,7 +476,7 @@ function deleteRecentDonation(donationId) {
                     }
                 }, { onlyOnce: true });
                 closeModal(modal);
-                showModalMessage('success-modal', 'Recent donation deleted successfully!', 'Success');
+                showAdminSuccessToast('Recent donation deleted successfully!');
             })
             .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete donation: ${error.message}`, 'Error'); });
     }, { title: 'Delete Recent Donation', message: 'Deleting this donation record is permanent and cannot be undone.' });
@@ -497,7 +490,7 @@ function deleteFeedback(feedbackId) {
     attachConfirmHandler(() => {
         const modal = document.getElementById('delete-confirm-modal');
         remove(ref(database, 'feedback/' + feedbackId))
-            .then(() => { closeModal(modal); showModalMessage('success-modal', 'Feedback deleted successfully!', 'Success'); })
+            .then(() => { closeModal(modal); showAdminSuccessToast('Feedback deleted successfully!'); })
             .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete feedback: ${error.message}`, 'Error'); });
     }, { title: 'Delete Feedback', message: 'Deleting this feedback entry is permanent and cannot be undone.' });
 }
@@ -1042,7 +1035,7 @@ function initPage() {
                         update(ref(database, 'donors/' + matchedDonor.id), donorProfileUpdates)
                             .catch(err => console.error('Failed to sync donor profile:', err));
                     }
-                    showModalMessage('success-modal', 'Recent donation updated successfully!', 'Success');
+                    showAdminSuccessToast('Recent donation updated successfully!');
                     clearAdminRecentDonorForm();
                 })
                 .catch(error => showModalMessage('success-modal', `Failed to update donation: ${error.message}`, 'Error'));
@@ -1063,7 +1056,7 @@ function initPage() {
                                 totalDonations: totalDonations + 1
                             }).catch(err => console.error('Failed to sync donor profile:', err));
                         }
-                        showModalMessage('success-modal', 'Recent donor added and lives helped count incremented!', 'Success');
+                        showAdminSuccessToast('Recent donor added and lives helped count incremented!');
                         clearAdminRecentDonorForm();
                     })
                     .catch(error => showModalMessage('success-modal', `Failed to update data: ${error.message}`, 'Error'));
@@ -1091,7 +1084,7 @@ function initPage() {
         };
         if (memberId) {
             update(ref(database, 'donors/' + memberId), updatedData)
-                .then(() => { showModalMessage('success-modal', 'Member profile updated successfully!', 'Success'); clearAdminMemberForm(); })
+                .then(() => { showAdminSuccessToast('Member profile updated successfully!'); clearAdminMemberForm(); })
                 .catch(error => showModalMessage('success-modal', `Failed to update member: ${error.message}`, 'Error'));
         }
     });

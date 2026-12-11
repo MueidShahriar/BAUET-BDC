@@ -26,6 +26,7 @@ import {
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=20";
 import { watchAccountRole } from "./modules/auth.js?v=26";
+import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initChatbot } from "./modules/chatbot.js?v=11";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=7";
@@ -141,6 +142,10 @@ function getHomeHref() {
 }
 
 function showToast(message, type = "success") {
+  if (type === "success" && state.currentUserRole === "admin") {
+    showAdminSuccessToast(message);
+    return;
+  }
   if (!toast) return;
   toast.className = "profile-toast";
   toast.classList.add(`profile-toast--${type}`);

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v328';
+const CACHE_VERSION = 'v329';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -13,6 +13,7 @@ const PRECACHE_URLS = [
   '/assets/css/common.css?v=156',
   '/assets/css/index.css?v=130',
   '/assets/css/admin-dashboard.css?v=79',
+  '/assets/css/admin-toast.css?v=1',
   '/assets/css/home.css?v=13',
   '/assets/css/home-sections.css?v=12',
   '/assets/css/footer.css?v=5',
@@ -31,7 +32,8 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=112',
+  '/assets/js/app.js?v=113',
+  '/assets/js/modules/admin-toast.js?v=1',
   '/assets/js/modules/pdf-report.js?v=9',
   '/assets/js/modules/footer.js?v=4',
   '/assets/js/modules/feedback.js?v=1',
