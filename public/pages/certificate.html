@@ -186,61 +186,7 @@
     <script type="module" src="../assets/js/modules/footer.js?v=4"></script>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-        import { firebaseConfig } from "../assets/js/modules/firebase-config.js";
-        import { initVisitorTracker } from "../assets/js/modules/visitor-tracker.js";
-        import { finishPreloader as hideLoader } from "../assets/js/modules/preloader.js?v=13";
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const database = getDatabase(app);
-        initVisitorTracker(database);
-
-        let certCanvas = null;
-        let donorName = '';
-
-        onAuthStateChanged(auth, (user) => {
-            if (!user) {
-                hideLoader();
-                document.getElementById('not-logged-in')?.classList.remove('hidden');
-                return;
-            }
-
-            const userRef = ref(database, `donors/${user.uid}`);
-            onValue(userRef, async (snapshot) => {
-                const data = snapshot.val() || {};
-                hideLoader();
-
-                try {
-                    const { generateCertificate, downloadCertificate, shareCertificate } = await import('../assets/js/modules/certificate.js?v=5');
-                    const donorData = { ...data, email: user.email, uid: user.uid };
-                    donorName = donorData.fullName || 'Donor';
-
-                    certCanvas = await generateCertificate(donorData);
-                    const imgUrl = certCanvas.toDataURL('image/png');
-
-                    document.getElementById('cert-content')?.classList.remove('hidden');
-                    const previewImg = document.getElementById('cert-preview-img');
-                    if (previewImg) previewImg.src = imgUrl;
-
-                    document.getElementById('cert-download-btn')?.addEventListener('click', () => {
-                        if (certCanvas) downloadCertificate(certCanvas, donorName);
-                    });
-                    document.getElementById('cert-share-btn')?.addEventListener('click', () => {
-                        if (certCanvas) shareCertificate(certCanvas, donorName);
-                    });
-                } catch (err) {
-                    console.error('Certificate error:', err);
-                    document.getElementById('cert-content').innerHTML =
-                        '<p class="text-center text-red-600 font-semibold py-8">Failed to generate certificate. Please try again.</p>';
-                    document.getElementById('cert-content')?.classList.remove('hidden');
-                }
-            }, { onlyOnce: true });
-        });
-    </script>
+    <script type="module" src="../assets/js/pages/certificate.js?v=1"></script>
 </body>
 
 </html>

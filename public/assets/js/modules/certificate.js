@@ -1,9 +1,11 @@
 import { loadJsPdf } from './pdf-report.js?v=2';
 
 import { t } from './language-ui.js?v=8';
-import { formatPhoneForDisplay } from './utils.js?v=1';
+import { readPublicRecords } from './public-records.js?v=4';
+import { formatPhoneForDisplay, getDonationCountForDonor, parseDonationDate } from './utils.js?v=1';
 
 const logoUrl = new URL('../../../image/bauet-bdc-logo.webp', import.meta.url).href;
+const certificateLogoUrl = new URL('../../../image/bauet-bdc-report-logo.webp', import.meta.url).href;
 const signatureUrl = new URL('../../../image/sign.png', import.meta.url).href;
 const donorCardMotto = 'Donate Blood, Save Lives';
 
@@ -43,33 +45,56 @@ function prepareSignature(image) {
     return canvas;
 }
 
-export async function generateCertificate(donorData) {
+export async function generateCertificate(donorData, recentDonations) {
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
     canvas.height = 850;
-    const [logo, signature] = await Promise.all([loadArtwork(logoUrl), loadArtwork(signatureUrl)]);
-    drawCertificate(canvas, donorData, logo, signature ? prepareSignature(signature) : null);
+    const [logo, signature, records] = await Promise.all([
+        loadArtwork(certificateLogoUrl).then(image => image || loadArtwork(logoUrl)),
+        loadArtwork(signatureUrl),
+        recentDonations ?? readPublicRecords('recent-donations').catch(() => null),
+    ]);
+    const savedTotal = getDonationCountForDonor(donorData);
+    const loggedTotal = getDonationCountForDonor(donorData, records ?? []);
+    const total = records || donorData.totalDonations != null ? String(Math.max(savedTotal, loggedTotal)) : '—';
+    drawCertificate(canvas, donorData, { logo, signature: signature ? prepareSignature(signature) : null, total });
     return canvas;
 }
 
-function drawCertificate(canvas, donorData, logo, signature) {
+function drawCertificate(canvas, donorData, { logo, signature, total }) {
     const ctx = canvas.getContext('2d');
     const { width, height } = canvas;
     const center = width / 2;
-    const accent = '#842146';
-    const ink = '#33232c';
-    const muted = '#69515b';
-    ctx.fillStyle = '#fffaf3';
+    const accent = '#76213b';
+    const ink = '#31232a';
+    const muted = '#654a52';
+    const gold = '#aa8245';
+    const paper = ctx.createRadialGradient(center, height / 2, 140, center, height / 2, 705);
+    paper.addColorStop(0, '#fffefa');
+    paper.addColorStop(1, '#f5e9d7');
+    ctx.fillStyle = paper;
     ctx.fillRect(0, 0, width, height);
 
+    if (logo) {
+        const size = 410;
+        ctx.save();
+        ctx.globalAlpha = 0.09;
+        ctx.drawImage(logo, center - size / 2, (height - size) / 2, size, size);
+        ctx.restore();
+    }
+
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(26, 26, width - 52, height - 52);
-    ctx.strokeStyle = '#ba9761';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(27, 27, width - 54, height - 54);
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(39, 39, width - 78, height - 78);
     ctx.strokeRect(45, 45, width - 90, height - 90);
 
-    if (logo) ctx.drawImage(logo, center - 36, 76, 72, 72);
+    if (logo) ctx.drawImage(logo, center - 42, 66, 84, 84);
+    ctx.fillStyle = gold;
+    ctx.fillRect(center - 160, 108, 99, 1);
+    ctx.fillRect(center + 61, 108, 99, 1);
     ctx.textAlign = 'center';
     ctx.fillStyle = accent;
     ctx.font = 'bold 24px Arial, sans-serif';
@@ -77,34 +102,52 @@ function drawCertificate(canvas, donorData, logo, signature) {
 
     ctx.fillStyle = ink;
     ctx.font = 'bold 60px Georgia, serif';
-    ctx.fillText('Certificate of Appreciation', center, 265, 1040);
-    ctx.fillStyle = '#ba9761';
-    ctx.fillRect(center - 110, 292, 220, 2);
+    ctx.fillText('Certificate of Appreciation', center, 256, 1020);
+    ctx.fillStyle = gold;
+    ctx.fillRect(center - 120, 283, 108, 1);
+    ctx.fillRect(center + 12, 283, 108, 1);
+    ctx.beginPath();
+    ctx.moveTo(center, 277);
+    ctx.lineTo(center + 6, 283.5);
+    ctx.lineTo(center, 290);
+    ctx.lineTo(center - 6, 283.5);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.fillStyle = muted;
     ctx.font = '24px Georgia, serif';
-    ctx.fillText('Presented to', center, 347);
+    ctx.fillText('Presented to', center, 340);
     ctx.fillStyle = accent;
     ctx.font = 'bold 65px Georgia, serif';
-    ctx.fillText(donorData.fullName || 'Donor', center, 427, 1020);
+    ctx.fillText(donorData.fullName || 'Donor', center, 420, 1010);
 
     ctx.fillStyle = ink;
     ctx.font = '25px Georgia, serif';
     ctx.fillText('In appreciation of your voluntary blood donation.', center, 484);
 
-    const date = donorData.lastDonateDate ? formatDocumentDate(donorData.lastDonateDate + 'T00:00:00') : '—';
+    const donationDate = parseDonationDate(donorData.lastDonateDate);
+    const date = donationDate ? formatDocumentDate(donationDate) : '—';
     const group = donorData.bloodGroup || '—';
-    [['Donation date', date, 398], ['Blood group', group, 624]].forEach(([label, value, left]) => {
-        ctx.fillStyle = '#f6eaf0';
+    const facts = [['Last Donation', date], ['Total Donations', total], ['Blood Group', group]];
+    const cardWidth = 190;
+    const cardGap = 18;
+    const start = center - (cardWidth * facts.length + cardGap * (facts.length - 1)) / 2;
+    facts.forEach(([label, value], index) => {
+        const left = start + index * (cardWidth + cardGap);
+        const middle = left + cardWidth / 2;
+        ctx.fillStyle = index === 1 ? '#f4e4e9' : '#fffaf2';
+        ctx.strokeStyle = '#d3b88f';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(left, 527, 178, 78, 12);
+        ctx.roundRect(left, 527, cardWidth, 82, 10);
         ctx.fill();
+        ctx.stroke();
         ctx.fillStyle = muted;
         ctx.font = '16px Arial, sans-serif';
-        ctx.fillText(label, left + 89, 553);
+        ctx.fillText(label, middle, 553);
         ctx.fillStyle = accent;
-        ctx.font = 'bold 27px Arial, sans-serif';
-        ctx.fillText(value, left + 89, 583, 154);
+        ctx.font = 'bold 27px Georgia, serif';
+        ctx.fillText(value, middle, 587, cardWidth - 22);
     });
 
     ctx.fillStyle = muted;
@@ -119,7 +162,7 @@ function drawCertificate(canvas, donorData, logo, signature) {
         const width = height * signature.width / signature.height;
         ctx.drawImage(signature, 294 - width / 2, 652, width, height);
     }
-    ctx.fillStyle = '#ba9761';
+    ctx.fillStyle = gold;
     ctx.fillRect(178, 731, 232, 1);
     ctx.fillRect(790, 731, 232, 1);
     ctx.fillStyle = ink;
@@ -213,9 +256,9 @@ function fallbackShare(canvas, donorName) {
     content.querySelector('button').addEventListener('click', () => downloadCertificate(canvas, donorName));
 }
 
-export async function showCertificateModal(donorData) {
+export async function showCertificateModal(donorData, recentDonations) {
     try {
-        const canvas = await generateCertificate(donorData);
+        const canvas = await generateCertificate(donorData, recentDonations);
         const name = donorData.fullName || 'Donor';
         const content = showModal(t('certTitle'), `
             <div class="document-sheet">

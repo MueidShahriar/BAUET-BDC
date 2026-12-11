@@ -35,6 +35,17 @@ async function getPublicResponse(dataset) {
     throw lastError;
 }
 
+function parsePublicRecords(data, dataset) {
+    const records = JSON.parse(data);
+    if (!Array.isArray(records)) throw new Error(`Invalid public ${dataset} response.`);
+    return records;
+}
+
+export async function readPublicRecords(dataset) {
+    const response = await getPublicResponse(dataset);
+    return parsePublicRecords(await response.text(), dataset);
+}
+
 export function watchPublicRecords(dataset, onRecords, onError) {
     let lastResponse;
     let refreshing = false;
@@ -47,9 +58,7 @@ export function watchPublicRecords(dataset, onRecords, onError) {
             const response = await getPublicResponse(dataset);
             const data = await response.text();
             if (lastResponse === data) return;
-            const records = JSON.parse(data);
-            if (!Array.isArray(records)) throw new Error(`Invalid public ${dataset} response.`);
-            onRecords(records);
+            onRecords(parsePublicRecords(data, dataset));
             lastResponse = data;
         } catch (error) {
             if (lastResponse === undefined && !reportedError) {

@@ -349,7 +349,7 @@ function refreshDonationCount() {
 
 let currentUser = null;
 let currentDonorData = {};
-let recentDonationsList = [];
+let recentDonationsList;
 let stopDonorNotifications = null;
 let stopProfileLoad;
 
@@ -684,7 +684,7 @@ certBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showCertificateModal } = await import("./modules/certificate.js?v=5");
+    const { showCertificateModal } = await import("./modules/certificate.js?v=6");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -694,7 +694,7 @@ certBtn?.addEventListener("click", async () => {
       lastDonateDate: fLastDonate?.value || "",
       phone: fPhone?.value || "",
     };
-    showCertificateModal(donorData);
+    showCertificateModal(donorData, recentDonationsList);
   } catch (err) {
     console.error("Certificate error:", err);
     showToast("Failed to generate certificate.", "error");
@@ -707,7 +707,7 @@ donorCardBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showDonorCardModal } = await import("./modules/certificate.js?v=5");
+    const { showDonorCardModal } = await import("./modules/certificate.js?v=6");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
