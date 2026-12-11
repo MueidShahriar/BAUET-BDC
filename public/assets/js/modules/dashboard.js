@@ -212,7 +212,7 @@ export function refreshDashboardCharts() {
     const loading = !unavailable && (members === 'loading' || recent === 'loading' || typeof Chart === 'undefined');
     chartSection.setAttribute('aria-busy', String(loading));
     chartError.hidden = !unavailable;
-    chartResults.classList.toggle('hidden', unavailable);
+    chartResults.hidden = unavailable;
     if (loading || unavailable) return;
 
     updateAgeGroupChart();

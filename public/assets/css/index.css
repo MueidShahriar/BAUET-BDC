@@ -4579,6 +4579,10 @@ body.admin-mode section#dashboard-insights:not(#admin-panel *) {
     display: none !important;
 }
 
+#dashboard-insights [data-chart-results][hidden] {
+    display: none;
+}
+
 body.admin-mode section#hero {
     display: none !important;
 }
