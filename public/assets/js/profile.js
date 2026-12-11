@@ -34,7 +34,6 @@ import {
   getDonationCountForDonor,
   normalizeDonorId,
   formatDateDisplay,
-  formatWeightValue,
   formatPhoneForDisplay,
   getDonorEligibilityStatus,
 } from "./modules/utils.js?v=1";
@@ -56,8 +55,6 @@ const displayBlood = document.getElementById("profile-display-blood");
 const displayLocation = document.getElementById("profile-display-location");
 const displayEmail = document.getElementById("profile-display-email");
 const displayDonorId = document.getElementById("profile-display-id");
-const displayAge = document.getElementById("profile-display-age");
-const displayWeight = document.getElementById("profile-display-weight");
 const statLast = document.getElementById("profile-stat-last");
 const statEligible = document.getElementById("profile-stat-eligible");
 const statEligibilityDate = document.getElementById("profile-stat-eligible-date");
@@ -299,8 +296,6 @@ function populateProfile(data, email) {
   if (fGender) fGender.value = data.gender || "";
   fAge.value = Number.isInteger(age) && age > 0 ? age : "";
   fWeight.value = Number.isFinite(weight) && weight >= 0.1 ? weight : "";
-  displayAge.textContent = fAge.value || "—";
-  displayWeight.textContent = formatWeightValue(fWeight.value);
 
   if (fNotes) fNotes.value = data.notes || "";
   const hasRecent = Boolean(
