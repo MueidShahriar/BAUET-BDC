@@ -560,6 +560,30 @@ body:has(.profile-main) {
     font-size: 0.76rem;
 }
 
+.pf-date-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 0.35rem;
+}
+
+.pf-clear-date {
+    min-height: 1.5rem;
+    padding: 0 0.15rem;
+    border: 0;
+    background: transparent;
+    color: var(--profile-accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.profile-loading-skeleton .pf-clear-date {
+    visibility: hidden;
+}
+
 .pf-input {
     width: 100%;
     min-width: 0;

@@ -292,7 +292,7 @@ function populateProfile(data, email) {
     fDepartment.value = data.department || recentInfo?.department || "";
   if (fBatch) fBatch.value = data.batch || recentInfo?.batch || "";
   if (fLastDonate) fLastDonate.value = data.lastDonateDate || "";
-  if (fDateOfBirth) fDateOfBirth.value = data.dateOfBirth || "";
+  if (fDateOfBirth) fDateOfBirth.value = String(data.dateOfBirth ?? data.birthDate ?? data.dob ?? "").slice(0, 10);
   if (fGender) fGender.value = data.gender || "";
   fAge.value = Number.isInteger(age) && age > 0 ? age : "";
   fWeight.value = Number.isFinite(weight) && weight >= 0.1 ? weight : "";
@@ -512,9 +512,15 @@ emailChangeModal
   ?.querySelector(".absolute.inset-0")
   ?.addEventListener("click", () => closeModal(emailChangeModal));
 
+profileForm?.querySelectorAll(".pf-clear-date").forEach(button => {
+  const dateField = document.getElementById(button.getAttribute("aria-controls"));
+  button.addEventListener("click", () => { dateField.value = ""; });
+});
+
 profileForm?.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (!currentUser) return;
+  const user = currentUser;
+  if (!user) return;
   const fd = new FormData(profileForm);
 
   const newEmail = fd.get("email")?.toString().trim() || "";
@@ -537,23 +543,29 @@ profileForm?.addEventListener("submit", (e) => {
     batch: fd.get("batch")?.toString().trim() || currentDonorData.batch || "",
     lastDonateDate: fd.get("lastDonateDate")?.toString() || "",
     notes: fd.get("notes")?.toString() || "",
-    dateOfBirth:
-      fd.get("dateOfBirth")?.toString() || currentDonorData.dateOfBirth || "",
+    dateOfBirth: fd.get("dateOfBirth")?.toString() || "",
     gender: fd.get("gender")?.toString() || currentDonorData.gender || "",
     age: Number.isNaN(fAge.valueAsNumber) ? null : fAge.valueAsNumber,
     weight: Number.isNaN(fWeight.valueAsNumber) ? null : fWeight.valueAsNumber,
     email: emailChanged ? newEmail : currentUser.email,
   };
 
+  if (!profileChanges.dateOfBirth && (currentDonorData.birthDate || currentDonorData.dob)) {
+    // Clearing the birth date also removes its legacy aliases, used by older profiles.
+    profileChanges.birthDate = null;
+    profileChanges.dob = null;
+  }
   profileChanges.isPhoneHidden = profileChanges.gender === "Female" || Boolean(currentDonorData.isPhoneHidden);
 
-  const userRef = ref(database, "donors/" + currentUser.uid);
+  const userRef = ref(database, "donors/" + user.uid);
   update(userRef, profileChanges)
     .then(() => {
-      const updatedData = { ...currentDonorData, ...profileChanges };
+      if (currentUser !== user) return;
+      currentDonorData = { ...currentDonorData, ...profileChanges };
+      state.currentUserProfile = currentDonorData;
       showToast("Profile updated successfully!", "success");
-      updateBirthdayWish(updatedData);
-      populateProfile(updatedData, updatedData.email || currentUser.email);
+      updateBirthdayWish(currentDonorData);
+      populateProfile(currentDonorData, currentDonorData.email || user.email);
     })
     .catch((err) => {
       console.error("Update failed:", err);
