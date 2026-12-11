@@ -460,6 +460,24 @@ body:has(.profile-main) {
     overflow: hidden;
 }
 
+.profile-editor {
+    container-type: inline-size;
+}
+
+.profile-editor :is(.profile-form-header, .profile-form-body) {
+    padding: 0.7rem clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.profile-editor .profile-form-grid {
+    gap: 0.55rem 0.75rem;
+}
+
+@container (min-width: 36rem) {
+    .profile-editor .profile-form-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 .profile-recent-card {
     border-color: #e9ccd6;
     background: linear-gradient(155deg, #fff 40%, #fce5eb);
@@ -576,12 +594,30 @@ textarea.pf-input {
     resize: vertical;
 }
 
+.profile-editor .pf-field {
+    gap: 0.2rem;
+}
+
+.profile-editor .pf-input {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.55rem;
+}
+
+.profile-editor textarea.pf-input {
+    min-height: 3.3rem;
+}
+
 .profile-actions {
     display: flex;
     justify-content: flex-end;
     margin-top: 1.5rem;
     padding-top: 1rem;
     border-top: 1px solid var(--profile-border);
+}
+
+.profile-editor .profile-actions {
+    margin-top: 0.65rem;
+    padding-top: 0.6rem;
 }
 
 .pf-btn {
@@ -827,8 +863,12 @@ textarea.pf-input {
         grid-column: 1 / -1;
     }
 
-    .profile-form-grid {
-        grid-template-columns: minmax(0, 1fr);
+    .profile-editor .pf-field--mobile-wide {
+        grid-column: 1 / -1;
+    }
+
+    .profile-editor .pf-input:not(textarea) {
+        min-height: 2.5rem;
     }
 
     .profile-form-header h2,

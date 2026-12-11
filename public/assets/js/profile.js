@@ -34,6 +34,7 @@ import {
   getDonationCountForDonor,
   normalizeDonorId,
   formatDateDisplay,
+  formatWeightValue,
   formatPhoneForDisplay,
   getDonorEligibilityStatus,
 } from "./modules/utils.js?v=1";
@@ -55,6 +56,8 @@ const displayBlood = document.getElementById("profile-display-blood");
 const displayLocation = document.getElementById("profile-display-location");
 const displayEmail = document.getElementById("profile-display-email");
 const displayDonorId = document.getElementById("profile-display-id");
+const displayAge = document.getElementById("profile-display-age");
+const displayWeight = document.getElementById("profile-display-weight");
 const statLast = document.getElementById("profile-stat-last");
 const statEligible = document.getElementById("profile-stat-eligible");
 const statEligibilityDate = document.getElementById("profile-stat-eligible-date");
@@ -73,6 +76,8 @@ const fBatch = document.getElementById("profile-batch");
 const fLastDonate = document.getElementById("profile-lastDonateDate");
 const fDateOfBirth = document.getElementById("profile-dateOfBirth");
 const fGender = document.getElementById("profile-gender");
+const fAge = document.getElementById("profile-age");
+const fWeight = document.getElementById("profile-weight");
 
 const fNotes = document.getElementById("profile-notes");
 const profilePhotoInput = document.getElementById("profile-photo-input");
@@ -215,6 +220,8 @@ function populateProfile(data, email) {
   const name = data.fullName || "Donor";
   const blood = data.bloodGroup || "—";
   const loc = data.location || "—";
+  const age = Number(data.age);
+  const weight = Number(String(data.weight ?? "").trim().replace(/\s*kg$/i, ""));
   const role = state.currentUserRole === "admin" ? "admin" : data.role || "member";
 
   renderProfilePhoto(data.profilePhoto, name);
@@ -290,6 +297,10 @@ function populateProfile(data, email) {
   if (fLastDonate) fLastDonate.value = data.lastDonateDate || "";
   if (fDateOfBirth) fDateOfBirth.value = data.dateOfBirth || "";
   if (fGender) fGender.value = data.gender || "";
+  fAge.value = Number.isInteger(age) && age > 0 ? age : "";
+  fWeight.value = Number.isFinite(weight) && weight >= 0.1 ? weight : "";
+  displayAge.textContent = fAge.value || "—";
+  displayWeight.textContent = formatWeightValue(fWeight.value);
 
   if (fNotes) fNotes.value = data.notes || "";
   const hasRecent = Boolean(
@@ -534,6 +545,8 @@ profileForm?.addEventListener("submit", (e) => {
     dateOfBirth:
       fd.get("dateOfBirth")?.toString() || currentDonorData.dateOfBirth || "",
     gender: fd.get("gender")?.toString() || currentDonorData.gender || "",
+    age: Number.isNaN(fAge.valueAsNumber) ? null : fAge.valueAsNumber,
+    weight: Number.isNaN(fWeight.valueAsNumber) ? null : fWeight.valueAsNumber,
     email: emailChanged ? newEmail : currentUser.email,
   };
 
