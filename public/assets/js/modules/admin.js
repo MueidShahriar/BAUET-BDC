@@ -10,6 +10,7 @@ import {
     computeDonorReputation,
     getDonorEligibilityStatus,
     formatDateDisplay,
+    parseDonationDate,
     getDefaultAvatarMarkup,
     getDefaultAvatarImageMarkup,
     escapeHtml
@@ -184,12 +185,17 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
     });
 }
 
-function renderDonorCardAdmin(d) {
+function renderDonorCardAdmin(d, latestDonationByDonor) {
     const donorName = getTextValue(d.fullName || d.name, 'Unknown');
     const phone = formatPhoneForDisplay(getTextValue(d.phone, '—'));
     const note = getTextValue(d.notes, '');
     const activityDate = d.lastActiveAt || d.lastLoginAt || d.updatedAt || d.createdAt;
     const lastActive = activityDate ? formatDateDisplay(activityDate) : 'Not recorded';
+    const profileDonation = parseDonationDate(getMemberLastDonationDate(d));
+    const loggedDonation = latestDonationByDonor.get(normalizeDonorId(d.donorId || d.rawDonorId));
+    const lastDonation = loggedDonation && (!profileDonation || loggedDonation > profileDonation)
+        ? loggedDonation
+        : profileDonation;
     const birthDate = d.dateOfBirth ? new Date(`${d.dateOfBirth}T00:00:00`) : null;
     let calculatedAge = '';
     if (birthDate && !Number.isNaN(birthDate.getTime())) {
@@ -271,6 +277,7 @@ function renderDonorCardAdmin(d) {
                 ${detailRow('fa-solid fa-building-columns', 'Department', getTextValue(d.department, '—'))}
                 ${detailRow('fa-solid fa-layer-group', 'Batch', getTextValue(d.batch, '—'))}
                 ${detailRow('fa-solid fa-calendar-check', 'Last Active', lastActive)}
+                ${detailRow('fa-solid fa-calendar-day', 'Last Donation Date', formatDateDisplay(lastDonation))}
                 ${detailRow('fa-solid fa-hand-holding-droplet', 'Donations', reputation.donationCount)}
                 ${detailRow('fa-solid fa-user', 'Age', ageValue)}
                 ${note ? detailRow('fa-solid fa-note-sticky', 'Additional Notes', note) : ''}
@@ -481,7 +488,15 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
         membersListDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">${emptyMessage}</div>`;
         return;
     }
-    membersListDiv.innerHTML = filteredMembers.map(renderDonorCardAdmin).join('');
+    const latestDonationByDonor = new Map();
+    for (const donation of state.recentDonationsList) {
+        const donorId = normalizeDonorId(donation?.donorId);
+        const date = parseDonationDate(donation?.date || donation?.donationDate);
+        if (!donorId || !date) continue;
+        const latest = latestDonationByDonor.get(donorId);
+        if (!latest || date > latest) latestDonationByDonor.set(donorId, date);
+    }
+    membersListDiv.innerHTML = filteredMembers.map(member => renderDonorCardAdmin(member, latestDonationByDonor)).join('');
     membersListDiv.querySelectorAll('.edit-member-btn').forEach(button => {
         button.addEventListener('click', (ev) => {
             ev.preventDefault();

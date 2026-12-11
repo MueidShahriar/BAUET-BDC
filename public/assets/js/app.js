@@ -29,7 +29,7 @@ import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3
 import {
     refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=9";
+} from "./modules/dashboard.js?v=10";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
@@ -43,7 +43,7 @@ import {
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=20";
+} from "./modules/admin.js?v=21";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=26";
 import { initJoinForm } from "./modules/join-form.js?v=7";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
