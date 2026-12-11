@@ -277,7 +277,7 @@ function renderDonorCardAdmin(d, latestDonationByDonor) {
                 ${detailRow('fa-solid fa-building-columns', 'Department', getTextValue(d.department, '—'))}
                 ${detailRow('fa-solid fa-layer-group', 'Batch', getTextValue(d.batch, '—'))}
                 ${detailRow('fa-solid fa-calendar-check', 'Last Active', lastActive)}
-                ${detailRow('fa-solid fa-calendar-day', 'Last Donation Date', formatDateDisplay(lastDonation))}
+                ${detailRow('fa-solid fa-calendar-day', 'Last Donation', formatDateDisplay(lastDonation))}
                 ${detailRow('fa-solid fa-hand-holding-droplet', 'Donations', reputation.donationCount)}
                 ${detailRow('fa-solid fa-user', 'Age', ageValue)}
                 ${note ? detailRow('fa-solid fa-note-sticky', 'Additional Notes', note) : ''}

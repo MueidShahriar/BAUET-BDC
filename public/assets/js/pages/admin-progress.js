@@ -134,7 +134,7 @@ function skeletonCardMarkup(section) {
             ['Department', 'Department'],
             ['Batch', 'Batch'],
             ['Last Active', '00/00/0000'],
-            ['Last Donation Date', '00/00/0000'],
+            ['Last Donation', '00/00/0000'],
             ['Donations', '00'],
             ['Age', '00']
         ].map(([label, value]) => `
