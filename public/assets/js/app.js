@@ -36,7 +36,7 @@ import {
 } from "./modules/carousel.js?v=7";
 import {
     setSearchLoading, runSearch, initSearch
-} from "./modules/search.js?v=39";
+} from "./modules/search.js?v=41";
 import {
     adminListStatus, setAdminRosterIds,
     renderAdminMembersList, renderAdminEventsList,
@@ -50,7 +50,7 @@ import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=7";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
-import { watchAdminRoster } from "./modules/admin-roster.js?v=2";
+import { watchAdminRoster } from "./modules/admin-roster.js?v=3";
 import { watchPublicRecords } from "./modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
@@ -73,6 +73,8 @@ const recentDonationsRef = ref(database, 'recentDonations');
 const feedbackRef      = ref(database, 'feedback');
 const DEFAULT_RECENT_DONATION_CENTER = 'Mojumdar Clinic, Bagatipara';
 const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback))?\.html$/i.test(window.location.pathname || '');
+const needsAdminRoster = isAdminRoute &&
+    (document.getElementById('admin-overview-donors') || document.body.dataset.adminSection === 'members');
 const isLeaderboardRoute = /\/pages\/leaderboard\.html$/i.test(window.location.pathname || '');
 const standaloneAdminSources = {
     events: ['events'],
@@ -515,14 +517,14 @@ function callUpdateLogin() {
             if (adminSources.includes('feedback') && !stopAdminFeedback) {
                 stopAdminFeedback = onValue(feedbackRef, handleFeedback, handleFeedbackLoadError);
             }
-            if (document.body.dataset.adminSection === 'members' && !adminRoster) {
+            if (needsAdminRoster && !adminRoster) {
                 adminRoster = watchAdminRoster(database, () => ({
                     donors: state.donorsList,
                     donorStatus: adminListStatus.members
                 }), ids => {
                     setAdminRosterIds(ids);
                     if (state.memberSearchRole === 'admin') scheduleAdminListRender('members');
-                });
+                }, updateAdminOverviewCounts);
             }
             initBloodRequestAdmin({ database, auth, ref, onValue, update });
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
@@ -536,6 +538,7 @@ function callUpdateLogin() {
             state.donorsByGroup.clear();
             state.feedbackList = [];
             state.recentDonationsList = [];
+            adminListStatus.members = 'loading';
             adminListStatus.recent = 'loading';
         }
         syncDonationReport();
@@ -663,9 +666,6 @@ function handleDonors(data) {
             donor.donorId = normalizeDonorId(donor.rawDonorId);
         });
         buildDonorIndex(state.donorsList, state);
-        const adminCount = state.donorsList.filter(d => (d.role || 'member') === 'admin').length;
-        const memberCount = Math.max(0, state.donorsList.length - adminCount);
-
         if (isAdminRoute) runSearch();
         adminListStatus.members = 'ready';
         scheduleAdminListRender('members');
@@ -674,7 +674,6 @@ function handleDonors(data) {
             renderRecentDonorsCarousel(state.recentDonationsList);
         }
         setCountTarget('donor-count', state.donorsList.length);
-        updateAdminOverviewCounts({ donors: memberCount, admins: adminCount });
         refreshPublicDonorViews();
         ensureUniqueDonorIds();
     } catch (error) {

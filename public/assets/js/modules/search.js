@@ -56,8 +56,9 @@ function getEligibilityMeta(lastDonateDate) {
     };
 }
 
-function renderDonorCardPublic(d, serial) {
-    const isInactive = d.isActive === false;
+function renderDonorCard(d, serial, isAdminSearch) {
+    const isInactive = !isDonorActive(d);
+    const hideInactiveContact = isInactive && !isAdminSearch;
     const lastDate = formatDate(d.lastDonateDate, '-');
     const donorName = getTextValue(d.fullName || d.name, 'Unknown Donor');
     const bloodGroup = getTextValue(d.bloodGroup, '—');
@@ -65,7 +66,7 @@ function renderDonorCardPublic(d, serial) {
     const rawPhone = getTextValue(d.phone, '—');
     const phone = formatPhoneForDisplay(rawPhone);
     const phoneNumber = rawPhone.replace(/[^+\d]/g, '');
-    const contactNote = getTextValue(d.publicComment, 'Contact Admin');
+    const contactNote = hideInactiveContact ? 'Contact Admin' : getTextValue(d.publicComment, 'Contact Admin');
     const eligibility = getEligibilityMeta(d.lastDonateDate);
     const statusDot = `
         <button type="button"
@@ -81,7 +82,7 @@ function renderDonorCardPublic(d, serial) {
         alt="" class="donor-card__avatar-image w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white"
         loading="lazy" decoding="async" />`;
     const contactHref = getContactHref();
-    const isPhoneHidden = Boolean(d.isPhoneHidden) || String(d.gender || '').trim().toLowerCase() === 'female';
+    const isPhoneHidden = hideInactiveContact || Boolean(d.isPhoneHidden) || String(d.gender || '').trim().toLowerCase() === 'female';
     const contactDesktop = isPhoneHidden
         ? `<a href="${contactHref}" class="flex items-center gap-1 text-red-700 hover:text-red-800 transition-colors">
             <i class="fa-solid fa-circle-info text-red-500"></i>
@@ -112,7 +113,7 @@ function renderDonorCardPublic(d, serial) {
                 <div class="flex items-center gap-2 mb-1">
                     ${avatarHtml}
                     <div class="donor-card__name-row">
-                        ${serial ? `<span class="donor-card__number flex-shrink-0 text-xs font-bold text-red-700">#${serial}</span>` : ''}
+                        <span class="donor-card__number flex-shrink-0 text-xs font-bold text-red-700">#${serial}</span>
                         <div class="font-bold text-red-700 truncate donor-card__name-text">${escapeHtml(donorName)}</div>
                         ${statusDot}
                     </div>
@@ -175,30 +176,25 @@ export function setSearchLoading(isLoading) {
 }
 
 function renderSearchResults(searchResults, matches, isAdminSearch) {
-    let summary = '';
-    if (isAdminSearch) {
-        const total = state.donorsList.length;
-        const active = state.donorsList.filter(isDonorActive).length;
-        summary = `<p class="text-sm text-gray-600">Total donor profiles: <strong class="text-red-700">${total.toLocaleString()}</strong>
-            <span class="block">Active: ${active.toLocaleString()} · Deactivated: ${(total - active).toLocaleString()}</span></p>`;
-    }
+    const total = state.donorsList.length;
+    const active = state.donorsList.filter(isDonorActive).length;
+    const summary = isAdminSearch
+        ? `<p class="text-sm text-gray-600">Total donor profiles: <strong class="text-red-700">${total.toLocaleString()}</strong>
+            <span class="block">Active: ${active.toLocaleString()} · Deactivated: ${(total - active).toLocaleString()}</span></p>`
+        : `<p class="text-sm text-gray-600">Total donors: <strong class="text-red-700">${total.toLocaleString()}</strong></p>`;
+
     setSearchLoading(false);
     if (matches === null) {
-        const hint = isAdminSearch
-            ? 'Select a blood group or All Donors to see results.'
-            : 'No results yet. Perform a search to display donor entries here.';
-        searchResults.innerHTML = `${summary}<div class="text-gray-500 italic">${hint}</div>`;
+        searchResults.innerHTML = `${summary}<div class="text-gray-500 italic">Select a blood group or All Donors to see results.</div>`;
         return;
     }
-    const filteredDonors = isAdminSearch
-        ? [...matches].sort((a, b) => (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0))
-        : matches.filter(isDonorActive);
-    if (filteredDonors.length === 0) {
+    if (matches.length === 0) {
         searchResults.innerHTML = summary + emptySearchState();
     } else {
+        const filteredDonors = [...matches].sort((a, b) => (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0));
         const count = filteredDonors.length;
         const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div>`;
-        const cards = filteredDonors.map((donor, index) => renderDonorCardPublic(donor, isAdminSearch ? count - index : null));
+        const cards = filteredDonors.map((donor, index) => renderDonorCard(donor, count - index, isAdminSearch));
         searchResults.innerHTML = summary + header + cards.join('');
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
@@ -216,12 +212,12 @@ export function runSearch() {
     const phoneQuery = normalizePhone(searchPhone?.value);
     const gender = String(searchGender?.value || '').trim().toLowerCase();
     const showEligibleOnly = eligibleOnlyCheckbox?.checked;
-    if (blood === 'select' && (isAdminSearch || (!phoneQuery && !gender && !showEligibleOnly))) {
+    if (blood === 'select') {
         renderSearchResults(searchResults, null, isAdminSearch);
         return;
     }
     const normalized = normalizeBloodGroup(blood);
-    let filtered = (blood && blood !== 'all' && blood !== 'select') ? (state.donorsByGroup.get(normalized) || []) : state.donorsList;
+    let filtered = (blood && blood !== 'all') ? (state.donorsByGroup.get(normalized) || []) : state.donorsList;
     if (phoneQuery) {
         filtered = filtered.filter(d => normalizePhone(d.phone || d.contact).includes(phoneQuery));
     }

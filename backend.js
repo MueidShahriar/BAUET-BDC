@@ -145,7 +145,7 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
       pending = Promise.resolve().then(async () => {
         const snapshot = await getDatabase(getAdminApp()).ref(databasePath).get();
         const records = Object.values(snapshot.val() || {})
-          .filter(record => record && typeof record === 'object').map(project);
+          .filter(record => record && typeof record === 'object' && !Array.isArray(record)).map(project);
         expiresAt = Date.now() + 15000;
         return records;
       }).catch(error => {

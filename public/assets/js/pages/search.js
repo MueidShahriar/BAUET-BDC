@@ -20,7 +20,7 @@ import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=8";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { buildDonorIndex } from "../modules/utils.js?v=1";
-import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=39";
+import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=41";
 import { watchPublicRecords } from "../modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
@@ -35,8 +35,8 @@ initSearch(() => {
 });
 results.replaceChildren();
 setSearchLoading(true);
-watchPublicRecords('donors?activeOnly=true', donors => {
-    state.donorsList = donors;
+watchPublicRecords('donors', donors => {
+    state.donorsList = donors.filter(donor => donor && typeof donor === 'object' && !Array.isArray(donor));
     buildDonorIndex(state.donorsList, state);
     donorsReady = true;
     runSearch();
