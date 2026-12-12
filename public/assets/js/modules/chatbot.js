@@ -799,6 +799,72 @@ function formatPlainTextForHtml(text) {
     return escapeHtml(text).replace(/\n/g, '<br>');
 }
 
+function getReplyPreview(html) {
+    const preview = document.createElement('template');
+    preview.innerHTML = html;
+    preview.content.querySelectorAll('.chatbot-actions, .chatbot-donor').forEach(element => element.remove());
+    preview.content.querySelectorAll('br').forEach(element => element.replaceWith(' '));
+    return preview.content.textContent.replace(/\s+/g, ' ').trim();
+}
+
+function createReplyTyper(bubble, scrollToBottom, shouldAnimate) {
+    const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+    const frameInterval = 20;
+    const thinkingUntil = performance.now() + 450;
+    let characters = [];
+    let shown = 0;
+    let timer;
+    let complete;
+    let finishBy;
+
+    function advance() {
+        timer = undefined;
+        const remaining = Math.max(0, characters.length - shown);
+        const framesLeft = complete ? Math.max(1, Math.ceil((finishBy - performance.now()) / frameInterval)) : Infinity;
+        const animate = shouldAnimate();
+        const step = animate ? Math.max(1, Math.ceil(remaining / framesLeft)) : remaining;
+        shown = Math.min(shown + step, characters.length);
+        bubble.setAttribute('aria-busy', 'true');
+        bubble.classList.toggle('chatbot-streaming', animate && characters.length > 0);
+        bubble.textContent = characters.slice(0, shown).join('');
+        scrollToBottom();
+
+        if (shown < characters.length) {
+            timer = window.setTimeout(advance, frameInterval);
+        } else if (complete) {
+            const finish = complete;
+            complete = undefined;
+            finish();
+        }
+    }
+
+    function update(text) {
+        if (shown && !text.startsWith(characters.slice(0, shown).join(''))) shown = 0;
+        characters = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+        if (timer !== undefined) return;
+        const thinkingTimeLeft = thinkingUntil - performance.now();
+        if (thinkingTimeLeft > 0) timer = window.setTimeout(advance, thinkingTimeLeft);
+        else advance();
+    }
+
+    return {
+        update,
+        finish(text, html) {
+            return new Promise(resolve => {
+                finishBy = Math.max(performance.now(), thinkingUntil) + 1100;
+                complete = () => {
+                    bubble.innerHTML = html;
+                    bubble.classList.remove('chatbot-streaming');
+                    bubble.removeAttribute('aria-busy');
+                    scrollToBottom();
+                    resolve();
+                };
+                update(text);
+            });
+        }
+    };
+}
+
 export function initChatbot() {
     const isHomePage = /\/(?:index\.html)?$/i.test(window.location.pathname);
     if (!isHomePage || document.getElementById('chatbot-window')) return;
@@ -841,7 +907,7 @@ export function initChatbot() {
                     <i class="fa-solid fa-robot" style="color:#fff;font-size:0.65rem"></i>
                 </div>
                 <div style="background:rgba(255,255,255,0.95);border-radius:0 1rem 1rem 1rem;padding:0.8rem 0.95rem;font-size:0.82rem;color:#374151;line-height:1.6;box-shadow:0 16px 30px rgba(15,23,42,0.08);max-width:85%;border:1px solid rgba(255,255,255,0.7)">
-                    <span id="chatbot-greeting">Tell me the blood group to find donors, or ask me a question in English, Bangla, or Banglish.</span>
+                    <span id="chatbot-greeting">How can I help you today?</span>
                 </div>
             </div>
         </div>
@@ -875,6 +941,11 @@ export function initChatbot() {
     sendButton.addEventListener('mouseleave', () => { sendButton.style.transform = 'translateY(0)'; });
     const messagesDiv = document.getElementById('chatbot-messages');
     const mobileChat = window.matchMedia('(max-width: 640px)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function scrollToBottom() {
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
 
     let isOpen = false;
     function setChatOpen(open) {
@@ -884,7 +955,7 @@ export function initChatbot() {
         if (isOpen) {
             // The mobile keyboard should only open when the user taps the input.
             (mobileChat.matches ? closeBtn : chatInput).focus({ preventScroll: true });
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            scrollToBottom();
         }
     }
     function toggleChat() {
@@ -928,7 +999,7 @@ export function initChatbot() {
             `;
         }
         messagesDiv.appendChild(wrapper);
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        scrollToBottom();
         return wrapper;
     }
 
@@ -946,9 +1017,7 @@ export function initChatbot() {
         findButton.textContent = inLanguage(lang, 'Find donors', 'দাতা খুঁজুন');
         requestLink.textContent = inLanguage(lang, 'Request blood', 'রক্তের আবেদন');
         trackLink.textContent = inLanguage(lang, 'Track request', 'আবেদন ট্র্যাক করুন');
-        greeting.textContent = inLanguage(lang,
-            'Tell me the blood group to find donors, or ask me a question in English, Bangla, or Banglish.',
-            'দাতা খুঁজতে রক্তের গ্রুপ বলুন, অথবা বাংলা, ইংরেজি বা বাংলিশে প্রশ্ন করুন।');
+        greeting.textContent = inLanguage(lang, 'How can I help you today?', 'আজ আপনাকে কীভাবে সাহায্য করতে পারি?');
         shortcuts.setAttribute('aria-label', inLanguage(lang, 'Quick actions', 'দ্রুত ব্যবস্থা'));
         messagesDiv.setAttribute('aria-label', inLanguage(lang, 'Chat messages', 'চ্যাট বার্তা'));
         chatInput.placeholder = inLanguage(lang, 'Write a message…', 'বার্তা লিখুন…');
@@ -983,8 +1052,14 @@ export function initChatbot() {
         findButton.disabled = true;
         chatForm.setAttribute('aria-busy', 'true');
 
+        const thinking = inLanguage(lang, 'Thinking', 'ভাবছি', 'Bhabchi');
+        const bubble = addMessage(`<span class="chatbot-thinking">${thinking}
+            <span class="chatbot-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </span>`, false).lastElementChild;
+        const typing = createReplyTyper(bubble, scrollToBottom, () => isOpen && !document.hidden && !reducedMotion.matches);
         try {
             let reply;
+            let answer;
             if (intent === 'request' || intent === 'track') {
                 reply = formatRequestAction(intent, slot?.group, lang);
             } else if (intent === 'find') {
@@ -995,34 +1070,19 @@ export function initChatbot() {
                 if (localAnswer) {
                     reply = localAnswer;
                 } else {
-                    const waiting = addMessage(inLanguage(lang, 'Thinking…', 'ভাবছি…', 'Bhabchi…'), false);
-                    const bubble = waiting.lastElementChild;
-                    bubble.setAttribute('aria-busy', 'true');
-                    const answer = await askGeminiStream(question, lang, partial => {
-                        bubble.textContent = partial;
-                        bubble.classList.add('chatbot-streaming');
-                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-                    });
+                    answer = await askGeminiStream(question, lang, typing.update);
                     reply = answer ? formatPlainTextForHtml(answer) : getLocalFallback(question, lang);
-                    bubble.innerHTML = reply;
-                    bubble.classList.remove('chatbot-streaming');
-                    bubble.removeAttribute('aria-busy');
-                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
-                    if (getChatStorageKey() === storageKey) {
-                        addToHistory('user', question);
-                        addToHistory('model', answer || stripHtml(reply));
-                    }
-                    return;
                 }
             }
-            addMessage(reply, false);
+            await typing.finish(answer || getReplyPreview(reply), reply);
             // Don't send donor-search or request details back as AI history.
             if (!intent && getChatStorageKey() === storageKey) {
                 addToHistory('user', question);
-                addToHistory('model', stripHtml(reply));
+                addToHistory('model', answer || stripHtml(reply));
             }
         } catch {
-            addMessage(getAIFallbackMessage(lang), false);
+            const fallback = getAIFallbackMessage(lang);
+            await typing.finish(fallback, fallback);
         } finally {
             busy = false;
             sendButton.disabled = false;
@@ -1060,8 +1120,15 @@ export function initChatbot() {
         .chatbot-donor { display:grid;gap:0.35rem;margin-top:0.55rem;padding:0.65rem 0.75rem;border-radius:0.75rem;color:#192235; }
         .chatbot-donor-details { display:grid;gap:0.18rem;color:#596579;font-size:0.78rem; }
         .chatbot-result-note { color:#566174;font-size:0.75rem;margin:0.55rem 0 0; }
+        #chatbot-greeting { color:#283449;font-weight:600; }
+        .chatbot-thinking { display:inline-flex;align-items:center;gap:0.45rem;font-size:0.8rem;font-weight:600;color:#596579; }
+        .chatbot-typing-dots { display:inline-flex;align-items:center;gap:0.25rem; }
+        .chatbot-typing-dots i { width:0.33rem;height:0.33rem;border-radius:50%;background:#a82242;animation:chatbot-dot 1.1s ease-in-out infinite; }
+        .chatbot-typing-dots i:nth-child(2) { animation-delay:0.12s; }
+        .chatbot-typing-dots i:nth-child(3) { animation-delay:0.24s; }
+        @keyframes chatbot-dot { 0%, 60%, 100% { opacity:0.45;transform:translateY(0); } 30% { opacity:1;transform:translateY(-2px); } }
         .chatbot-streaming { white-space:pre-wrap; }
-        .chatbot-streaming::after { content: "▋"; display: inline-block; margin-left: 2px; color: #dc2626; animation: chatbot-cursor-blink 1s step-end infinite; }
+        .chatbot-streaming::after { content:"";display:inline-block;width:2px;height:0.95em;margin-inline-start:2px;vertical-align:-0.1em;background:#dc2626;animation:chatbot-cursor-blink 1s step-end infinite; }
         @keyframes chatbot-cursor-blink { 50% { opacity: 0; } }
         #chatbot-toggle:hover { transform: translateY(-2px); box-shadow:none !important; }
         #chatbot-toggle { overflow: visible !important; }
@@ -1109,7 +1176,7 @@ export function initChatbot() {
             #chatbot-fab button { width: 52px !important; height: 52px !important; font-size: 1.2rem !important; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .chatbot-robot__eyes span, .chatbot-streaming::after { animation:none; }
+            .chatbot-robot__eyes span, .chatbot-streaming::after, .chatbot-typing-dots i { animation:none; }
         }
         @media (max-width: 400px) {
             #chatbot-fab { right: 12px !important; bottom: 72px !important; }
