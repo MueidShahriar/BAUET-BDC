@@ -561,7 +561,7 @@ function runInitStep(label, callback) {
 
 function scheduleChatbotInit() {
     const loadChatbot = () => {
-        import("./modules/chatbot.js?v=11")
+        import("./modules/chatbot.js?v=12")
             .then(({ initChatbot }) => initChatbot())
             .catch(error => console.error('Failed to load chatbot:', error));
     };

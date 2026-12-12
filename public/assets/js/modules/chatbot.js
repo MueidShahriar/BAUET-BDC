@@ -1,5 +1,7 @@
 import state from './state.js';
-import { isDonorEligible, normalizeBloodGroup, formatPhoneForDisplay } from './utils.js?v=1';
+import { isDonorActive, isDonorEligible, normalizeBloodGroup, formatPhoneForDisplay } from './utils.js?v=1';
+import { readPublicRecords } from './public-records.js?v=3';
+import { BLOOD_GROUPS, classifyChatIntent, getBloodGroupSlot, hasRequestId } from './chat-intents.js?v=1';
 
 function getPageHref(page) {
     const path = window.location.pathname || '';
@@ -10,8 +12,20 @@ function getContactHref() {
     return window.location.pathname.includes('/pages/') ? '../index.html#contact' : '#contact';
 }
 
-function getSearchHref() {
-    return getPageHref('search.html');
+function getSearchHref(bloodGroup) {
+    const href = getPageHref('search.html');
+    return bloodGroup ? `${href}?bloodGroup=${encodeURIComponent(bloodGroup)}` : href;
+}
+
+function getRequestHref(bloodGroup) {
+    const href = getPageHref('request-blood.html');
+    return bloodGroup ? `${href}?bloodGroup=${encodeURIComponent(bloodGroup)}#blood-request-form` : href;
+}
+
+function inLanguage(lang, english, bangla, banglish = english) {
+    if (lang === 'bangla') return bangla;
+    if (lang === 'banglish') return banglish;
+    return english;
 }
 
 function isBangla(text) {
@@ -28,6 +42,7 @@ function isBanglish(text) {
 
 function detectLang(text) {
     if (isBangla(text)) return 'bangla';
+    if (/\b(?:ami|amr|amar|lagbe|dorkar|chai|khujchi|khujbo|korbo|korte|kivabe|kemne|kothay|ache|koto|rokto|rokter|abedon)\b/i.test(text)) return 'banglish';
     if (/\b(?:i|you|we|they|he|she|it|need|want|can|could|would|should|do|does|did|is|are|was|were|what|when|where|why|how|please|find|search|show|give|tell|about|with|the)\b/i.test(text)) return 'english';
     if (isBanglish(text)) return 'banglish';
     return 'english';
@@ -36,7 +51,7 @@ function detectLang(text) {
 function normalizeQuestionForKB(text) {
     return text
         .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s+-]/gu, ' ')
+        .replace(/[^\p{L}\p{M}\p{N}\s+-]/gu, ' ')
         .replace(/\btrips\b/g, 'tips')
         .replace(/\bdonat\b/g, 'donation')
         .replace(/\bdonateing\b/g, 'donating')
@@ -46,114 +61,11 @@ function normalizeQuestionForKB(text) {
         .trim();
 }
 
-function extractBloodGroup(text) {
-    const t = text.toLowerCase().replace(/\s+/g, ' ').trim();
-
-    
-    const directMap = {
-        'a+': 'A+', 'a plus': 'A+', 'a positive': 'A+', 'a pos': 'A+',
-        'a-': 'A-', 'a minus': 'A-', 'a negative': 'A-', 'a neg': 'A-',
-        'b+': 'B+', 'b plus': 'B+', 'b positive': 'B+', 'b pos': 'B+',
-        'b-': 'B-', 'b minus': 'B-', 'b negative': 'B-', 'b neg': 'B-',
-        'ab+': 'AB+', 'ab plus': 'AB+', 'ab positive': 'AB+', 'ab pos': 'AB+',
-        'ab-': 'AB-', 'ab minus': 'AB-', 'ab negative': 'AB-', 'ab neg': 'AB-',
-        'o+': 'O+', 'o plus': 'O+', 'o positive': 'O+', 'o pos': 'O+',
-        'o-': 'O-', 'o minus': 'O-', 'o negative': 'O-', 'o neg': 'O-',
-    };
-    for (const [pattern, group] of Object.entries(directMap)) {
-        if (t.includes(pattern)) return group;
-    }
-
-    
-    const rgx = /\b(ab|a|b|o)\s*(\+|-|pos(?:itive)?|neg(?:ative)?|plus|minus)\b/i;
-    const m = t.match(rgx);
-    if (m) {
-        const letter = m[1].toUpperCase();
-        const sign = /pos|plus|\+/.test(m[2].toLowerCase()) ? '+' : '-';
-        return letter + sign;
-    }
-
-    
-    const banglaMap = [
-        { patterns: ['এবি পজিটিভ', 'এবি পজেটিভ', 'এবি প্লাস'], group: 'AB+' },
-        { patterns: ['এবি নেগেটিভ', 'এবি নেগেটিভ', 'এবি মাইনাস'], group: 'AB-' },
-        { patterns: ['এ পজিটিভ', 'এ পজেটিভ', 'এ প্লাস'], group: 'A+' },
-        { patterns: ['এ নেগেটিভ', 'এ নেগেটিভ', 'এ মাইনাস'], group: 'A-' },
-        { patterns: ['বি পজিটিভ', 'বি পজেটিভ', 'বি প্লাস'], group: 'B+' },
-        { patterns: ['বি নেগেটিভ', 'বি নেগেটিভ', 'বি মাইনাস'], group: 'B-' },
-        { patterns: ['ও পজিটিভ', 'ও পজেটিভ', 'ও প্লাস'], group: 'O+' },
-        { patterns: ['ও নেগেটিভ', 'ও নেগেটিভ', 'ও মাইনাস'], group: 'O-' },
-    ];
-    for (const { patterns, group } of banglaMap) {
-        for (const p of patterns) {
-            if (text.includes(p)) return group;
-        }
-    }
-
-    
-    const banglishMap = {
-        'bi positive': 'B+', 'bi pos': 'B+', 'bi plus': 'B+', 'bi +': 'B+',
-        'bi negative': 'B-', 'bi neg': 'B-', 'bi minus': 'B-', 'bi -': 'B-',
-        'ey positive': 'A+', 'ey pos': 'A+', 'ey plus': 'A+',
-        'ey negative': 'A-', 'ey neg': 'A-', 'ey minus': 'A-',
-    };
-    for (const [pattern, group] of Object.entries(banglishMap)) {
-        if (t.includes(pattern)) return group;
-    }
-
-    return null;
-}
-
-function isDonorIntent(text) {
-    const t = text.toLowerCase();
-    const intentPhrases = [
-        
-        'need blood', 'need donor', 'find donor', 'search donor', 'looking for donor',
-        'looking for blood', 'blood needed', 'donor needed', 'urgent blood',
-        'emergency blood', 'want blood', 'require blood', 'get blood',
-        'any donor', 'available donor', 'donor available', 'donor list',
-        'show donor', 'donor contact', 'donor number', 'donor phone',
-        'who can give', 'give blood', 'donor khuje', 'donor khuji',
-        
-        'rokto dorkar', 'rokto lagbe', 'blood dorkar', 'blood lagbe',
-        'donor lagbe', 'donor dorkar', 'donor khujte', 'donor chai',
-        'rokto chai', 'blood chai', 'rokto paoa', 'rokto pawa',
-        'rokto dite parbe', 'ke dite parbe', 'donor khoj',
-        'donor dekhao', 'donor dao', 'rokto dao', 'rokte dorkar',
-        'rokter dorkar', 'donor paben', 'donor paoa jabe',
-        'emergency rokto', 'jruri rokto', 'urgent rokto',
-        
-        'রক্ত দরকার', 'রক্ত লাগবে', 'রক্ত চাই', 'ডোনার দরকার',
-        'ডোনার লাগবে', 'ডোনার চাই', 'ডোনার খুঁজ', 'রক্তদাতা খুঁজ',
-        'রক্তদাতা দরকার', 'রক্তদাতা চাই', 'রক্তদাতা লাগবে',
-        'রক্ত প্রয়োজন', 'জরুরি রক্ত', 'রক্ত পাওয়া', 'কে দিতে পারবে',
-    ];
-    return intentPhrases.some(phrase => t.includes(phrase));
-}
-
 function wantsNameOnly(text) {
     const t = text.toLowerCase();
     const hasName = ['name', 'naam', 'nam', 'নাম'].some(w => t.includes(w));
     const hasDonor = ['donor', 'rokto', 'blood', 'রক্ত', 'দাতা', 'ডোনার'].some(w => t.includes(w));
     return hasName && hasDonor;
-}
-
-function findEligibleDonors(bloodGroup) {
-    if (!state.donorsList || state.donorsList.length === 0) return [];
-    const normalized = normalizeBloodGroup(bloodGroup);
-    return state.donorsList.filter(d => {
-        const dGroup = normalizeBloodGroup(d.bloodGroup || d.blood || d.blood_group);
-        return dGroup === normalized && isDonorEligible(d.lastDonateDate);
-    });
-}
-
-function findDonorsByGroup(bloodGroup) {
-    if (!state.donorsList || state.donorsList.length === 0) return [];
-    const normalized = normalizeBloodGroup(bloodGroup);
-    return state.donorsList.filter(d => {
-        const dGroup = normalizeBloodGroup(d.bloodGroup || d.blood || d.blood_group);
-        return dGroup === normalized;
-    });
 }
 
 function isDonorPhoneHidden(donor) {
@@ -177,164 +89,113 @@ function sortDonorsByName(donors) {
     );
 }
 
-function formatDonorCard(donor, index, lang, { fallback = false, includeLastDonation = true } = {}) {
+function formatDonorCard(donor, lang, { waitingOnly, namesOnly }) {
     const labels = getDonorFieldLabels(lang);
     const name = escapeHtml(String(donor.fullName || donor.name || 'Unknown'));
-    const phoneValue = isDonorPhoneHidden(donor)
-        ? getHiddenPhoneLabel(lang)
-        : formatPhoneForDisplay(donor.phone || donor.contact || 'N/A');
-    const phone = escapeHtml(String(phoneValue));
-    const locationValue = String(donor.location || donor.area || donor.address || '').trim();
-    const location = locationValue ? escapeHtml(locationValue) : '';
-    const lastDateValue = donor.lastDonateDate ? new Date(`${String(donor.lastDonateDate).slice(0, 10)}T00:00:00`) : null;
-    const lastDate = lastDateValue && !Number.isNaN(lastDateValue.getTime())
-        ? lastDateValue.toLocaleDateString('en-GB')
-        : '';
-    const background = fallback ? '#fff7ed' : '#f9fafb';
-    const border = fallback ? '#f97316' : '#dc2626';
-    let card = `<article style="display:grid;gap:0.35rem;background:${background};border-radius:0.75rem;padding:0.75rem 0.85rem;margin-top:0.55rem;border-left:3px solid ${border};min-width:0">`;
-    card += `<div style="font-weight:700;color:#111827;line-height:1.4;overflow-wrap:anywhere">${index + 1}. ${name}</div>`;
-    card += `<div style="display:grid;gap:0.2rem;font-size:0.78rem;color:#596579;line-height:1.5;min-width:0">`;
-    card += `<div style="overflow-wrap:anywhere">📞 <strong>${labels.contact}:</strong> ${phone}</div>`;
-    if (location) card += `<div style="overflow-wrap:anywhere">📍 <strong>${labels.location}:</strong> ${location}</div>`;
-    if (includeLastDonation && lastDate) card += `<div style="overflow-wrap:anywhere">🗓️ <strong>${labels.lastDonation}:</strong> ${lastDate}</div>`;
-    card += '</div></article>';
-    return card;
+    const location = escapeHtml(String(donor.location || donor.area || donor.address || '').trim());
+    const background = waitingOnly ? '#fff7ed' : '#f9fafb';
+    const border = waitingOnly ? '#f97316' : '#dc2626';
+    const details = [];
+    if (!namesOnly) {
+        const phone = isDonorPhoneHidden(donor)
+            ? getHiddenPhoneLabel(lang)
+            : formatPhoneForDisplay(donor.phone || donor.contact || 'N/A');
+        details.push(`<div>📞 <strong>${labels.contact}:</strong> ${escapeHtml(phone)}</div>`);
+    }
+    if (location) details.push(`<div>📍 <strong>${labels.location}:</strong> ${location}</div>`);
+    if (donor.lastDonateDate && !namesOnly) {
+        const date = new Date(`${String(donor.lastDonateDate).slice(0, 10)}T00:00:00`);
+        if (!Number.isNaN(date.getTime())) {
+            details.push(`<div>🗓️ <strong>${labels.lastDonation}:</strong> ${date.toLocaleDateString('en-GB')}</div>`);
+        }
+    }
+    return `<article style="background:${background};border-left:3px solid ${border}" class="chatbot-donor">
+        <strong>${name}</strong>
+        ${details.length ? `<div class="chatbot-donor-details">${details.join('')}</div>` : ''}
+    </article>`;
 }
 
-function formatDonorResults(donors, bloodGroup, lang) {
-    const searchHref = getSearchHref();
-    const safeBloodGroup = escapeHtml(String(bloodGroup || ''));
-    if (!donors || donors.length === 0) {
-        if (lang === 'bangla') return `দুঃখিত, এই মুহূর্তে <strong>${bloodGroup}</strong> রক্তের গ্রুপে কোনো যোগ্য দাতা পাওয়া যায়নি। 😔<br><br>📋 আমাদের <a href="${searchHref}" style="color:#dc2626;font-weight:600">ডোনার সার্চ পেজে</a> চেক করুন অথবা পরে আবার চেষ্টা করুন।`;
-        if (lang === 'banglish') return `Sorry, ekhon <strong>${bloodGroup}</strong> blood group er kono eligible donor paoa jaynai. 😔<br><br>📋 Amader <a href="${searchHref}" style="color:#dc2626;font-weight:600">Donor Search page</a> e check korun ba pore abar try korun.`;
-        return `Sorry, no eligible <strong>${bloodGroup}</strong> donors are available right now. 😔<br><br>📋 Check our <a href="${searchHref}" style="color:#dc2626;font-weight:600">Donor Search page</a> or try again later.`;
+function formatDonorResults(donors, bloodGroup, lang, options) {
+    const group = escapeHtml(bloodGroup);
+    if (!donors.length) {
+        return inLanguage(lang,
+            `The directory has no active <strong>${group}</strong> donor profiles.`,
+            `তালিকায় <strong>${group}</strong> গ্রুপের কোনো সক্রিয় দাতা নেই।`,
+            `Directory-te <strong>${group}</strong> group-er active donor profile nei.`);
     }
 
     const count = donors.length;
-    let header;
-    if (lang === 'bangla') {
-        header = `🩸 <strong>${safeBloodGroup}</strong> রক্তের গ্রুপে <strong>${count}</strong> জন যোগ্য দাতা পাওয়া গেছে:`;
-    } else if (lang === 'banglish') {
-        header = `🩸 <strong>${safeBloodGroup}</strong> blood group e <strong>${count}</strong> jon eligible donor paoa gese:`;
-    } else {
-        header = `🩸 Found <strong>${count}</strong> eligible <strong>${safeBloodGroup}</strong> donor${count > 1 ? 's' : ''}:`;
-    }
-
-    const maxShow = 120;
-    const list = sortDonorsByName(donors).slice(0, maxShow)
-        .map((donor, index) => formatDonorCard(donor, index, lang)).join('');
-
-    let footer = '';
-    if (count > maxShow) {
-        const remaining = count - maxShow;
-        if (lang === 'bangla') footer = `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">...এবং আরও ${remaining} জন দাতা আছেন। সম্পূর্ণ তালিকার জন্য <a href="${searchHref}" style="color:#dc2626;font-weight:600">সার্চ পেজ</a> দেখুন।</div>`;
-        else if (lang === 'banglish') footer = `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">...ar o ${remaining} jon donor achen. Full list er jonno <a href="${searchHref}" style="color:#dc2626;font-weight:600">Search page</a> dekhun.</div>`;
-        else footer = `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">...and ${remaining} more. See the full list on our <a href="${searchHref}" style="color:#dc2626;font-weight:600">Search page</a>.</div>`;
-    }
-
-    let tip;
-    if (lang === 'bangla') tip = `<div style="margin-top:0.5rem;font-size:0.75rem;color:#059669">✅ সকল দাতা যোগ্য (শেষ রক্তদানের পর ৪ মাস পূর্ণ হয়েছে)</div>`;
-    else if (lang === 'banglish') tip = `<div style="margin-top:0.5rem;font-size:0.75rem;color:#059669">✅ Sob donor eligible (last donation er por 4 months complete hoyeche)</div>`;
-    else tip = `<div style="margin-top:0.5rem;font-size:0.75rem;color:#059669">✅ All donors are eligible (4 months have passed since last donation)</div>`;
-
-    return `<div style="margin-bottom:0.55rem;font-weight:600;line-height:1.5">${header}</div>${list}${footer}${tip}`;
+    const header = options.waitingOnly
+        ? inLanguage(lang,
+            `Last donation dates indicate a waiting period for these <strong>${group}</strong> profiles:`,
+            `শেষ রক্তদানের তারিখ অনুযায়ী এই <strong>${group}</strong> দাতাদের অপেক্ষার সময় এখনও শেষ হয়নি:`,
+            `Last donation date onujayi ei <strong>${group}</strong> donor-der waiting period ekhono shesh hoyni:`)
+        : inLanguage(lang,
+            `Found <strong>${count}</strong> <strong>${group}</strong> donor${count > 1 ? 's' : ''} in the directory:`,
+            `<strong>${group}</strong> রক্তের গ্রুপে তালিকায় <strong>${count}</strong> জন দাতা পাওয়া গেছে:`,
+            `<strong>${group}</strong> blood group e <strong>${count}</strong> jon donor directory-te paoa gese:`);
+    const cards = sortDonorsByName(donors).slice(0, 5)
+        .map(donor => formatDonorCard(donor, lang, options)).join('');
+    const note = options.waitingOnly ? '' : inLanguage(lang,
+        'Confirm availability with the donor and eligibility at the donation center.',
+        'দাতার সঙ্গে কথা বলে পাওয়া যাবে কি না এবং কেন্দ্রের স্ক্রিনিংয়ে যোগ্যতা নিশ্চিত করুন।',
+        'Donor-er sathe availability confirm korun; eligibility center-er screening-e confirm hobe.');
+    return `<strong>${header}</strong>${cards}${note ? `<p class="chatbot-result-note">${note}</p>` : ''}`;
 }
 
-function formatFallbackDonorResults(donors, bloodGroup, lang) {
-    const searchHref = getSearchHref();
-    const count = donors.length;
-    const safeBloodGroup = escapeHtml(String(bloodGroup || ''));
-    const header = lang === 'bangla'
-        ? `⚠️ এই মুহূর্তে <strong>${safeBloodGroup}</strong> গ্রুপে যোগ্য দাতা পাওয়া যায়নি। তবে ${count} জন দাতা পাওয়া গেছে (সম্ভবত অপেক্ষার সময় চলছে):`
-        : lang === 'banglish'
-            ? `⚠️ Ekhon <strong>${safeBloodGroup}</strong> group e eligible donor nai. Kintu ${count} jon donor paoa gese (waiting period thakte pare):`
-            : `⚠️ No eligible <strong>${safeBloodGroup}</strong> donors right now, but ${count} donors were found (they may be in the waiting period):`;
-
-    const maxShow = 120;
-    const list = sortDonorsByName(donors).slice(0, maxShow)
-        .map((donor, index) => formatDonorCard(donor, index, lang, { fallback: true })).join('');
-
-    const footer = lang === 'bangla'
-        ? `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">সম্পূর্ণ তালিকার জন্য <a href="${searchHref}" style="color:#dc2626;font-weight:600">সার্চ পেজ</a> দেখুন বা অ্যাডমিনের সাথে যোগাযোগ করুন।</div>`
-        : lang === 'banglish'
-            ? `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">Full list er jonno <a href="${searchHref}" style="color:#dc2626;font-weight:600">Search page</a> e jan ba admin er sathe jogajog korun.</div>`
-            : `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">See the full list on the <a href="${searchHref}" style="color:#dc2626;font-weight:600">Search page</a> or contact admin.</div>`;
-
-    return `<div style="margin-bottom:0.55rem;font-weight:600;line-height:1.5">${header}</div>${list}${footer}`;
-}
-
-function formatDonorNameResults(donors, bloodGroup, lang) {
-    const maxShow = 120;
-    const count = donors.length;
-    const safeBloodGroup = escapeHtml(String(bloodGroup || ''));
-    let header;
-    if (lang === 'bangla') {
-        header = `🩸 <strong>${safeBloodGroup}</strong> গ্রুপে <strong>${count}</strong> জন দাতার নাম:`;
-    } else if (lang === 'banglish') {
-        header = `🩸 <strong>${safeBloodGroup}</strong> group e <strong>${count}</strong> jon donor er naam:`;
-    } else {
-        header = `🩸 <strong>${count}</strong> <strong>${safeBloodGroup}</strong> donor name(s):`;
-    }
-
-    const list = sortDonorsByName(donors).slice(0, maxShow).map((donor, index) => {
-        const name = escapeHtml(String(donor.fullName || donor.name || 'Unknown'));
-        const location = String(donor.location || donor.area || donor.address || '').trim();
-        const locationLine = location
-            ? `<div style="margin-top:0.2rem;font-size:0.78rem;font-weight:400;color:#596579;overflow-wrap:anywhere">📍 <strong>${getDonorFieldLabels(lang).location}:</strong> ${escapeHtml(location)}</div>`
-            : '';
-        return `<article style="background:#f9fafb;border-radius:0.75rem;padding:0.75rem 0.85rem;margin-top:0.55rem;border-left:3px solid #dc2626;font-weight:600;line-height:1.4;overflow-wrap:anywhere">${index + 1}. ${name}${locationLine}</article>`;
-    }).join('');
-
-    let footer = '';
-    if (count > maxShow) {
-        const remaining = count - maxShow;
-        if (lang === 'bangla') footer = `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">...এবং আরও ${remaining} জন দাতা আছেন।</div>`;
-        else if (lang === 'banglish') footer = `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">...ar o ${remaining} jon donor achen.</div>`;
-        else footer = `<div style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280">...and ${remaining} more.</div>`;
-    }
-    return `<div style="margin-bottom:0.55rem;font-weight:600;line-height:1.5">${header}</div>${list}${footer}`;
+function chatLink(href, label) {
+    return `<a class="chatbot-chip" href="${href}">${label}</a>`;
 }
 
 function formatDonorGroupPrompt(lang) {
-    const searchHref = getSearchHref();
-    if (lang === 'bangla') {
-        return `🩸 কোন রক্তের গ্রুপের ডোনার খুঁজছেন? <strong>A+, A-, B+, B-, O+, O-, AB+ বা AB-</strong> লিখুন।<br><br>📋 <a href="${searchHref}" style="color:#dc2626;font-weight:600">ডোনার সার্চ পেজ</a> থেকেও খুঁজতে পারেন।`;
-    }
-    if (lang === 'banglish') {
-        return `🩸 Kon blood group er donor khujchen? <strong>A+, A-, B+, B-, O+, O-, AB+ ba AB-</strong> likhun.<br><br>📋 <a href="${searchHref}" style="color:#dc2626;font-weight:600">Donor Search page</a> thekeo khujte paren.`;
-    }
-    return `🩸 Which blood group do you need? Enter <strong>A+, A-, B+, B-, O+, O-, AB+ or AB-</strong> and I’ll show the matching donors.<br><br>📋 You can also use the <a href="${searchHref}" style="color:#dc2626;font-weight:600">Donor Search page</a>.`;
+    const prompt = inLanguage(lang, 'Which blood group do you need?', 'কোন রক্তের গ্রুপ দরকার?', 'Kon blood group lagbe?');
+    const buttons = BLOOD_GROUPS.map(group =>
+        `<button type="button" class="chatbot-chip" data-chat-group="${group}">${group}</button>`).join('');
+    return `<strong>${prompt}</strong><div class="chatbot-actions" role="group" aria-label="${prompt}">${buttons}</div>`;
 }
 
-function buildDonorContext(question) {
-    const lang = detectLang(question);
-    const bloodGroup = extractBloodGroup(question);
-    const wantsDonor = isDonorIntent(question);
-    const softDonor = bloodGroup && ['donor', 'rokto', 'blood', 'lagbe', 'dorkar', 'chai', 'রক্ত', 'দাতা', 'ডোনার'].some(w => question.toLowerCase().includes(w));
-    if (!bloodGroup || (!wantsDonor && !softDonor)) return '';
-    if (!state.donorsList || state.donorsList.length === 0) return '';
-
-    const eligible = findEligibleDonors(bloodGroup);
-    if (eligible.length) {
-        return `\n\n--- DONOR RESULTS (include in reply if user asked for donors) ---\n${formatDonorResults(eligible, bloodGroup, lang)}\n--- END DONOR RESULTS ---`;
+function formatRequestAction(intent, bloodGroup, lang) {
+    if (intent === 'track') {
+        const label = inLanguage(lang, 'Track request', 'আবেদন ট্র্যাক করুন', 'Request track korun');
+        const instructions = inLanguage(lang,
+            'Enter your Request ID on the tracking page for the latest status.',
+            'সর্বশেষ অবস্থা জানতে ট্র্যাকিং পেজে আপনার Request ID দিন।',
+            'Latest status jante tracking page-e apnar Request ID din.');
+        return `<p>${instructions}</p><div class="chatbot-actions">${chatLink(getRequestHref() + '#track-request', label)}</div>`;
     }
-    const fallback = findDonorsByGroup(bloodGroup);
-    if (fallback.length) {
-        return `\n\n--- DONOR RESULTS (include in reply if user asked for donors) ---\n${formatFallbackDonorResults(fallback, bloodGroup, lang)}\n--- END DONOR RESULTS ---`;
-    }
-    return '';
+    const label = inLanguage(lang, 'Open blood request form', 'রক্তের আবেদন ফর্ম খুলুন', 'Blood request form khulun');
+    const instructions = inLanguage(lang,
+        'Submit the request on the form so the club can review it. Save the Request ID to track it later.',
+        'ক্লাবের পর্যালোচনার জন্য ফর্মে আবেদন জমা দিন। পরে ট্র্যাক করতে Request ID সংরক্ষণ করুন।',
+        'Club-er review-er jonno form-e request submit korun. Pore track korte Request ID save korun.');
+    return `<p>${instructions}</p><div class="chatbot-actions">${chatLink(getRequestHref(bloodGroup), label)}</div>`;
 }
 
-function getDonorListLoadingMessage(lang) {
-    const searchHref = getSearchHref();
-    if (lang === 'bangla') {
-        return `ডোনার তালিকা লোড হচ্ছে... একটু পর আবার চেষ্টা করুন। 📋 আপনি চাইলে <a href="${searchHref}" style="color:#dc2626;font-weight:600">ডোনার সার্চ পেজ</a> এও দেখতে পারেন।`;
+async function getDonorReply(bloodGroup, question, lang) {
+    const searchLabel = inLanguage(lang, 'Open donor directory', 'দাতার তালিকা খুলুন', 'Donor list khulun');
+    const requestLabel = inLanguage(lang, 'Request blood', 'রক্তের আবেদন', 'Blood request korun');
+    const actions = `<div class="chatbot-actions">
+        ${chatLink(getSearchHref(bloodGroup), searchLabel)}
+        ${chatLink(getRequestHref(bloodGroup), requestLabel)}
+    </div>`;
+    let donors = state.donorsList;
+    try {
+        if (!donors?.length) donors = await readPublicRecords('donors?activeOnly=true');
+    } catch {
+        const message = inLanguage(lang,
+            'I couldn’t load the donor directory. Try opening it directly or submit a blood request.',
+            'দাতার তালিকা লোড করা যায়নি। সরাসরি তালিকাটি খুলুন অথবা রক্তের আবেদন করুন।',
+            'Donor list load hoyni. List-ta directly khulun ba blood request korun.');
+        return message + actions;
     }
-    if (lang === 'banglish') {
-        return `Donor list load hocche... ektu pore abar try korun. 📋 Chaile <a href="${searchHref}" style="color:#dc2626;font-weight:600">Donor Search page</a> e dekhe nite পারেন।`;
-    }
-    return `Donor list is loading... please try again in a moment. 📋 You can also check the <a href="${searchHref}" style="color:#dc2626;font-weight:600">Donor Search page</a>.`;
+    const active = donors.filter(donor => donor && isDonorActive(donor) &&
+        normalizeBloodGroup(donor.bloodGroup || donor.blood || donor.blood_group) === bloodGroup);
+    const dateMatches = active.filter(donor => isDonorEligible(donor.lastDonateDate));
+    const result = formatDonorResults(dateMatches.length ? dateMatches : active, bloodGroup, lang, {
+        waitingOnly: !dateMatches.length,
+        namesOnly: wantsNameOnly(question)
+    });
+    return result + actions;
 }
 
 const SITE_LINKS = {
@@ -612,35 +473,15 @@ const KNOWLEDGE_BASE = [
       answerBn: 'বিদায়! ভালো থাকবেন এবং মনে রাখবেন — রক্তদান জীবন বাঁচায়! আবার দেখা হবে! 👋❤️' },
 ];
 
-function scoreKBEntry(entry, queryWords, normalizedQuestion) {
+function scoreKBEntry(entry, phrase) {
+    const text = ` ${phrase} `;
     let score = 0;
-    let matchCount = 0;
-    for (const kw of entry.keywords) {
-        const kwLower = kw.toLowerCase();
-        const kwWords = kwLower.split(/\s+/).filter(Boolean);
-        
-        if (queryWords.includes(kwLower)) {
-            score += kw.length * 2;
-            matchCount++;
-        }
-        
-        else if (normalizedQuestion.includes(kwLower)) {
-            score += kw.length;
-            matchCount++;
-        } else {
-            const wordOverlap = kwWords.filter((word) => queryWords.includes(word)).length;
-            if (wordOverlap > 0) {
-                score += wordOverlap * 1.5;
-                if (wordOverlap === kwWords.length || wordOverlap >= 2) {
-                    matchCount++;
-                }
-            }
-        }
+    for (const keyword of entry.keywords) {
+        const normalized = normalizeQuestionForKB(keyword);
+        if (normalized === phrase) score += normalized.length * 2;
+        else if (text.includes(` ${normalized} `)) score += normalized.length;
     }
-    
-    if (matchCount >= 2) score *= 1.3;
-    if (matchCount >= 3) score *= 1.5;
-    return { score, matchCount };
+    return score;
 }
 
 function getKBAnswer(entry, lang) {
@@ -652,46 +493,18 @@ function getKBAnswer(entry, lang) {
     return entry.answer;
 }
 
-function searchKnowledgeBase(question) {
-    const q = normalizeQuestionForKB(question);
-    const lang = detectLang(question);
-    const qWords = q.split(/\s+/).filter(w => w.length > 0);
-
-    const greetingKeywords = ['hello', 'hi', 'hey', 'good morning', 'good evening', 'good night', 'howdy', 'sup', 'yo', 'assalamu', 'salam', 'হ্যালো', 'হাই', 'হেই', 'শুভ সকাল', 'শুভ সন্ধ্যা', 'কেমন আছ', 'কেমন আছেন', 'আসসালামু', 'সালাম', 'ওয়ালাইকুম', 'how are you', 'how r u', 'ভালো আছি', 'ভাল আছি', 'আলহামদুলিল্লাহ', 'thank', 'thanks', 'thx', 'ty', 'appreciate', 'ধন্যবাদ', 'শুক্রিয়া', 'জাযাকাল্লাহ', 'bye', 'goodbye', 'see you', 'বিদায়', 'আবার দেখা হবে', 'যাই'];
-    const isGreeting = greetingKeywords.some(kw => q.includes(kw));
-
+function searchKnowledgeBase(question, lang) {
+    const phrase = normalizeQuestionForKB(question);
     let bestMatch = null;
     let bestScore = 0;
     for (const entry of KNOWLEDGE_BASE) {
-        const { score } = scoreKBEntry(entry, qWords, q);
+        const score = scoreKBEntry(entry, phrase);
         if (score > bestScore) {
             bestScore = score;
             bestMatch = entry;
         }
     }
-
-    if (!bestMatch || bestScore < 3) return null;
-
-    const answer = getKBAnswer(bestMatch, lang);
-    return { answer, score: bestScore, isGreeting };
-}
-
-function shouldUseDirectKBFallback(question, kbResult) {
-    if (!kbResult) return false;
-    const q = question.toLowerCase();
-    if (kbResult.isGreeting) return true;
-
-    const directIntentKeywords = [
-        'who are you', 'what can you do', 'contact', 'email', 'phone', 'whatsapp',
-        'join', 'register', 'sign up', 'search donor', 'find donor', 'donation guide',
-        'guide', 'events', 'profile', 'update profile', 'certificate', 'donor card',
-        'login', 'forgot password', 'reset password', 'feedback',
-        'আপনি কে', 'তুমি কে', 'কি করতে পারেন', 'যোগাযোগ', 'ইমেইল', 'ফোন',
-        'নিবন্ধন', 'রেজিস্টার', 'ডোনার খুঁজ', 'গাইড', 'ইভেন্ট', 'প্রোফাইল',
-        'সার্টিফিকেট', 'ডোনার কার্ড', 'লগইন', 'পাসওয়ার্ড', 'ফিডব্যাক'
-    ];
-
-    return directIntentKeywords.some((keyword) => q.includes(keyword));
+    return bestScore >= 3 ? getKBAnswer(bestMatch, lang) : null;
 }
 
 function getGenericBloodDonationFallback(question, lang) {
@@ -763,10 +576,9 @@ function getDeveloperAnswer() {
 
 function buildKBContext(question) {
     const normalizedQuestion = normalizeQuestionForKB(question);
-    const qWords = normalizedQuestion.split(/\s+/).filter(w => w.length > 0);
     const scored = KNOWLEDGE_BASE.map(entry => ({
         entry,
-        ...scoreKBEntry(entry, qWords, normalizedQuestion)
+        score: scoreKBEntry(entry, normalizedQuestion)
     })).filter(s => s.score > 2).sort((a, b) => b.score - a.score);
 
     if (scored.length === 0) return '';
@@ -891,7 +703,7 @@ function buildUserContext() {
 function maybePersonalizeReply(reply) {
     const name = getUserFirstName() || userMemory.preferences?.name || '';
     if (!name || !reply || /<strong>\s*live agent\s*<\/strong>/i.test(reply)) return reply;
-    if (new RegExp(`\\b${name}\\b`, 'i').test(reply)) return reply;
+    if (reply.toLowerCase().includes(name.toLowerCase())) return reply;
     return `<span style="font-weight:600;color:#111827">${escapeHtml(name)}</span>, ${reply}`;
 }
 
@@ -904,133 +716,35 @@ function addToHistory(role, text) {
     persistChatState();
 }
 
-async function askGemini(question, ragContext = '') {
-    const lang = detectLang(question);
-    let langInstruction;
-    if (lang === 'bangla') {
-        langInstruction = `LANGUAGE: The user is communicating in Bengali/Bangla (বাংলা). You MUST reply ENTIRELY in Bengali script (বাংলা). Never use English sentences in your reply — only Bengali.`;
-    } else if (lang === 'banglish') {
-        langInstruction = `LANGUAGE: The user is communicating in Banglish (Bengali language written in English/Roman letters like "ami blood dite chai", "rokto deya jabe ki", "ami weak aktu").
-You MUST reply in Banglish — meaning Bengali thoughts/words but written in English letters.
-Example replies: "Haan, apni rokt dite parben jodi apnar boyosh 18+ hoy ar weight 50kg er beshi hoy", "Apnar hemoglobin level check kora dorkar, doctor er kache jan".
-Do NOT use Bengali script. Do NOT reply in pure English. Reply in casual, natural Banglish.`;
-    } else {
-        langInstruction = `LANGUAGE: The user is communicating in English. Reply in clear, well-structured English.`;
-    }
-
+async function askGeminiStream(question, lang, onChunk) {
     try {
         const response = await fetch(CHAT_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: AbortSignal.timeout?.(18000),
             body: JSON.stringify({
                 message: question,
                 lang,
-                context: ragContext,
+                context: buildKBContext(question),
                 userContext: buildUserContext(),
-                history: conversationHistory.slice(-MAX_HISTORY),
-                langInstruction
+                history: conversationHistory.slice(-MAX_HISTORY)
             })
         });
-
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            console.warn('Chat API failed:', errData?.reply || errData?.error || response.statusText);
-            return null;
-        }
-
-        const data = await response.json();
-        const answer = data?.reply;
-        if (answer) {
-            addToHistory('user', question);
-            addToHistory('model', answer);
-            return answer;
-        }
-        return null;
-    } catch (err) {
-        console.warn('Chat API network error:', err.message);
-        return null;
-    }
-}
-
-async function askGeminiStream(question, ragContext = '', onChunk = () => {}) {
-    const lang = detectLang(question);
-    let langInstruction;
-    if (lang === 'bangla') {
-        langInstruction = `LANGUAGE: The user is communicating in Bengali/Bangla (বাংলা). You MUST reply ENTIRELY in Bengali script (বাংলা). Never use English sentences in your reply — only Bengali.`;
-    } else if (lang === 'banglish') {
-        langInstruction = `LANGUAGE: The user is communicating in Banglish (Bengali language written in English/Roman letters like "ami blood dite chai", "rokto deya jabe ki", "ami weak aktu").
-You MUST reply in Banglish — meaning Bengali thoughts/words but written in English letters.
-Example replies: "Haan, apni rokt dite parben jodi apnar boyosh 18+ hoy ar weight 50kg er beshi hoy", "Apnar hemoglobin level check kora dorkar, doctor er kache jan".
-Do NOT use Bengali script. Do NOT reply in pure English. Reply in casual, natural Banglish.`;
-    } else {
-        langInstruction = `LANGUAGE: The user is communicating in English. Reply in clear, well-structured English.`;
-    }
-
-    try {
-        const response = await fetch(CHAT_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                message: question,
-                lang,
-                context: ragContext,
-                userContext: buildUserContext(),
-                history: conversationHistory.slice(-MAX_HISTORY),
-                langInstruction
-            })
-        });
-
-        if (!response.ok || !response.body) {
-            const errText = await response.text().catch(() => '');
-            console.warn('Chat API failed:', errText || response.statusText);
-            return null;
-        }
+        if (!response.ok || !response.body) return null;
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let answer = '';
-
         while (true) {
             const { done, value } = await reader.read();
             if (done) break;
-            const chunk = decoder.decode(value, { stream: true });
-            if (!chunk) continue;
-            answer += chunk;
-            onChunk(answer, chunk);
+            answer += decoder.decode(value, { stream: true });
+            if (answer.trim()) onChunk(answer);
         }
-
-        answer += decoder.decode();
-
-        if (answer.trim()) {
-            addToHistory('user', question);
-            addToHistory('model', answer);
-            return answer;
-        }
-        return null;
-    } catch (err) {
-        console.warn('Chat API network error:', err.message);
+        return (answer + decoder.decode()).trim() || null;
+    } catch {
         return null;
     }
-}
-
-function getLiveAgentFallback(lang) {
-    if (lang === 'bangla') {
-        return 'আপনার প্রশ্নের সাথে নির্দিষ্ট মিল পাইনি। 👨‍💬 <strong>Live agent</strong> এর সাহায্য নিতে পারেন: <a href="mailto:bauet.bdc@gmail.com">bauet.bdc@gmail.com</a> অথবা ফোন করুন <a href="tel:+8801712460423">01712460423</a>। জরুরি হলে নিকটস্থ হাসপাতালের সাথে যোগাযোগ করুন।';
-    }
-    if (lang === 'banglish') {
-        return 'Apnar question er sathe specific match paini. 👨‍💬 <strong>Live agent</strong> er sathe jogajog korun: <a href="mailto:bauet.bdc@gmail.com">bauet.bdc@gmail.com</a> ba phone <a href="tel:+8801712460423">01712460423</a>। Emergency hole nearest hospital e jogajog korun.';
-    }
-    return 'I could not find a specific match. 👨‍💬 Please contact a <strong>Live agent</strong> at <a href="mailto:bauet.bdc@gmail.com">bauet.bdc@gmail.com</a> or call <a href="tel:+8801712460423">01712460423</a>. If it is urgent, contact your nearest hospital.';
-}
-
-function getClarifyFallback(lang) {
-    if (lang === 'bangla') {
-        return 'বিষয়টা একটু স্পষ্ট করলে আমি দ্রুত সাহায্য করতে পারি। 🙏 কী বিষয়ে জানতে চান—রক্তদান, ডোনার খোঁজা, নাকি অন্য কিছু? প্রয়োজনে ২–৩টা বিস্তারিত বলুন।';
-    }
-    if (lang === 'banglish') {
-        return 'Ektu details dile ami bhalo help korte parbo. 🙏 Apni ki blood donation, donor search, naki onno kichu niye jiggesh korchen? 2–3 ta detail din.';
-    }
-    return 'Please share a bit more detail so I can help you quickly. 🙏 Is it about blood donation, donor search, or something else? A couple of details will help.';
 }
 
 function getAIFallbackMessage(lang) {
@@ -1064,86 +778,11 @@ function getConversationalFallback(question, lang) {
     return getAIFallbackMessage(lang);
 }
 
-async function getAnswer(question, options = {}) {
-    const { skipAI = false } = options;
-    loadPersistedChatState();
-    const lang = detectLang(question);
-
-    if (isDeveloperQuestion(question)) {
-        const reply = getDeveloperAnswer();
-        addToHistory('user', question);
-        addToHistory('model', stripHtml(reply));
-        return reply;
-    }
-
-    const bloodGroup = extractBloodGroup(question);
-    const wantsDonor = isDonorIntent(question);
-    const softDonor = bloodGroup && ['donor', 'rokto', 'blood', 'lagbe', 'dorkar', 'chai', 'রক্ত', 'দাতা', 'ডোনার'].some(w => question.toLowerCase().includes(w));
-
-    const preparationAnswer = getDonationPreparationAnswer(question, lang);
-    if (preparationAnswer) {
-        addToHistory('user', question);
-        addToHistory('model', stripHtml(preparationAnswer));
-        return preparationAnswer;
-    }
-
-    
-    if (bloodGroup && (wantsDonor || softDonor)) {
-        if (!state.donorsList || state.donorsList.length === 0) {
-            const reply = getDonorListLoadingMessage(lang);
-            addToHistory('user', question);
-            addToHistory('model', stripHtml(reply));
-            return reply;
-        }
-        const eligible = findEligibleDonors(bloodGroup);
-        if (!eligible.length) {
-            const fallback = findDonorsByGroup(bloodGroup);
-            if (fallback.length) {
-                const reply = wantsNameOnly(question)
-                    ? formatDonorNameResults(fallback, bloodGroup, lang)
-                    : formatFallbackDonorResults(fallback, bloodGroup, lang);
-                addToHistory('user', question);
-                addToHistory('model', stripHtml(reply));
-                return reply;
-            }
-        }
-        const reply = wantsNameOnly(question)
-            ? formatDonorNameResults(eligible, bloodGroup, lang)
-            : formatDonorResults(eligible, bloodGroup, lang);
-        addToHistory('user', question);
-        addToHistory('model', stripHtml(reply));
-        return reply;
-    }
-
-    
-    if (!skipAI) {
-        const ragContext = buildKBContext(question) + buildDonorContext(question);
-        const geminiAnswer = await askGemini(question, ragContext);
-        if (geminiAnswer) {
-            return geminiAnswer;
-        }
-    }
-
-    const kbResult = searchKnowledgeBase(question);
-    if (kbResult && (skipAI || shouldUseDirectKBFallback(question, kbResult))) {
-        const reply = maybePersonalizeReply(kbResult.answer);
-        addToHistory('user', question);
-        addToHistory('model', stripHtml(reply));
-        return reply;
-    }
-
-    const genericBloodDonationFallback = getGenericBloodDonationFallback(question, lang);
-    if (genericBloodDonationFallback) {
-        const reply = maybePersonalizeReply(genericBloodDonationFallback);
-        addToHistory('user', question);
-        addToHistory('model', stripHtml(reply));
-        return reply;
-    }
-
-    const reply = maybePersonalizeReply(getConversationalFallback(question, lang));
-    addToHistory('user', question);
-    addToHistory('model', stripHtml(reply));
-    return reply;
+function getLocalFallback(question, lang) {
+    const answer = searchKnowledgeBase(question, lang)
+        || getGenericBloodDonationFallback(question, lang)
+        || getConversationalFallback(question, lang);
+    return maybePersonalizeReply(answer);
 }
 
 function escapeHtml(str) {
@@ -1160,13 +799,9 @@ function formatPlainTextForHtml(text) {
     return escapeHtml(text).replace(/\n/g, '<br>');
 }
 
-function sleep(ms) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export function initChatbot() {
     const isHomePage = /\/(?:index\.html)?$/i.test(window.location.pathname);
-    if (!isHomePage) return;
+    if (!isHomePage || document.getElementById('chatbot-window')) return;
 
     loadPersistedChatState();
     
@@ -1190,34 +825,33 @@ export function initChatbot() {
             </div>
             <div style="flex:1;min-width:0">
                 <div style="font-size:0.95rem;font-weight:800;color:#fff;letter-spacing:-0.02em">Blood Donation Assistant</div>
-                <div style="font-size:0.72rem;color:rgba(255,255,255,0.8);display:flex;align-items:center;gap:6px"><span style="width:6px;height:6px;background:#4ade80;border-radius:50%;display:inline-block"></span> Blood donation, website help, and general questions</div>
             </div>
             <button id="chatbot-close" type="button" aria-label="Close chat">
                 <span aria-hidden="true">×</span>
             </button>
         </div>
-        <div id="chatbot-messages" style="flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:0.75rem;background:linear-gradient(180deg,#fff7f7 0%,#f8fafc 100%);scroll-behavior:smooth">
+        <div class="chatbot-shortcuts chatbot-actions" role="group" aria-label="Quick actions">
+            <button id="chatbot-find-donors" type="button" class="chatbot-chip">Find donors</button>
+            <a id="chatbot-request-blood" class="chatbot-chip" href="${getRequestHref()}">Request blood</a>
+            <a id="chatbot-track-request" class="chatbot-chip" href="${getRequestHref()}#track-request">Track request</a>
+        </div>
+        <div id="chatbot-messages" role="log" aria-label="Chat messages" style="flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:0.75rem;background:linear-gradient(180deg,#fff7f7 0%,#f8fafc 100%)">
             <div style="display:flex;gap:0.5rem;align-items:flex-start">
                 <div style="width:30px;height:30px;border-radius:12px;background:linear-gradient(135deg,#dc2626,#ef4444);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;box-shadow:0 10px 22px rgba(220,38,38,0.18)">
                     <i class="fa-solid fa-robot" style="color:#fff;font-size:0.65rem"></i>
                 </div>
                 <div style="background:rgba(255,255,255,0.95);border-radius:0 1rem 1rem 1rem;padding:0.8rem 0.95rem;font-size:0.82rem;color:#374151;line-height:1.6;box-shadow:0 16px 30px rgba(15,23,42,0.08);max-width:85%;border:1px solid rgba(255,255,255,0.7)">
-                    Hello! 👋 I'm your <strong>Blood Donation Assistant</strong>. I can help with:<br>
-                    🔍 <strong>Find donors</strong> — just tell me the blood group!<br>
-                    💬 Blood donation, website guidance, and general questions.
+                    <span id="chatbot-greeting">Tell me the blood group to find donors, or ask me a question in English, Bangla, or Banglish.</span>
                 </div>
             </div>
         </div>
         <div class="chatbot-composer" style="padding:0.85rem;background:rgba(255,255,255,0.96);border-top:1px solid rgba(241,245,249,0.95);flex-shrink:0">
             <form id="chatbot-form" style="display:flex;gap:0.5rem;align-items:center">
-                <input id="chatbot-input" type="text" placeholder="Ask me anything..." autocomplete="off" style="flex:1;padding:0.75rem 0.95rem;border:1.5px solid #e5e7eb;border-radius:0.95rem;font-size:0.82rem;outline:none;transition:border-color 0.2s;font-family:Inter,sans-serif;background:#f9fafb" />
-                <button type="submit" style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;box-shadow:0 14px 28px rgba(220,38,38,0.22)">
-                    <i class="fa-solid fa-paper-plane" style="font-size:0.8rem"></i>
+                <input id="chatbot-input" type="text" placeholder="Write a message…" aria-label="Your message" maxlength="1500" autocomplete="off" style="flex:1;min-width:0;padding:0.75rem 0.95rem;border:1.5px solid #e5e7eb;border-radius:0.95rem;font-size:0.82rem;outline:none;transition:border-color 0.2s;font-family:Inter,sans-serif;background:#f9fafb" />
+                <button type="submit" aria-label="Send message" style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;box-shadow:0 14px 28px rgba(220,38,38,0.22)">
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true" style="font-size:0.8rem"></i>
                 </button>
             </form>
-            <div style="text-align:center;margin-top:0.4rem">
-                <span style="font-size:0.64rem;color:#94a3b8">Gemini AI • Donor Finder • Website Guide</span>
-            </div>
         </div>
     `;
 
@@ -1283,14 +917,14 @@ export function initChatbot() {
                 <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#818cf8);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px">
                     <i class="fa-solid fa-user" style="color:#fff;font-size:0.65rem"></i>
                 </div>
-                <div style="background:linear-gradient(135deg,#6366f1,#818cf8);border-radius:0.85rem 0 0.85rem 0.85rem;padding:0.7rem 0.9rem;font-size:0.82rem;color:#fff;line-height:1.5;max-width:85%">${escapeHtml(text)}</div>
+                <div style="background:linear-gradient(135deg,#6366f1,#818cf8);border-radius:0.85rem 0 0.85rem 0.85rem;padding:0.7rem 0.9rem;font-size:0.82rem;color:#fff;line-height:1.5;max-width:85%;overflow-wrap:anywhere">${escapeHtml(text)}</div>
             `;
         } else {
             wrapper.innerHTML = `
                 <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#dc2626,#ef4444);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px">
                     <i class="fa-solid fa-robot" style="color:#fff;font-size:0.65rem"></i>
                 </div>
-                <div style="background:#fff;border-radius:0 0.85rem 0.85rem 0.85rem;padding:0.7rem 0.9rem;font-size:0.82rem;color:#374151;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,0.06);max-width:85%">${text}</div>
+                <div style="background:#fff;border-radius:0 0.85rem 0.85rem 0.85rem;padding:0.7rem 0.9rem;font-size:0.82rem;color:#374151;line-height:1.5;box-shadow:0 1px 3px rgba(0,0,0,0.06);max-width:85%;min-width:0;overflow-wrap:anywhere;">${text}</div>
             `;
         }
         messagesDiv.appendChild(wrapper);
@@ -1298,163 +932,135 @@ export function initChatbot() {
         return wrapper;
     }
 
-    function createAssistantMessage(initialHtml = '') {
-        const wrapper = addMessage(initialHtml, false);
-        const bubble = wrapper.querySelector('div:last-child');
-        return { wrapper, bubble };
+    const findButton = document.getElementById('chatbot-find-donors');
+    const requestLink = document.getElementById('chatbot-request-blood');
+    const trackLink = document.getElementById('chatbot-track-request');
+    const greeting = document.getElementById('chatbot-greeting');
+    const shortcuts = findButton.parentElement;
+    function pageLanguage() {
+        return document.documentElement.lang.startsWith('bn') ? 'bangla' : 'english';
     }
 
-    function updateAssistantMessage(messageRef, html, isStreaming = false) {
-        if (!messageRef?.bubble) return;
-        messageRef.bubble.innerHTML = html;
-        if (isStreaming) {
-            messageRef.bubble.classList.add('chatbot-streaming');
-        } else {
-            messageRef.bubble.classList.remove('chatbot-streaming');
-        }
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    function localizeChat() {
+        const lang = pageLanguage();
+        findButton.textContent = inLanguage(lang, 'Find donors', 'দাতা খুঁজুন');
+        requestLink.textContent = inLanguage(lang, 'Request blood', 'রক্তের আবেদন');
+        trackLink.textContent = inLanguage(lang, 'Track request', 'আবেদন ট্র্যাক করুন');
+        greeting.textContent = inLanguage(lang,
+            'Tell me the blood group to find donors, or ask me a question in English, Bangla, or Banglish.',
+            'দাতা খুঁজতে রক্তের গ্রুপ বলুন, অথবা বাংলা, ইংরেজি বা বাংলিশে প্রশ্ন করুন।');
+        shortcuts.setAttribute('aria-label', inLanguage(lang, 'Quick actions', 'দ্রুত ব্যবস্থা'));
+        messagesDiv.setAttribute('aria-label', inLanguage(lang, 'Chat messages', 'চ্যাট বার্তা'));
+        chatInput.placeholder = inLanguage(lang, 'Write a message…', 'বার্তা লিখুন…');
+        chatInput.setAttribute('aria-label', inLanguage(lang, 'Your message', 'আপনার বার্তা'));
+        sendButton.setAttribute('aria-label', inLanguage(lang, 'Send message', 'বার্তা পাঠান'));
+        closeBtn.setAttribute('aria-label', inLanguage(lang, 'Close chat', 'চ্যাট বন্ধ করুন'));
     }
+    localizeChat();
+    window.addEventListener('languageChanged', localizeChat);
 
-    async function typeAssistantMessage(messageRef, html, stepDelay = 14) {
-        const temp = document.createElement('div');
-        temp.innerHTML = html;
-        const hasMarkup = /<\/?[a-z][\s\S]*>/i.test(html);
-        const text = (temp.textContent || temp.innerText || '').trim();
+    let pendingDonorLanguage = null;
+    let busy = false;
 
-        if (hasMarkup) {
-            updateAssistantMessage(messageRef, html, false);
-            return;
-        }
+    async function submitQuestion(question) {
+        if (!question || busy) return;
+        loadPersistedChatState();
+        const storageKey = activeChatMemoryKey;
+        const slot = getBloodGroupSlot(question);
+        const intent = classifyChatIntent(question, slot, Boolean(pendingDonorLanguage));
+        const lang = slot && !slot.withoutGroup
+            ? (pendingDonorLanguage || (isBangla(question) ? 'bangla' : pageLanguage()))
+            : detectLang(question);
+        pendingDonorLanguage = intent === 'find' && !slot ? lang : null;
 
-        if (!text.trim()) {
-            updateAssistantMessage(messageRef, html, false);
-            return;
-        }
-
-        let typed = '';
-        for (const char of text) {
-            typed += char;
-            updateAssistantMessage(messageRef, formatPlainTextForHtml(typed), true);
-            await sleep(stepDelay);
-        }
-
-        updateAssistantMessage(messageRef, formatPlainTextForHtml(text), false);
-    }
-
-    function addTypingIndicator(isDonorSearch = false, needsBloodGroup = false) {
-        const wrapper = document.createElement('div');
-        wrapper.id = 'chatbot-typing';
-        wrapper.style.cssText = 'display:flex;flex-direction:column;align-items:flex-start;padding:0.15rem 0 0.25rem 0';
-        const label = needsBloodGroup ? 'Checking request' : (isDonorSearch ? 'Searching donors' : 'Thinking');
-        wrapper.innerHTML = `
-            <div class="chatbot-thinking-label" style="font-size:0.95rem;font-weight:600;color:#6b7280;letter-spacing:-0.01em;">
-                ${label}<span class="chatbot-inline-dots"><span>.</span><span>.</span><span>.</span></span>
-            </div>
-            <div class="chatbot-thinking-subtle" style="margin-top:0.35rem;font-size:0.74rem;color:#9ca3af;line-height:1.45;">
-                ${needsBloodGroup ? 'Preparing a quick donor search.' : (isDonorSearch ? 'Checking matching donor information for you.' : 'Preparing a natural reply for you.')}
-            </div>
-        `;
-        messagesDiv.appendChild(wrapper);
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-    }
-
-    function removeTypingIndicator() {
-        document.getElementById('chatbot-typing')?.remove();
-    }
-
-    chatForm?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const question = chatInput.value.trim();
-        if (!question) return;
-        rememberFromQuestion(question);
+        const visibleQuestion = hasRequestId(question)
+            ? inLanguage(lang, 'Track a blood request', 'রক্তের আবেদন ট্র্যাক করুন', 'Blood request track korun')
+            : question;
+        addMessage(visibleQuestion, true);
         chatInput.value = '';
-        addMessage(question, true);
-        
-        const bg = extractBloodGroup(question);
-        const di = isDonorIntent(question);
-        const softDonor = bg && ['donor', 'rokto', 'blood', 'lagbe', 'dorkar', 'chai', 'রক্ত', 'দাতা', 'ডোনার'].some(w => question.toLowerCase().includes(w));
-        addTypingIndicator(di || softDonor, Boolean((di || softDonor) && !bg));
-        chatInput.disabled = true;
+        busy = true;
+        sendButton.disabled = true;
+        findButton.disabled = true;
+        chatForm.setAttribute('aria-busy', 'true');
 
-        const startTime = Date.now();
         try {
-            const minimumThinkingTime = 1800;
-
-            if ((di || softDonor) && !bg) {
-                const answer = formatDonorGroupPrompt(detectLang(question));
-                addToHistory('user', question);
-                addToHistory('model', stripHtml(answer));
-                const elapsed = Date.now() - startTime;
-                if (elapsed < 700) await sleep(700 - elapsed);
-                removeTypingIndicator();
-                const assistantMessage = createAssistantMessage('');
-                await typeAssistantMessage(assistantMessage, answer, 8);
-            } else if (bg && (di || softDonor)) {
-                const answer = await getAnswer(question);
-                const elapsed = Date.now() - startTime;
-                if (elapsed < minimumThinkingTime) {
-                    await sleep(minimumThinkingTime - elapsed);
-                }
-                removeTypingIndicator();
-                const assistantMessage = createAssistantMessage('');
-                await typeAssistantMessage(assistantMessage, answer, 8);
-            } else if (isDonationPreparationQuestion(question) || isDeveloperQuestion(question)) {
-                const answer = await getAnswer(question, { skipAI: true });
-                const elapsed = Date.now() - startTime;
-                if (elapsed < minimumThinkingTime) {
-                    await sleep(minimumThinkingTime - elapsed);
-                }
-                removeTypingIndicator();
-                const assistantMessage = createAssistantMessage('');
-                await typeAssistantMessage(assistantMessage, answer, 10);
+            let reply;
+            if (intent === 'request' || intent === 'track') {
+                reply = formatRequestAction(intent, slot?.group, lang);
+            } else if (intent === 'find') {
+                reply = slot ? await getDonorReply(slot.group, question, lang) : formatDonorGroupPrompt(lang);
             } else {
-                const ragContext = buildKBContext(question) + buildDonorContext(question);
-                const answer = await askGeminiStream(question, ragContext);
-
-                if (answer) {
-                    const elapsed = Date.now() - startTime;
-                    if (elapsed < minimumThinkingTime) {
-                        await sleep(minimumThinkingTime - elapsed);
-                    }
-                    removeTypingIndicator();
-                    const assistantMessage = createAssistantMessage('');
-                    await typeAssistantMessage(assistantMessage, answer, 10);
+                rememberFromQuestion(question);
+                const localAnswer = isDeveloperQuestion(question) ? getDeveloperAnswer() : getDonationPreparationAnswer(question, lang);
+                if (localAnswer) {
+                    reply = localAnswer;
                 } else {
-                    const elapsed = Date.now() - startTime;
-                    if (elapsed < minimumThinkingTime) {
-                        await sleep(minimumThinkingTime - elapsed);
+                    const waiting = addMessage(inLanguage(lang, 'Thinking…', 'ভাবছি…', 'Bhabchi…'), false);
+                    const bubble = waiting.lastElementChild;
+                    bubble.setAttribute('aria-busy', 'true');
+                    const answer = await askGeminiStream(question, lang, partial => {
+                        bubble.textContent = partial;
+                        bubble.classList.add('chatbot-streaming');
+                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    });
+                    reply = answer ? formatPlainTextForHtml(answer) : getLocalFallback(question, lang);
+                    bubble.innerHTML = reply;
+                    bubble.classList.remove('chatbot-streaming');
+                    bubble.removeAttribute('aria-busy');
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    if (getChatStorageKey() === storageKey) {
+                        addToHistory('user', question);
+                        addToHistory('model', answer || stripHtml(reply));
                     }
-                    removeTypingIndicator();
-                    const fallback = await getAnswer(question, { skipAI: true });
-                    const assistantMessage = createAssistantMessage('');
-                    await typeAssistantMessage(assistantMessage, fallback, 10);
+                    return;
                 }
             }
-        } catch (err) {
-            removeTypingIndicator();
-            const lang = detectLang(question);
-            const errMsg = lang === 'bangla' 
-                ? 'দুঃখিত, কিছু সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন। 😔'
-                : lang === 'banglish'
-                ? 'Sorry, ektu problem hoyeche. Please abar try korun. 😔'
-                : 'Sorry, something went wrong. Please try again. 😔';
-            addMessage(errMsg, false);
+            addMessage(reply, false);
+            // Don't send donor-search or request details back as AI history.
+            if (!intent && getChatStorageKey() === storageKey) {
+                addToHistory('user', question);
+                addToHistory('model', stripHtml(reply));
+            }
+        } catch {
+            addMessage(getAIFallbackMessage(lang), false);
+        } finally {
+            busy = false;
+            sendButton.disabled = false;
+            findButton.disabled = false;
+            chatForm.removeAttribute('aria-busy');
         }
-        chatInput.disabled = false;
-        chatInput.focus();
+    }
+
+    chatForm.addEventListener('submit', event => {
+        event.preventDefault();
+        submitQuestion(chatInput.value.trim());
+    });
+    findButton.addEventListener('click', () => submitQuestion(
+        findButton.textContent.trim()));
+    messagesDiv.addEventListener('click', event => {
+        const group = event.target.closest('[data-chat-group]')?.dataset.chatGroup;
+        if (group && BLOOD_GROUPS.includes(group)) submitQuestion(group);
     });
 
-    
     const style = document.createElement('style');
     style.textContent = `
-        .chatbot-dots span, .chatbot-inline-dots span { animation: chatbot-blink 1.4s infinite both; }
-        .chatbot-dots span:nth-child(2), .chatbot-inline-dots span:nth-child(2) { animation-delay: 0.2s; }
-        .chatbot-dots span:nth-child(3), .chatbot-inline-dots span:nth-child(3) { animation-delay: 0.4s; }
-        .chatbot-inline-dots { display:inline-flex; margin-left:2px; min-width:18px; }
-        .chatbot-inline-dots span { font-size: 1rem; line-height: 1; color:#9ca3af; }
-        @keyframes chatbot-blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
-        .chatbot-thinking-label, .chatbot-thinking-subtle { animation: think-fade-in 0.3s ease-out; }
-        @keyframes think-fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .chatbot-actions { display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.65rem; }
+        .chatbot-shortcuts { flex:none;margin:0;padding:0.6rem 0.85rem;border-bottom:1px solid #f5d8df;background:#fff; }
+        #chatbot-window .chatbot-chip {
+            display:inline-flex;align-items:center;justify-content:center;min-height:2.15rem;
+            padding:0.25rem 0.6rem;border:1px solid #efc7d1;border-radius:999px;
+            background:#fff5f6;color:#941d3d;font-size:0.74rem;font-weight:700;
+            line-height:1.25;text-decoration:none;cursor:pointer;
+        }
+        #chatbot-window .chatbot-chip:hover { background:#fce3e9;border-color:#cf728a; }
+        #chatbot-window :is(.chatbot-chip, #chatbot-input, button[type="submit"]):focus-visible {
+            outline:2px solid #a82242;outline-offset:2px;
+        }
+        #chatbot-window button:disabled { opacity:0.55;cursor:wait; }
+        .chatbot-donor { display:grid;gap:0.35rem;margin-top:0.55rem;padding:0.65rem 0.75rem;border-radius:0.75rem;color:#192235; }
+        .chatbot-donor-details { display:grid;gap:0.18rem;color:#596579;font-size:0.78rem; }
+        .chatbot-result-note { color:#566174;font-size:0.75rem;margin:0.55rem 0 0; }
+        .chatbot-streaming { white-space:pre-wrap; }
         .chatbot-streaming::after { content: "▋"; display: inline-block; margin-left: 2px; color: #dc2626; animation: chatbot-cursor-blink 1s step-end infinite; }
         @keyframes chatbot-cursor-blink { 50% { opacity: 0; } }
         #chatbot-toggle:hover { transform: translateY(-2px); box-shadow:none !important; }
@@ -1501,6 +1107,9 @@ export function initChatbot() {
             #chatbot-input { min-width:0; }
             #chatbot-fab { right: 16px !important; bottom: 76px !important; }
             #chatbot-fab button { width: 52px !important; height: 52px !important; font-size: 1.2rem !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .chatbot-robot__eyes span, .chatbot-streaming::after { animation:none; }
         }
         @media (max-width: 400px) {
             #chatbot-fab { right: 12px !important; bottom: 72px !important; }
