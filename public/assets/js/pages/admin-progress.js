@@ -151,6 +151,7 @@ function skeletonCardMarkup(section) {
                     <div class="admin-member-card__avatar"><span class="admin-skeleton-avatar"></span></div>
                     <div class="admin-member-card__body">
                         <div class="admin-member-card__top">
+                            <span class="admin-recent-number">${copy('#000')}</span>
                             <h4 class="admin-member-card__name">${copy('Member name')}</h4>
                             <span class="admin-member-card__blood">${copy('A+')}</span>
                         </div>

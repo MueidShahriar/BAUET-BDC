@@ -190,7 +190,7 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
     });
 }
 
-function renderDonorCardAdmin(d, latestDonationByDonor) {
+function renderDonorCardAdmin(d, latestDonationByDonor, serial) {
     const donorName = getTextValue(d.fullName || d.name, 'Unknown');
     const phone = formatPhoneForDisplay(getTextValue(d.phone, '—'));
     const note = getTextValue(d.notes, '');
@@ -262,6 +262,7 @@ function renderDonorCardAdmin(d, latestDonationByDonor) {
                 <div class="admin-member-card__avatar">${avatarContent}</div>
                 <div class="admin-member-card__body">
                     <div class="admin-member-card__top">
+                        <span class="admin-recent-number font-bold">#${serial}</span>
                         <h4 class="admin-member-card__name">${escapeHtml(donorName)}</h4>
                         <span class="admin-member-card__blood"><i class="fa-solid fa-droplet"></i> ${getTextValue(d.bloodGroup, '—')}</span>
                     </div>
@@ -501,7 +502,10 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
         const latest = latestDonationByDonor.get(donorId);
         if (!latest || date > latest) latestDonationByDonor.set(donorId, date);
     }
-    membersListDiv.innerHTML = filteredMembers.map(member => renderDonorCardAdmin(member, latestDonationByDonor)).join('');
+    const count = filteredMembers.length;
+    membersListDiv.innerHTML = filteredMembers
+        .map((member, index) => renderDonorCardAdmin(member, latestDonationByDonor, count - index))
+        .join('');
     membersListDiv.querySelectorAll('.edit-member-btn').forEach(button => {
         button.addEventListener('click', (ev) => {
             ev.preventDefault();

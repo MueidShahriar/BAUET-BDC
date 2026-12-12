@@ -56,7 +56,7 @@ function getEligibilityMeta(lastDonateDate) {
     };
 }
 
-function renderDonorCard(d, serial, isAdminSearch) {
+function renderDonorCard(d, isAdminSearch) {
     const isInactive = !isDonorActive(d);
     const hideInactiveContact = isInactive && !isAdminSearch;
     const lastDate = formatDate(d.lastDonateDate, '-');
@@ -113,7 +113,6 @@ function renderDonorCard(d, serial, isAdminSearch) {
                 <div class="flex items-center gap-2 mb-1">
                     ${avatarHtml}
                     <div class="donor-card__name-row">
-                        <span class="donor-card__number flex-shrink-0 text-xs font-bold text-red-700">#${serial}</span>
                         <div class="font-bold text-red-700 truncate donor-card__name-text">${escapeHtml(donorName)}</div>
                         ${statusDot}
                     </div>
@@ -177,11 +176,14 @@ export function setSearchLoading(isLoading) {
 
 function renderSearchResults(searchResults, matches, isAdminSearch) {
     const total = state.donorsList.length;
-    const active = state.donorsList.filter(isDonorActive).length;
-    const summary = isAdminSearch
-        ? `<p class="text-sm text-gray-600">Total donor profiles: <strong class="text-red-700">${total.toLocaleString()}</strong>
-            <span class="block">Active: ${active.toLocaleString()} · Deactivated: ${(total - active).toLocaleString()}</span></p>`
-        : `<p class="text-sm text-gray-600">Total donors: <strong class="text-red-700">${total.toLocaleString()}</strong></p>`;
+    let summary = '';
+    if (isAdminSearch) {
+        const active = state.donorsList.filter(isDonorActive).length;
+        summary = `<p class="text-sm text-gray-600">Total donor profiles: <strong class="text-red-700">${total.toLocaleString()}</strong>
+            <span class="block">Active: ${active.toLocaleString()} · Deactivated: ${(total - active).toLocaleString()}</span></p>`;
+    } else if (matches !== null) {
+        summary = `<p class="text-sm text-gray-600">Total donors: <strong class="text-red-700">${total.toLocaleString()}</strong></p>`;
+    }
 
     setSearchLoading(false);
     if (matches === null) {
@@ -194,7 +196,7 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
         const filteredDonors = [...matches].sort((a, b) => (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0));
         const count = filteredDonors.length;
         const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div>`;
-        const cards = filteredDonors.map((donor, index) => renderDonorCard(donor, count - index, isAdminSearch));
+        const cards = filteredDonors.map(donor => renderDonorCard(donor, isAdminSearch));
         searchResults.innerHTML = summary + header + cards.join('');
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
