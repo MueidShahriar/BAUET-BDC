@@ -36,7 +36,7 @@ import {
 } from "./modules/carousel.js?v=7";
 import {
     setSearchLoading, runSearch, initSearch
-} from "./modules/search.js?v=36";
+} from "./modules/search.js?v=38";
 import {
     adminListStatus, setAdminRosterIds,
     renderAdminMembersList, renderAdminEventsList,
@@ -946,7 +946,9 @@ function initPage() {
     runInitStep('dashboard refresh timer', () => initDashboardRefreshTimer());
     runInitStep('recent donations carousel', () => initCarousel());
     runInitStep('public events controls', () => initEventControls());
-    runInitStep('home search', () => initSearch());
+    runInitStep('donor search', () => initSearch(() => {
+        if (!isAdminRoute || adminListStatus.members === 'ready') runSearch();
+    }));
     runInitStep('back to top', () => initBackToTop());
     runInitStep('admin workspace', () => initAdminOverviewActions(initAdminTabs(scheduleAdminListRender)));
     runInitStep('contact scroll', () => initContactScroll());

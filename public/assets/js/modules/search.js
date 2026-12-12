@@ -1,5 +1,5 @@
 import state from './state.js';
-import { normalizeBloodGroup, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
+import { normalizeBloodGroup, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
 
 function getContactHref() {
     const path = window.location.pathname || '';
@@ -173,15 +173,24 @@ export function setSearchLoading(isLoading) {
     state.searchLoaderEl.setAttribute('aria-hidden', String(!isLoading));
 }
 
-export function renderSearchResults(filteredDonors) {
-    const searchResults = document.getElementById('search-results');
-    if (!searchResults) return;
+function renderSearchResults(searchResults, matches, isAdminSearch) {
+    const total = isAdminSearch
+        ? `<p class="text-sm text-gray-600">Total donors: <strong class="text-red-700">${state.donorsList.length.toLocaleString()}</strong></p>`
+        : '';
     setSearchLoading(false);
+    if (matches === null) {
+        const hint = isAdminSearch
+            ? 'Select a blood group or All Donors to see results.'
+            : 'No results yet. Perform a search to display donor entries here.';
+        searchResults.innerHTML = `${total}<div class="text-gray-500 italic">${hint}</div>`;
+        return;
+    }
+    const filteredDonors = isAdminSearch ? matches : matches.filter(isDonorActive);
     if (filteredDonors.length === 0) {
-        searchResults.innerHTML = emptySearchState();
+        searchResults.innerHTML = total + emptySearchState();
     } else {
         const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${filteredDonors.length}</span> donor(s)</div>`;
-        searchResults.innerHTML = header + filteredDonors.map(renderDonorCardPublic).join('');
+        searchResults.innerHTML = total + header + filteredDonors.map(renderDonorCardPublic).join('');
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
 }
@@ -193,20 +202,17 @@ export function runSearch() {
     const searchGender = document.getElementById('search-gender');
     const eligibleOnlyCheckbox = document.getElementById('eligible-only');
     if (!searchResults) return;
+    const isAdminSearch = state.currentUserRole === 'admin' && Boolean(searchResults.closest('#admin-panel'));
     const blood = searchBlood?.value;
     const phoneQuery = normalizePhone(searchPhone?.value);
     const gender = String(searchGender?.value || '').trim().toLowerCase();
     const showEligibleOnly = eligibleOnlyCheckbox?.checked;
-    if (blood === 'select' && !phoneQuery && !gender && !showEligibleOnly) {
-        searchResults.innerHTML = '<div class="text-gray-500 italic">No results yet. Perform a search to display donor entries here.</div>';
-        setSearchLoading(false);
+    if (blood === 'select' && (isAdminSearch || (!phoneQuery && !gender && !showEligibleOnly))) {
+        renderSearchResults(searchResults, null, isAdminSearch);
         return;
     }
     const normalized = normalizeBloodGroup(blood);
     let filtered = (blood && blood !== 'all' && blood !== 'select') ? (state.donorsByGroup.get(normalized) || []) : state.donorsList;
-    if (document.body.classList.contains('search-page') || !document.body.classList.contains('admin-mode')) {
-        filtered = filtered.filter(d => d.isActive !== false);
-    }
     if (phoneQuery) {
         filtered = filtered.filter(d => normalizePhone(d.phone || d.contact).includes(phoneQuery));
     }
@@ -214,9 +220,9 @@ export function runSearch() {
         filtered = filtered.filter(d => String(d.gender || '').trim().toLowerCase() === gender);
     }
     if (showEligibleOnly) {
-        filtered = filtered.filter(d => isDonorEligible(d.lastDonateDate));
+        filtered = filtered.filter(d => isDonorActive(d) && isDonorEligible(d.lastDonateDate));
     }
-    renderSearchResults(filtered);
+    renderSearchResults(searchResults, filtered, isAdminSearch);
 }
 
 function initDonorStatusDetails(results) {

@@ -136,10 +136,10 @@ function getPublicAgeGroup(donor) {
   return '46+';
 }
 
-function servePublicRecords(databasePath, project) {
+function servePublicRecords(databasePath, project, selectRecords = records => records) {
   let pending;
   let expiresAt = 0;
-  return async (_req, res) => {
+  return async (req, res) => {
     if (!pending || Date.now() >= expiresAt) {
       expiresAt = Infinity;
       pending = Promise.resolve().then(async () => {
@@ -154,7 +154,7 @@ function servePublicRecords(databasePath, project) {
       });
     }
     try {
-      res.json(await pending);
+      res.json(selectRecords(await pending, req));
     } catch (error) {
       console.error('Public data unavailable:', databasePath, error.name, error.code || '');
       res.status(503).json({ error: 'Could not load data right now.' });
@@ -177,7 +177,9 @@ app.get('/api/public/donors', servePublicRecords('donors', donor => {
     Object.assign(record, pickPublicFields(donor, ['phone', 'contact']));
   }
   return record;
-}));
+}, (records, req) => req.query.activeOnly === 'true'
+  ? records.filter(donor => donor.isActive !== false)
+  : records));
 app.get('/api/public/recent-donations', servePublicRecords('recentDonations', donation =>
   pickPublicFields(donation, publicDonationFields)
 ));
