@@ -193,7 +193,13 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
     if (matches.length === 0) {
         searchResults.innerHTML = summary + emptySearchState();
     } else {
-        const filteredDonors = [...matches].sort((a, b) => (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0));
+        const filteredDonors = [...matches].sort((a, b) => {
+            if (!isAdminSearch) {
+                const activeFirst = Number(isDonorActive(b)) - Number(isDonorActive(a));
+                if (activeFirst) return activeFirst;
+            }
+            return (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0);
+        });
         const count = filteredDonors.length;
         const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div>`;
         const cards = filteredDonors.map(donor => renderDonorCard(donor, isAdminSearch));
