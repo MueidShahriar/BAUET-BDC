@@ -36,7 +36,7 @@ import {
 } from "./modules/carousel.js?v=7";
 import {
     setSearchLoading, runSearch, initSearch
-} from "./modules/search.js?v=38";
+} from "./modules/search.js?v=39";
 import {
     adminListStatus, setAdminRosterIds,
     renderAdminMembersList, renderAdminEventsList,
@@ -655,7 +655,9 @@ async function ensureUniqueDonorIds() {
 function handleDonors(data) {
     try {
         const firstDonorLoad = adminListStatus.members === 'loading';
-        state.donorsList = Object.entries(data || {}).map(([key, donor]) => ({ ...donor, id: key }));
+        state.donorsList = Object.entries(data || {})
+            .filter(([, donor]) => donor && typeof donor === 'object' && !Array.isArray(donor))
+            .map(([key, donor]) => ({ ...donor, id: key }));
         state.donorsList.forEach((donor) => {
             donor.rawDonorId = donor.donorId;
             donor.donorId = normalizeDonorId(donor.rawDonorId);

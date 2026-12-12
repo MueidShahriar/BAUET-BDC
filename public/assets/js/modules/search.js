@@ -1,5 +1,5 @@
 import state from './state.js';
-import { normalizeBloodGroup, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
+import { normalizeBloodGroup, getDonorIdNumber, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
 
 function getContactHref() {
     const path = window.location.pathname || '';
@@ -56,7 +56,7 @@ function getEligibilityMeta(lastDonateDate) {
     };
 }
 
-function renderDonorCardPublic(d) {
+function renderDonorCardPublic(d, serial) {
     const isInactive = d.isActive === false;
     const lastDate = formatDate(d.lastDonateDate, '-');
     const donorName = getTextValue(d.fullName || d.name, 'Unknown Donor');
@@ -112,6 +112,7 @@ function renderDonorCardPublic(d) {
                 <div class="flex items-center gap-2 mb-1">
                     ${avatarHtml}
                     <div class="donor-card__name-row">
+                        ${serial ? `<span class="donor-card__number flex-shrink-0 text-xs font-bold text-red-700">#${serial}</span>` : ''}
                         <div class="font-bold text-red-700 truncate donor-card__name-text">${escapeHtml(donorName)}</div>
                         ${statusDot}
                     </div>
@@ -174,23 +175,31 @@ export function setSearchLoading(isLoading) {
 }
 
 function renderSearchResults(searchResults, matches, isAdminSearch) {
-    const total = isAdminSearch
-        ? `<p class="text-sm text-gray-600">Total donors: <strong class="text-red-700">${state.donorsList.length.toLocaleString()}</strong></p>`
-        : '';
+    let summary = '';
+    if (isAdminSearch) {
+        const total = state.donorsList.length;
+        const active = state.donorsList.filter(isDonorActive).length;
+        summary = `<p class="text-sm text-gray-600">Total donor profiles: <strong class="text-red-700">${total.toLocaleString()}</strong>
+            <span class="block">Active: ${active.toLocaleString()} · Deactivated: ${(total - active).toLocaleString()}</span></p>`;
+    }
     setSearchLoading(false);
     if (matches === null) {
         const hint = isAdminSearch
             ? 'Select a blood group or All Donors to see results.'
             : 'No results yet. Perform a search to display donor entries here.';
-        searchResults.innerHTML = `${total}<div class="text-gray-500 italic">${hint}</div>`;
+        searchResults.innerHTML = `${summary}<div class="text-gray-500 italic">${hint}</div>`;
         return;
     }
-    const filteredDonors = isAdminSearch ? matches : matches.filter(isDonorActive);
+    const filteredDonors = isAdminSearch
+        ? [...matches].sort((a, b) => (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0))
+        : matches.filter(isDonorActive);
     if (filteredDonors.length === 0) {
-        searchResults.innerHTML = total + emptySearchState();
+        searchResults.innerHTML = summary + emptySearchState();
     } else {
-        const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${filteredDonors.length}</span> donor(s)</div>`;
-        searchResults.innerHTML = total + header + filteredDonors.map(renderDonorCardPublic).join('');
+        const count = filteredDonors.length;
+        const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div>`;
+        const cards = filteredDonors.map((donor, index) => renderDonorCardPublic(donor, isAdminSearch ? count - index : null));
+        searchResults.innerHTML = summary + header + cards.join('');
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
 }
