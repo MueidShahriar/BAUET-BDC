@@ -50,7 +50,7 @@ import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=7";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
-import { watchAdminRoster } from "./modules/admin-roster.js?v=3";
+import { watchAdminRoster } from "./modules/admin-roster.js?v=4";
 import { watchPublicRecords } from "./modules/public-records.js?v=3";
 
 const app = initializeApp(firebaseConfig);
@@ -73,8 +73,6 @@ const recentDonationsRef = ref(database, 'recentDonations');
 const feedbackRef      = ref(database, 'feedback');
 const DEFAULT_RECENT_DONATION_CENTER = 'Mojumdar Clinic, Bagatipara';
 const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback))?\.html$/i.test(window.location.pathname || '');
-const needsAdminRoster = isAdminRoute &&
-    (document.getElementById('admin-overview-donors') || document.body.dataset.adminSection === 'members');
 const isLeaderboardRoute = /\/pages\/leaderboard\.html$/i.test(window.location.pathname || '');
 const standaloneAdminSources = {
     events: ['events'],
@@ -104,14 +102,11 @@ function syncDonationReport() {
     );
 }
 
-function updateAdminOverviewCounts({ donors, donations, events, admins } = {}) {
+function updateAdminOverviewCounts({ donors, donations, events } = {}) {
     const donorsEl = document.getElementById('admin-overview-donors');
-    const adminsEl = document.getElementById('admin-overview-admins');
     const donationsEl = document.getElementById('admin-overview-donations');
     const eventsEl = document.getElementById('admin-overview-events');
-    if (!donorsEl && !donationsEl && !eventsEl && !adminsEl) return;
     if (donorsEl && donors != null) donorsEl.textContent = String(donors);
-    if (adminsEl && admins != null) adminsEl.textContent = String(admins);
     if (donationsEl && donations != null) donationsEl.textContent = String(donations);
     if (eventsEl && events != null) eventsEl.textContent = String(events);
 }
@@ -517,14 +512,14 @@ function callUpdateLogin() {
             if (adminSources.includes('feedback') && !stopAdminFeedback) {
                 stopAdminFeedback = onValue(feedbackRef, handleFeedback, handleFeedbackLoadError);
             }
-            if (needsAdminRoster && !adminRoster) {
+            if (document.body.dataset.adminSection === 'members' && !adminRoster) {
                 adminRoster = watchAdminRoster(database, () => ({
                     donors: state.donorsList,
                     donorStatus: adminListStatus.members
                 }), ids => {
                     setAdminRosterIds(ids);
                     if (state.memberSearchRole === 'admin') scheduleAdminListRender('members');
-                }, updateAdminOverviewCounts);
+                });
             }
             initBloodRequestAdmin({ database, auth, ref, onValue, update });
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
@@ -540,6 +535,7 @@ function callUpdateLogin() {
             state.recentDonationsList = [];
             adminListStatus.members = 'loading';
             adminListStatus.recent = 'loading';
+            updateAdminOverviewCounts({ donors: '—' });
         }
         syncDonationReport();
         scheduleAdminListRender();
@@ -674,11 +670,13 @@ function handleDonors(data) {
             renderRecentDonorsCarousel(state.recentDonationsList);
         }
         setCountTarget('donor-count', state.donorsList.length);
+        if (isAdminRoute) updateAdminOverviewCounts({ donors: state.donorsList.length });
         refreshPublicDonorViews();
         ensureUniqueDonorIds();
     } catch (error) {
         console.error('Failed to process donors:', error);
         adminListStatus.members = 'error';
+        if (isAdminRoute) updateAdminOverviewCounts({ donors: '—' });
         scheduleAdminListRender('members');
         setSearchErrorState('Donor data could not be shown right now. Please refresh and try again.');
         refreshPublicDonorViews();
@@ -692,6 +690,7 @@ function handleDonors(data) {
 function handleDonorLoadError(err) {
     console.error("Failed to load donors:", err);
     adminListStatus.members = 'error';
+    if (isAdminRoute) updateAdminOverviewCounts({ donors: '—' });
     scheduleAdminListRender('members');
     try {
         setSearchErrorState('Donor data could not be loaded right now.');

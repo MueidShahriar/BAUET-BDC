@@ -2,11 +2,10 @@ import { onValue, ref } from 'https://www.gstatic.com/firebasejs/10.12.2/firebas
 import { t } from './language-ui.js?v=8';
 import { escapeHtml } from './utils.js?v=1';
 
-export function watchAdminRoster(database, getDonorData, onFlagsChange, onCountsChange) {
+export function watchAdminRoster(database, getDonorData, onFlagsChange) {
     const list = document.getElementById('admin-roster-list');
     const count = document.getElementById('admin-roster-count');
     const status = document.getElementById('admin-roster-status');
-    const showRoster = Boolean(list && count && status);
     let flagStatus = 'loading';
     let flaggedIds = [];
 
@@ -25,15 +24,6 @@ export function watchAdminRoster(database, getDonorData, onFlagsChange, onCounts
         profiles.forEach(donor => {
             if (donor.role === 'admin') administratorIds.add(donor.id);
         });
-        const incomplete = flagStatus === 'error' || donorStatus === 'error';
-        if (incomplete) {
-            onCountsChange({ donors: '—', admins: '—' });
-        } else {
-            const memberCount = donors.filter(donor => !administratorIds.has(donor.id)).length;
-            onCountsChange({ donors: memberCount, admins: administratorIds.size });
-        }
-        if (!showRoster) return;
-
         const unlinkedIds = donorStatus === 'ready'
             ? flaggedIds.filter(id => !profiles.has(id)).sort()
             : [];
@@ -44,6 +34,7 @@ export function watchAdminRoster(database, getDonorData, onFlagsChange, onCounts
             </li>`).join('');
         list.hidden = !unlinkedIds.length;
 
+        const incomplete = flagStatus === 'error' || donorStatus === 'error';
         count.textContent = String(administratorIds.size);
         count.hidden = incomplete;
         if (flagStatus === 'error' && donorStatus === 'error') {
@@ -74,8 +65,6 @@ export function watchAdminRoster(database, getDonorData, onFlagsChange, onCounts
         stop() {
             unsubscribe();
             onFlagsChange([]);
-            onCountsChange({ donors: '—', admins: '—' });
-            if (!showRoster) return;
             list.replaceChildren();
             list.hidden = true;
             count.hidden = true;
