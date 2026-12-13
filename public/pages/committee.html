@@ -15,7 +15,7 @@
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=154">
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
-    <link rel="stylesheet" href="../assets/css/committee.css?v=1">
+    <link rel="stylesheet" href="../assets/css/committee.css?v=3">
     <meta name="description" content="Meet the advisors and executive committee of BAUET Blood Donation Club.">
     <style>
         #page-loader{position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;justify-content:center;align-items:center}
@@ -135,7 +135,7 @@
     </header>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/pages/committee.js?v=4"></script>
+    <script type="module" src="../assets/js/pages/committee.js?v=5"></script>
 
     <main class="committee-main">
 
@@ -150,21 +150,582 @@
                 <h1 id="committee-title" class="committee-hero__title" data-i18n="navCommittee">Executive Committee</h1>
                 <p class="committee-hero__lead" data-i18n="committeeLead">The team behind our blood drives and donor support.</p>
                 <div class="committee-hero__meta">
+                    <span class="committee-skeleton committee-skeleton--badge" data-committee-skeleton aria-hidden="true"></span>
+                    <span class="committee-skeleton committee-skeleton--date" data-committee-skeleton aria-hidden="true"></span>
                     <span id="committee-session" class="committee-hero__badge" hidden></span>
                     <span id="committee-effective" class="committee-hero__date" hidden></span>
                 </div>
                 </div>
             </div>
-            <dl id="committee-stats" class="committee-stats" hidden></dl>
+            <dl id="committee-stats" class="committee-stats" aria-hidden="true">
+                <div class="committee-stat committee-stat--skeleton">
+                    <dt><span class="committee-skeleton committee-skeleton--stat-label"></span></dt>
+                    <dd><span class="committee-skeleton committee-skeleton--stat-value"></span></dd>
+                </div>
+                <div class="committee-stat committee-stat--skeleton">
+                    <dt><span class="committee-skeleton committee-skeleton--stat-label"></span></dt>
+                    <dd><span class="committee-skeleton committee-skeleton--stat-value"></span></dd>
+                </div>
+                <div class="committee-stat committee-stat--skeleton">
+                    <dt><span class="committee-skeleton committee-skeleton--stat-label"></span></dt>
+                    <dd><span class="committee-skeleton committee-skeleton--stat-value"></span></dd>
+                </div>
+                <div class="committee-stat committee-stat--skeleton">
+                    <dt><span class="committee-skeleton committee-skeleton--stat-label"></span></dt>
+                    <dd><span class="committee-skeleton committee-skeleton--stat-value"></span></dd>
+                </div>
+            </dl>
         </section>
 
 
-        <div id="committee-status" class="committee-status" role="status">
-            <span class="committee-status__spinner" aria-hidden="true"></span>
-            <span>Loading committee…</span>
-        </div>
+        <div id="committee-status" class="committee-status sr-only" role="status">Loading committee…</div>
 
-        <div id="committee-root" class="committee-root"></div>
+        <div id="committee-root" class="committee-root" aria-busy="true">
+        <!-- committee-skeleton:start (generated from the official list; real cards replace it) -->
+        <div class="committee-skeleton-root" aria-hidden="true">
+        <div class="committee-group committee-group--advisory">
+            <div class="committee-group__header">
+                <span class="committee-group__icon"><i class="fa-solid fa-user-tie"></i></span>
+                <span class="committee-skeleton-stack"><span class="committee-skeleton committee-skeleton--group" style="width:100%"></span><span class="committee-skeleton committee-skeleton--group-text" style="width:100%"></span></span>
+            </div>
+            <div class="committee-position committee-position--featured">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:15%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton committee-card--featured">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:41%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:46%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:60%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <div class="committee-position committee-position--featured">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:10%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton committee-card--featured">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:45%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:36%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:65%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <div class="committee-position">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:19%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:66%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:56%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:45%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:69%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:56%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:45%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:45%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:56%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:45%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:62%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:56%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:45%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="committee-group committee-group--executive">
+            <div class="committee-group__header">
+                <span class="committee-group__icon"><i class="fa-solid fa-people-group"></i></span>
+                <span class="committee-skeleton-stack"><span class="committee-skeleton committee-skeleton--group" style="width:100%"></span><span class="committee-skeleton committee-skeleton--group-text" style="width:100%"></span></span>
+            </div>
+            <div class="committee-position committee-position--featured">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:12%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton committee-card--featured">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:40%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <div class="committee-position committee-position--featured">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:17%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton committee-card--featured">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:59%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:50%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton committee-card--featured">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:50%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton committee-card--featured">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:78%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:50%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <div class="committee-position committee-position--featured">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:19%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton committee-card--featured">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:56%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <div class="committee-cluster">
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:28%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:69%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:76%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:76%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:18%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                                <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:38%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:52%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                                <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:41%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:52%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:22%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:69%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:62%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:64%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:62%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:21%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                                <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:48%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:60%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:60%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:18%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:19%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:64%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:56%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                                <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:52%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:56%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:47%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:15%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:57%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:46%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:74%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:46%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:30%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:62%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:80%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:66%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:80%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:27%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:66%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:74%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:59%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:74%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="committee-position">
+                    <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:26%"></span></div>
+                    <ul class="committee-grid" role="list">
+                        <li class="committee-card committee-card--skeleton">
+                            <span class="committee-card__photo committee-skeleton"></span>
+                            <span class="committee-card__body">
+                                <span class="committee-skeleton committee-skeleton--name" style="width:64%"></span>
+                                <span class="committee-skeleton committee-skeleton--role" style="width:70%"></span>
+                                <span class="committee-skeleton committee-skeleton--meta" style="width:47%"></span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="committee-position">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:23%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:47%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:57%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:47%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:48%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:57%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:64%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+            <div class="committee-position">
+                <div class="committee-position__title"><span class="committee-skeleton committee-skeleton--heading" style="width:18%"></span></div>
+                <ul class="committee-grid" role="list">
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:35%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:69%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:31%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:69%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:69%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:31%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:69%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:71%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:90%"></span>
+                            <span class="committee-skeleton committee-skeleton--name committee-skeleton--next" style="width:38%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:66%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:74%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:47%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:59%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:47%"></span>
+                        </span>
+                    </li>
+                    <li class="committee-card committee-card--skeleton">
+                        <span class="committee-card__photo committee-skeleton"></span>
+                        <span class="committee-card__body">
+                            <span class="committee-skeleton committee-skeleton--name" style="width:62%"></span>
+                            <span class="committee-skeleton committee-skeleton--role" style="width:54%"></span>
+                            <span class="committee-skeleton committee-skeleton--meta" style="width:49%"></span>
+                        </span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        </div>
+        <!-- committee-skeleton:end -->
+        </div>
 
 
     </main>

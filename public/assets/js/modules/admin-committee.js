@@ -271,8 +271,11 @@ function buildStatFields() {
     if (!els.statsFields) return;
     els.statsFields.innerHTML = COMMITTEE_STAT_FIELDS.map(({ key, label, icon }) => `
         <div class="admin-event-field">
-            <label for="committee-stat-${key}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></label>
-            <input id="committee-stat-${key}" name="stat-${key}" type="number" inputmode="numeric" min="0" max="${COMMITTEE_STAT_MAX}" step="1" placeholder="Auto" />
+            <label for="committee-stat-${key}"><span>${label}</span></label>
+            <div class="committee-admin-input">
+                <i class="fa-solid ${icon}" aria-hidden="true"></i>
+                <input id="committee-stat-${key}" name="stat-${key}" type="number" inputmode="numeric" min="0" max="${COMMITTEE_STAT_MAX}" step="1" placeholder="Auto" />
+            </div>
         </div>`).join('');
 }
 

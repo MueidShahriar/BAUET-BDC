@@ -86,6 +86,7 @@ function memberCard(member, position) {
 function renderStats(tree, meta) {
     if (!els.stats) return;
     const stats = resolveCommitteeStats(tree, meta);
+    els.stats.removeAttribute('aria-hidden');
     els.stats.innerHTML = COMMITTEE_STAT_FIELDS.map(({ key, label, icon }) => `
         <div class="committee-stat">
             <dt>${label}</dt>
@@ -96,6 +97,7 @@ function renderStats(tree, meta) {
 
 function renderMeta(meta = {}) {
     meta ||= {};
+    document.querySelectorAll('[data-committee-skeleton]').forEach(element => element.remove());
     if (els.session) {
         els.session.textContent = meta.session || '';
         els.session.hidden = !meta.session;
@@ -109,6 +111,7 @@ function renderMeta(meta = {}) {
 
 function setStatus(message, tone = 'info') {
     if (!els.status) return;
+    els.status.classList.remove('sr-only');
     els.status.hidden = !message;
     els.status.dataset.tone = tone;
     els.status.innerHTML = message;
@@ -125,6 +128,7 @@ function render() {
     const hasMembers = tree.members.length > tree.unassigned.length;
     if (!hasMembers) {
         els.root.innerHTML = '';
+        els.root.removeAttribute('aria-busy');
         els.stats.hidden = true;
         setStatus('<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span>The committee list will be published here soon.</span>');
         return;
@@ -178,6 +182,7 @@ function render() {
     }).join('');
 
     els.root.innerHTML = groupsMarkup;
+    els.root.removeAttribute('aria-busy');
     observePhotos();
 }
 

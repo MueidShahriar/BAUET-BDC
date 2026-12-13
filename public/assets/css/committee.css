@@ -649,3 +649,135 @@ body.committee-page {
         box-shadow: none;
     }
 }
+
+/* Loading skeleton: same groups, positions and cards as the real page */
+.committee-skeleton {
+    display: block;
+    max-width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f3e7ee 0%, #fbf5f8 45%, #f3e7ee 90%);
+    background-size: 220% 100%;
+    animation: committee-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes committee-shimmer {
+    from { background-position: 110% 0; }
+    to { background-position: -110% 0; }
+}
+
+.committee-skeleton-root {
+    display: contents;
+}
+
+.committee-skeleton-stack {
+    display: grid;
+    flex: 1 1 auto;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.committee-skeleton--group {
+    max-width: 11rem;
+    height: 1.05rem;
+}
+
+.committee-skeleton--group-text {
+    max-width: 22rem;
+    height: 0.7rem;
+}
+
+.committee-position__title .committee-skeleton--heading {
+    flex: none;
+    height: 0.7rem;
+    min-width: 5.5rem;
+}
+
+.committee-card--skeleton {
+    pointer-events: none;
+}
+
+.committee-card--skeleton:hover {
+    border-color: var(--committee-border);
+    box-shadow: 0 4px 14px rgba(48, 22, 34, 0.06);
+    transform: none;
+}
+
+.committee-card--skeleton .committee-card__photo {
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #f0dde6;
+}
+
+/* Bars sit in boxes as tall as the real lines of text, so nothing moves when cards load. */
+.committee-skeleton--name {
+    height: 0.8rem;
+    margin: 0.17rem auto 0.15rem;
+}
+
+.committee-skeleton--role {
+    height: 1.05rem;
+    margin: 0.45rem auto 0;
+    background-color: var(--committee-chip);
+}
+
+.committee-skeleton--meta {
+    height: 0.62rem;
+    margin: 0.6rem auto 0.2rem;
+}
+
+.committee-skeleton--next.committee-skeleton--name {
+    margin-top: 0.3rem;
+}
+
+.committee-skeleton--next.committee-skeleton--meta {
+    margin-top: 0.4rem;
+}
+
+.committee-card--featured .committee-skeleton--name {
+    height: 0.9rem;
+}
+
+/* Hero placeholders sit on the dark plum background */
+.committee-skeleton--badge,
+.committee-skeleton--date,
+.committee-stat--skeleton .committee-skeleton {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0.1) 90%);
+    background-size: 220% 100%;
+}
+
+.committee-skeleton--badge {
+    width: 6.5rem;
+    height: 1.45rem;
+}
+
+.committee-skeleton--date {
+    width: 10rem;
+    height: 0.8rem;
+}
+
+.committee-skeleton--stat-label {
+    width: 3.8rem;
+    height: 0.6rem;
+    margin-top: 0.3rem;
+}
+
+.committee-skeleton--stat-value {
+    width: 2.6rem;
+    height: 1.1rem;
+}
+
+@media (max-width: 640px) {
+    .committee-skeleton--date {
+        width: 7rem;
+    }
+
+    /* Featured cards are full width on phones, so their names fit on one line. */
+    .committee-card--featured .committee-skeleton--next {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .committee-skeleton {
+        animation: none;
+    }
+}

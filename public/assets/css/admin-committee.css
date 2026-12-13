@@ -739,3 +739,30 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 #admin-panel .committee-admin [hidden] {
     display: none !important;
 }
+
+/* Field icons sit inside the text box, like the search box */
+.committee-admin-input {
+    position: relative;
+    min-width: 0;
+}
+
+.committee-admin-input > i {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 0.85rem;
+    color: #a1586f;
+    font-size: 0.8rem;
+    pointer-events: none;
+    transform: translateY(-50%);
+}
+
+#admin-panel .committee-admin .committee-admin-input > :is(input, select) {
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: 2.3rem;
+}
+
+#admin-panel .committee-admin .committee-admin-input:focus-within > i {
+    color: #8c2144;
+}

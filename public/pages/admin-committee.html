@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
     <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=83">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
-    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=4">
+    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=6">
 
     <meta name="description"
         content="Admin dashboard for managing donors, events and recent donations.">
@@ -32,7 +32,7 @@
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="committee">
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=143"></script>
+    <script type="module" src="../assets/js/app.js?v=144"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -178,16 +178,25 @@
                             </div>
                             <form id="committee-meta-form" class="committee-admin-meta">
                                 <div class="admin-event-field">
-                                    <label for="committee-session-input"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i><span>Session</span></label>
-                                    <input id="committee-session-input" name="session" type="text" maxlength="60" placeholder="e.g. Summer 2026" />
+                                    <label for="committee-session-input"><span>Session</span></label>
+                                    <div class="committee-admin-input">
+                                        <i class="fa-solid fa-calendar-week" aria-hidden="true"></i>
+                                        <input id="committee-session-input" name="session" type="text" maxlength="60" placeholder="e.g. Summer 2026" />
+                                    </div>
                                 </div>
                                 <div class="admin-event-field">
-                                    <label for="committee-effective-input"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i><span>Effective from</span></label>
-                                    <input id="committee-effective-input" name="effectiveDate" type="date" />
+                                    <label for="committee-effective-input"><span>Effective from</span></label>
+                                    <div class="committee-admin-input">
+                                        <i class="fa-solid fa-calendar-day" aria-hidden="true"></i>
+                                        <input id="committee-effective-input" name="effectiveDate" type="date" />
+                                    </div>
                                 </div>
                                 <div class="admin-event-field">
-                                    <label for="committee-reference-input"><i class="fa-solid fa-hashtag" aria-hidden="true"></i><span>Notice reference</span></label>
-                                    <input id="committee-reference-input" name="reference" type="text" maxlength="60" placeholder="e.g. BAUET BDC/N02" />
+                                    <label for="committee-reference-input"><span>Notice reference</span></label>
+                                    <div class="committee-admin-input">
+                                        <i class="fa-solid fa-hashtag" aria-hidden="true"></i>
+                                        <input id="committee-reference-input" name="reference" type="text" maxlength="60" placeholder="e.g. BAUET BDC/N02" />
+                                    </div>
                                 </div>
                                 <fieldset class="committee-admin-stats">
                                     <legend><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Numbers on the public page <small>Leave a box empty to count it automatically.</small></legend>
@@ -207,12 +216,18 @@
                             <form id="committee-position-form" class="committee-admin-position-form">
                                 <input type="hidden" name="id" />
                                 <div class="admin-event-field committee-admin-position-form__title">
-                                    <label for="committee-position-title"><i class="fa-solid fa-id-badge" aria-hidden="true"></i><span>Position title</span></label>
-                                    <input id="committee-position-title" name="title" type="text" maxlength="80" required placeholder="e.g. Volunteer Coordinator" />
+                                    <label for="committee-position-title"><span>Position title</span></label>
+                                    <div class="committee-admin-input">
+                                        <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
+                                        <input id="committee-position-title" name="title" type="text" maxlength="80" required placeholder="e.g. Volunteer Coordinator" />
+                                    </div>
                                 </div>
                                 <div class="admin-event-field">
-                                    <label for="committee-position-group"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Section</span></label>
-                                    <select id="committee-position-group" name="group"></select>
+                                    <label for="committee-position-group"><span>Section</span></label>
+                                    <div class="committee-admin-input">
+                                        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                                        <select id="committee-position-group" name="group"></select>
+                                    </div>
                                 </div>
                                 <label class="committee-admin-check">
                                     <input type="checkbox" name="featured" />
@@ -252,25 +267,40 @@
                                 </div>
                                 <div class="committee-admin-member-form__fields">
                                     <div class="admin-event-field admin-event-field--full">
-                                        <label for="committee-member-name"><i class="fa-solid fa-user" aria-hidden="true"></i><span>Full name</span></label>
-                                        <input id="committee-member-name" name="name" type="text" maxlength="100" required autocomplete="off" />
+                                        <label for="committee-member-name"><span>Full name</span></label>
+                                        <div class="committee-admin-input">
+                                            <i class="fa-solid fa-user" aria-hidden="true"></i>
+                                            <input id="committee-member-name" name="name" type="text" maxlength="100" required autocomplete="off" />
+                                        </div>
                                     </div>
                                     <div class="admin-event-field admin-event-field--full">
-                                        <label for="committee-member-position"><i class="fa-solid fa-id-badge" aria-hidden="true"></i><span>Position</span></label>
-                                        <select id="committee-member-position" name="positionId" required></select>
+                                        <label for="committee-member-position"><span>Position</span></label>
+                                        <div class="committee-admin-input">
+                                            <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
+                                            <select id="committee-member-position" name="positionId" required></select>
+                                        </div>
                                     </div>
                                     <div class="admin-event-field">
-                                        <label for="committee-member-department"><i class="fa-solid fa-building-columns" aria-hidden="true"></i><span>Department</span></label>
-                                        <input id="committee-member-department" name="department" type="text" maxlength="20" list="committee-department-list" placeholder="e.g. CSE" autocomplete="off" />
+                                        <label for="committee-member-department"><span>Department</span></label>
+                                        <div class="committee-admin-input">
+                                            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                                            <input id="committee-member-department" name="department" type="text" maxlength="20" list="committee-department-list" placeholder="e.g. CSE" autocomplete="off" />
+                                        </div>
                                         <datalist id="committee-department-list"></datalist>
                                     </div>
                                     <div class="admin-event-field">
-                                        <label for="committee-member-batch"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>Batch <small>(optional)</small></span></label>
-                                        <input id="committee-member-batch" name="batch" type="text" maxlength="20" placeholder="e.g. 16th" autocomplete="off" />
+                                        <label for="committee-member-batch"><span>Batch <small>(optional)</small></span></label>
+                                        <div class="committee-admin-input">
+                                            <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+                                            <input id="committee-member-batch" name="batch" type="text" maxlength="20" placeholder="e.g. 16th" autocomplete="off" />
+                                        </div>
                                     </div>
                                     <div class="admin-event-field admin-event-field--full">
-                                        <label for="committee-member-designation"><i class="fa-solid fa-briefcase" aria-hidden="true"></i><span>Designation <small>(optional, for faculty)</small></span></label>
-                                        <input id="committee-member-designation" name="designation" type="text" maxlength="80" placeholder="e.g. Lecturer" autocomplete="off" />
+                                        <label for="committee-member-designation"><span>Designation <small>(optional, for faculty)</small></span></label>
+                                        <div class="committee-admin-input">
+                                            <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+                                            <input id="committee-member-designation" name="designation" type="text" maxlength="80" placeholder="e.g. Lecturer" autocomplete="off" />
+                                        </div>
                                     </div>
                                     <div class="committee-admin-form-actions">
                                         <button type="submit" id="committee-member-submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><span id="committee-member-submit-label">Add Member</span></button>
