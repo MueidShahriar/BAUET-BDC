@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
     <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=83">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
-    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=6">
+    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=7">
 
     <meta name="description"
         content="Admin dashboard for managing donors, events and recent donations.">
@@ -32,7 +32,7 @@
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="committee">
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=144"></script>
+    <script type="module" src="../assets/js/app.js?v=145"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -274,10 +274,15 @@
                                         </div>
                                     </div>
                                     <div class="admin-event-field admin-event-field--full">
-                                        <label for="committee-member-position"><span>Position</span></label>
-                                        <div class="committee-admin-input">
+                                        <label for="committee-member-position"><span>Position <small>(choose from the list or type a new one)</small></span></label>
+                                        <div class="committee-admin-input committee-admin-input--combo">
                                             <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
-                                            <select id="committee-member-position" name="positionId" required></select>
+                                            <input id="committee-member-position" name="positionTitle" type="text" list="committee-position-options" maxlength="80" autocomplete="off" placeholder="Choose or type a position" aria-describedby="committee-member-new-position" />
+                                        </div>
+                                        <datalist id="committee-position-options"></datalist>
+                                        <div id="committee-member-new-position" class="committee-admin-new-position" hidden>
+                                            <span><i class="fa-solid fa-circle-plus" aria-hidden="true"></i> New position, added when you save. Section:</span>
+                                            <select id="committee-member-new-group" aria-label="Section for the new position"></select>
                                         </div>
                                     </div>
                                     <div class="admin-event-field">

@@ -766,3 +766,50 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 #admin-panel .committee-admin .committee-admin-input:focus-within > i {
     color: #8c2144;
 }
+
+/* Position box: pick from the list or type a new position */
+#admin-panel .committee-admin .committee-admin-input--combo > input {
+    padding-right: 2.2rem;
+}
+
+#admin-panel .committee-admin .committee-admin-input--combo > input::-webkit-calendar-picker-indicator {
+    display: block;
+    opacity: 0.55;
+    cursor: pointer;
+}
+
+#admin-panel .committee-admin .committee-admin-input--combo > input:hover::-webkit-calendar-picker-indicator,
+#admin-panel .committee-admin .committee-admin-input--combo > input:focus::-webkit-calendar-picker-indicator {
+    opacity: 0.9;
+}
+
+.committee-admin-new-position {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px dashed #ecc7d3;
+    border-radius: 0.65rem;
+    background: #fdf5f8;
+    color: #6b2149;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.committee-admin-new-position[hidden] {
+    display: none;
+}
+
+.committee-admin-new-position i {
+    color: #8c2144;
+}
+
+#admin-panel .committee-admin .committee-admin-new-position select {
+    width: auto;
+    min-width: 10rem;
+    min-height: 2.2rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.82rem;
+}

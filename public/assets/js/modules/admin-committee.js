@@ -329,16 +329,35 @@ function saveMeta(event) {
 
 /* ---------- positions ---------- */
 
-function renderPositionOptions(current) {
+const normalizeTitle = title => cleanText(title, 80).toLowerCase();
+
+/** The existing position with this title (any capitalisation), if there is one. */
+function findPositionByTitle(title) {
+    const wanted = normalizeTitle(title);
+    if (!wanted) return null;
+    const match = Object.entries(data.positions || {}).find(([, position]) => normalizeTitle(position.title) === wanted);
+    return match ? { id: match[0], ...match[1] } : null;
+}
+
+/** What the admin typed or picked; while the box is focused, the previous value is kept aside. */
+function typedPositionTitle() {
+    return cleanText(els.memberPosition.value || els.memberPosition.dataset.previous || '', 80);
+}
+
+/** Shows the "new position" hint (with a section picker) when the typed title doesn't exist yet. */
+function updateNewPositionHint() {
+    if (!els.newPositionRow) return;
+    const title = cleanText(els.memberPosition.value, 80);
+    els.newPositionRow.hidden = !title || Boolean(findPositionByTitle(title));
+}
+
+function renderPositionOptions() {
     if (!els.memberPosition) return;
     const { groups } = tree();
-    const selected = current ?? els.memberPosition.value;
-    els.memberPosition.innerHTML = '<option value="">Select a position</option>' + groups
-        .filter(group => group.positions.length)
-        .map(group => `<optgroup label="${escapeHtml(group.label)}">${group.positions
-            .map(position => `<option value="${escapeHtml(position.id)}">${escapeHtml(position.title)}</option>`).join('')}</optgroup>`)
-        .join('');
-    els.memberPosition.value = selected && data.positions?.[selected] ? selected : '';
+    // The label shows which section a position belongs to.
+    els.positionOptions.innerHTML = groups.flatMap(group => group.positions.map(position =>
+        `<option value="${escapeHtml(position.title)}">${escapeHtml(group.label)}</option>`)).join('');
+    updateNewPositionHint();
 
     const filterValue = memberFilters.positionId;
     els.memberFilterPosition.innerHTML = '<option value="">All positions</option>' + groups
@@ -615,6 +634,9 @@ function updatePreviewInitials() {
 
 function resetMemberForm() {
     els.memberForm.reset();
+    delete els.memberPosition.dataset.previous;
+    els.memberPosition.placeholder = 'Choose or type a position';
+    if (els.newPositionRow) els.newPositionRow.hidden = true;
     memberForm.editingId = '';
     memberForm.pendingPhoto = null;
     memberForm.removePhoto = false;
@@ -634,7 +656,10 @@ function editMember(memberId) {
     memberForm.pendingPhoto = null;
     memberForm.removePhoto = false;
     form.name.value = member.name || '';
-    els.memberPosition.value = data.positions?.[member.positionId] ? member.positionId : '';
+    delete els.memberPosition.dataset.previous;
+    els.memberPosition.placeholder = 'Choose or type a position';
+    els.memberPosition.value = data.positions?.[member.positionId]?.title || '';
+    updateNewPositionHint();
     form.department.value = member.department || '';
     form.batch.value = member.batch || '';
     form.designation.value = member.designation || '';
@@ -689,9 +714,24 @@ function saveMember(event) {
     if (!requireAdmin() || memberForm.busy) return;
     const form = els.memberForm.elements;
     const name = cleanText(form.name.value, 100);
-    const positionId = els.memberPosition.value;
+    const positionTitle = typedPositionTitle();
     if (!name) { form.name.focus(); return; }
-    if (!positionId || !data.positions?.[positionId]) { els.memberPosition.focus(); return; }
+    if (!positionTitle) {
+        showModalMessage('success-modal', 'Choose a position from the list, or type a new one.', 'Position Needed');
+        return;
+    }
+    // A title that doesn't exist yet becomes a new position, saved together with the member.
+    const updates = {};
+    let positionId = findPositionByTitle(positionTitle)?.id;
+    const newPosition = !positionId;
+    if (newPosition) {
+        const group = els.newPositionGroup?.value === 'advisory' ? 'advisory' : 'executive';
+        positionId = newKey('positions');
+        const order = Object.values(data.positions || {})
+            .filter(position => position.group === group)
+            .reduce((max, position) => Math.max(max, Number(position.order) || 0), 0) + 10;
+        updates[`positions/${positionId}`] = { title: positionTitle, group, order, featured: false };
+    }
 
     const id = memberForm.editingId;
     const existing = id ? data.members?.[id] : null;
@@ -704,7 +744,6 @@ function saveMember(event) {
     const memberId = id || newKey('members');
     let hasPhoto = Boolean(existing?.hasPhoto);
     let photoVersion = Number(existing?.photoVersion) || 0;
-    const updates = {};
     if (memberForm.pendingPhoto) {
         hasPhoto = true;
         photoVersion = Date.now();
@@ -729,7 +768,8 @@ function saveMember(event) {
     openDropdowns.add(positionId);
     write(updates)
         .then(() => {
-            showAdminSuccessToast(id ? `${name} updated.` : `${name} added to the committee.`);
+            const done = id ? `${name} updated` : `${name} added to the committee`;
+            showAdminSuccessToast(newPosition ? `${done}, with the new position "${positionTitle}".` : `${done}.`);
             resetMemberForm();
         })
         .catch(error => reportError(id ? 'update the member' : 'add the member', error))
@@ -790,6 +830,9 @@ function cacheElements() {
         memberForm: byId('committee-member-form'),
         memberFormTitle: byId('committee-member-form-title'),
         memberPosition: byId('committee-member-position'),
+        positionOptions: byId('committee-position-options'),
+        newPositionRow: byId('committee-member-new-position'),
+        newPositionGroup: byId('committee-member-new-group'),
         memberSubmit: byId('committee-member-submit'),
         memberSubmitLabel: byId('committee-member-submit-label'),
         memberCancel: byId('committee-member-cancel'),
@@ -813,6 +856,10 @@ function bindEvents() {
     groupSelect.innerHTML = COMMITTEE_GROUPS
         .map(group => `<option value="${group.id}">${escapeHtml(group.label)}</option>`).join('');
     groupSelect.value = 'executive';
+    if (els.newPositionGroup) {
+        els.newPositionGroup.innerHTML = groupSelect.innerHTML;
+        els.newPositionGroup.value = 'executive';
+    }
     buildStatFields();
 
     els.metaForm.addEventListener('submit', saveMeta);
@@ -821,6 +868,25 @@ function bindEvents() {
     els.memberForm.addEventListener('submit', saveMember);
     els.memberCancel.addEventListener('click', resetMemberForm);
     els.memberForm.elements.name.addEventListener('input', updatePreviewInitials);
+    // Position box: the list only suggests matches for what is typed, so clear it on
+    // focus (keeping the old value as a hint) to show every position, and put it back
+    // if nothing new is chosen.
+    els.memberPosition.addEventListener('focus', () => {
+        const current = els.memberPosition.value;
+        if (!current || !findPositionByTitle(current)) return;
+        els.memberPosition.dataset.previous = current;
+        els.memberPosition.placeholder = current;
+        els.memberPosition.value = '';
+    });
+    els.memberPosition.addEventListener('blur', () => {
+        if (!els.memberPosition.value.trim() && els.memberPosition.dataset.previous) {
+            els.memberPosition.value = els.memberPosition.dataset.previous;
+        }
+        delete els.memberPosition.dataset.previous;
+        els.memberPosition.placeholder = 'Choose or type a position';
+        updateNewPositionHint();
+    });
+    els.memberPosition.addEventListener('input', updateNewPositionHint);
     els.photoInput.addEventListener('change', handlePhotoChoice);
     els.photoRemove.addEventListener('click', removeChosenPhoto);
 
