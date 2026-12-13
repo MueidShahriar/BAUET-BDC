@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v359';
+const CACHE_VERSION = 'v360';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -17,7 +17,7 @@ const PRECACHE_URLS = [
   '/assets/css/home.css?v=14',
   '/assets/css/home-sections.css?v=13',
   '/assets/css/footer.css?v=5',
-  '/assets/css/site-navbar.css?v=14',
+  '/assets/css/site-navbar.css?v=15',
   '/assets/css/login.css?v=4',
   '/assets/js/modules/header.js?v=20',
   '/assets/js/modules/language-ui.js?v=8',
@@ -32,14 +32,14 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=135',
+  '/assets/js/app.js?v=136',
   '/assets/js/modules/admin-toast.js?v=1',
   '/assets/js/modules/pdf-report.js?v=11',
   '/assets/js/modules/footer.js?v=4',
   '/assets/js/modules/feedback.js?v=1',
   '/assets/js/pages/search.js?v=51',
-  '/assets/js/modules/chatbot.js?v=17',
-  '/assets/js/modules/community-chat.js?v=4',
+  '/assets/js/modules/chatbot.js?v=18',
+  '/assets/js/modules/community-chat.js?v=5',
   '/assets/js/modules/blood-request-api.js?v=2',
   '/assets/js/modules/chat-intents.js?v=1',
   '/assets/js/modules/search.js?v=45',

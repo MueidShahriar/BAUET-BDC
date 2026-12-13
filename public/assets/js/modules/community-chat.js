@@ -108,7 +108,7 @@ export function initCommunityChat(panel) {
         };
         const cards = messages.map(message => {
             const card = document.createElement('article');
-            card.className = 'community-chat-message';
+            card.className = 'chatbot-message community-chat-message';
             if (Number.isInteger(message.color)) card.dataset.color = message.color;
             if (message.own === true) card.dataset.own = 'true';
             const heading = document.createElement('div');
@@ -133,6 +133,7 @@ export function initCommunityChat(panel) {
                 heading.append(button);
             }
             const text = document.createElement('p');
+            text.className = 'chatbot-message-body';
             text.textContent = message.text;
             const time = document.createElement('time');
             time.className = 'community-chat-message__time';
@@ -215,7 +216,7 @@ export function initCommunityChat(panel) {
         feed.setAttribute('aria-label', translate('Public chat messages', 'পাবলিক চ্যাটের মেসেজ'));
         older.textContent = translate('Older messages', 'পুরোনো মেসেজ');
         latest.textContent = translate('Latest messages', 'সর্বশেষ মেসেজ');
-        input.placeholder = translate('Write a public message…', 'পাবলিক মেসেজ লিখুন…');
+        input.placeholder = translate('Write a message…', 'বার্তা লিখুন…');
         input.setAttribute('aria-label', translate('Your public message', 'আপনার পাবলিক মেসেজ'));
         send.setAttribute('aria-label', translate('Send public message', 'পাবলিক মেসেজ পাঠান'));
         render();
