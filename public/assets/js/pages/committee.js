@@ -18,13 +18,14 @@ import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { escapeHtml } from "../modules/utils.js?v=1";
 import {
     COMMITTEE_ROOT, COMMITTEE_STAT_FIELDS, buildCommitteeTree, getInitials, describeMember,
-    formatCommitteeDate, createPhotoLoader, buildOfficialSeedUpdate, resolveCommitteeStats
-} from "../modules/committee-data.js?v=2";
+    formatCommitteeDate, createPhotoLoader, buildOfficialCommitteeData, resolveCommitteeStats
+} from "../modules/committee-data.js?v=3";
+import { fetchCommitteeFromServer, committeePhotoUrl, isPermissionError } from "../modules/committee-api.js?v=1";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const database = getDatabase(app);
-const loadPhoto = createPhotoLoader(database, { ref, get });
+let loadPhoto = createPhotoLoader(database, { ref, get });
 
 const view = {
     meta: undefined,
@@ -38,15 +39,7 @@ let photoObserver;
 
 // The official notice, shown until an admin saves the committee to the database
 // (or if the database can't be read), so the page is never empty.
-const officialCommittee = (() => {
-    const flat = buildOfficialSeedUpdate();
-    const data = { meta: flat.meta, positions: {}, members: {} };
-    Object.entries(flat).forEach(([path, value]) => {
-        const [kind, id] = path.split('/');
-        if (id) data[kind][id] = value;
-    });
-    return data;
-})();
+const officialCommittee = buildOfficialCommitteeData();
 
 function hasEntries(value) {
     return Boolean(value && typeof value === 'object' && Object.keys(value).length);
@@ -196,6 +189,7 @@ function showPhoto(slot) {
         const img = new Image();
         img.alt = '';
         img.decoding = 'async';
+        img.onerror = () => img.remove();
         img.src = src;
         img.addEventListener('load', () => slot.classList.add('has-photo'), { once: true });
         slot.append(img);
@@ -219,8 +213,32 @@ function observePhotos() {
     slots.forEach(slot => photoObserver.observe(slot));
 }
 
+let serverFallback = null;
+
+/** The live rules refused the browser: read the committee from the site's server instead. */
+function loadFromServer(reason) {
+    serverFallback ||= fetchCommitteeFromServer()
+        .then(committee => {
+            loadPhoto = (memberId, version) => Promise.resolve(committeePhotoUrl(memberId, version));
+            view.meta = committee.meta ?? null;
+            view.positions = committee.positions || {};
+            view.members = committee.members || {};
+            view.error = false;
+            render();
+        })
+        .catch(error => {
+            console.error('Failed to load the executive committee:', reason, error);
+            view.error = true;
+            render();
+        });
+}
+
 function subscribe() {
     const fail = error => {
+        if (isPermissionError(error)) {
+            loadFromServer(error);
+            return;
+        }
         console.error('Failed to load the executive committee:', error);
         view.error = true;
         render();

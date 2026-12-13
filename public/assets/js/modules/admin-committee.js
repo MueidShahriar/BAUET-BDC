@@ -9,8 +9,11 @@ import { showAdminSuccessToast } from './admin-toast.js?v=1';
 import {
     COMMITTEE_ROOT, COMMITTEE_GROUPS, COMMITTEE_STAT_FIELDS, COMMITTEE_STAT_MAX, getGroup,
     buildCommitteeTree, getInitials, describeMember, createPhotoLoader, buildOfficialSeedUpdate,
-    countCommitteeStats, readStatOverride
-} from './committee-data.js?v=2';
+    countCommitteeStats, readStatOverride, buildOfficialCommitteeData
+} from './committee-data.js?v=3';
+import {
+    fetchCommitteeFromServer, saveCommitteeOnServer, committeePhotoUrl, isPermissionError
+} from './committee-api.js?v=1';
 
 // Photos are stored as data URLs; anything the admin picks is shrunk to fit this.
 const PHOTO_TARGET_BYTES = 95 * 1024;
@@ -22,6 +25,13 @@ let database;
 let loadPhoto;
 const data = { meta: undefined, positions: undefined, members: undefined };
 let seedAttempted = false;
+// True when the live Firebase rules refuse the committee: reads and saves then go
+// through the site's server (committee-service.js), which uses Firebase Admin.
+let viaServer = false;
+let serverSwitch = null;
+// True when neither Firebase nor the server can be reached: the official list is
+// shown, but nothing can be saved.
+let blocked = false;
 const els = {};
 const memberForm = { editingId: '', pendingPhoto: null, removePhoto: false, busy: false };
 const memberFilters = { search: '', positionId: '' };
@@ -33,7 +43,13 @@ const ORPHAN_DROPDOWN = '__no-position';
 
 const isAdmin = () => Boolean(state.currentUser) && state.currentUserRole === 'admin';
 
+const BLOCKED_MESSAGE = 'The committee cannot be saved right now: Firebase refused the change and the site server could not be reached. Check your connection (or start the server with npm start when testing locally) and refresh this page.';
+
 function requireAdmin() {
+    if (blocked) {
+        showModalMessage('success-modal', BLOCKED_MESSAGE, 'Saving Is Blocked');
+        return false;
+    }
     if (isAdmin()) return true;
     showModalMessage('success-modal', 'You do not have permission to perform this action.', 'Permission Denied');
     return false;
@@ -41,14 +57,51 @@ function requireAdmin() {
 
 function reportError(action, error) {
     console.error(`Committee: failed to ${action}:`, error);
-    const hint = isPermissionError(error)
-        ? ' The database refused the change. Make sure the latest rules in firebase-rules/realtime-database.rules.json are deployed.'
+    const hint = isPermissionError(error) || error?.status === 403
+        ? ' Only admins can change the committee. Sign out and in again, then retry.'
         : '';
     showModalMessage('success-modal', `Failed to ${action}: ${error?.message || error}.${hint}`, 'Error');
 }
 
-function write(updates) {
-    return update(ref(database, COMMITTEE_ROOT), updates);
+/** Saves straight to Firebase; if the rules refuse, saves through the site's server. */
+async function write(updates) {
+    if (!viaServer) {
+        try {
+            return await update(ref(database, COMMITTEE_ROOT), updates);
+        } catch (error) {
+            if (!isPermissionError(error)) throw error;
+            await switchToServer(error);
+        }
+    }
+    await saveCommitteeOnServer(updates, state.currentUser);
+    await refreshFromServer();
+}
+
+async function refreshFromServer() {
+    const committee = await fetchCommitteeFromServer();
+    blocked = false;
+    if (els.blockedBanner) els.blockedBanner.hidden = true;
+    data.meta = committee.meta ?? null;
+    data.positions = committee.positions || {};
+    data.members = committee.members || {};
+    renderMetaForm();
+    renderAll();
+    maybeSaveOfficialList();
+}
+
+/** The live rules refused the browser: from now on use the site's server. */
+function switchToServer(reason) {
+    if (!serverSwitch) {
+        console.warn('Committee: Firebase refused direct access, using the site server instead.', reason?.message || reason);
+        viaServer = true;
+        loadPhoto = (memberId, version) => Promise.resolve(committeePhotoUrl(memberId, version));
+        serverSwitch = refreshFromServer().catch(useOfficialListWhileBlocked);
+        // Pick up changes made by other admins when coming back to this tab.
+        window.addEventListener('focus', () => {
+            if (!memberForm.busy) refreshFromServer().catch(error => console.warn('Committee: refresh failed:', error));
+        });
+    }
+    return serverSwitch;
 }
 
 function newKey(path) {
@@ -179,6 +232,7 @@ function hydrateAvatars(scope) {
             if (!src || !slot.isConnected || slot.querySelector('img')) return;
             const img = new Image();
             img.alt = '';
+            img.onerror = () => img.remove();
             img.src = src;
             slot.append(img);
         });
@@ -192,7 +246,7 @@ function hydrateAvatars(scope) {
  * (from the notice) to the database so every entry can be edited right away.
  */
 function maybeSaveOfficialList() {
-    if (seedAttempted || !isAdmin()) return;
+    if (seedAttempted || blocked || !isAdmin()) return;
     if (data.meta === undefined || data.positions === undefined || data.members === undefined) return;
     if (data.meta?.initialized || Object.keys(data.positions).length || Object.keys(data.members).length) return;
     seedAttempted = true;
@@ -740,6 +794,7 @@ function cacheElements() {
         memberCount: byId('committee-member-count'),
         memberSearch: byId('committee-member-search'),
         memberFilterPosition: byId('committee-member-filter-position'),
+        blockedBanner: byId('committee-blocked-banner'),
         dropdownToggle: byId('committee-member-toggle-all'),
         departmentList: byId('committee-department-list'),
         photoPreview: byId('committee-photo-preview'),
@@ -811,19 +866,25 @@ function bindEvents() {
     });
 }
 
-function isPermissionError(error) {
-    return /permission/i.test(`${error?.code || ''} ${error?.message || ''}`);
-}
-
 function showLoadError(error) {
     console.error('Committee: failed to load data:', error);
-    const message = isPermissionError(error)
-        ? `<p class="committee-admin-empty committee-admin-empty--error"><strong>Firebase is blocking the committee data.</strong><br>
-            The database rules for the committee are not live yet, so nothing can be read or saved.
-            Deploy them with <code>firebase deploy --only database</code>, then refresh this page.</p>`
-        : '<p class="committee-admin-empty committee-admin-empty--error">Couldn’t load the committee. Refresh the page to try again.</p>';
+    const message = '<p class="committee-admin-empty committee-admin-empty--error">Couldn’t load the committee. Refresh the page to try again.</p>';
     if (els.positionList) els.positionList.innerHTML = message;
     if (els.memberList) els.memberList.innerHTML = message;
+}
+
+/** Neither Firebase nor the server answered: show the official list so every card is still visible. */
+function useOfficialListWhileBlocked(error) {
+    console.error('Committee: could not load the committee from Firebase or the server:', error);
+    if (blocked) return;
+    blocked = true;
+    const official = buildOfficialCommitteeData();
+    data.meta = official.meta;
+    data.positions = official.positions;
+    data.members = official.members;
+    if (els.blockedBanner) els.blockedBanner.hidden = false;
+    renderMetaForm();
+    renderAll();
 }
 
 export function initAdminCommittee({ database: db, onReady } = {}) {
@@ -842,7 +903,8 @@ export function initAdminCommittee({ database: db, onReady } = {}) {
         onReady?.();
     };
     const fail = error => {
-        showLoadError(error);
+        if (isPermissionError(error)) switchToServer(error);
+        else showLoadError(error);
         if (!ready) {
             ready = true;
             onReady?.();
@@ -853,7 +915,10 @@ export function initAdminCommittee({ database: db, onReady } = {}) {
         data.meta = snapshot.val();
         renderMetaForm();
         maybeSaveOfficialList();
-    }, error => console.error('Committee: failed to load details:', error));
+    }, error => {
+        if (isPermissionError(error)) switchToServer(error);
+        else console.error('Committee: failed to load details:', error);
+    });
     onValue(ref(database, `${COMMITTEE_ROOT}/positions`), snapshot => {
         data.positions = snapshot.val() || {};
         renderAll();

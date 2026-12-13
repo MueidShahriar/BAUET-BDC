@@ -7,6 +7,7 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp, registerBloodRequestRoutes } = require('./blood-request-service');
 const { registerCommunityChatRoutes } = require('./community-chat-service');
+const { registerCommitteeRoutes } = require('./committee-service');
 const { headers: [{ headers: securityHeaders }] } = require('./vercel.json');
 
 dotenv.config();
@@ -83,6 +84,7 @@ app.use(express.static(publicDirectory, {
 
 const jsonBody = express.json({ limit: '64kb' });
 app.post('/api/blood-requests', express.json({ limit: '8mb', inflate: false }));
+app.post('/api/admin/committee', express.json({ limit: '1mb' }));
 app.use(['/api', '/chat'], jsonBody);
 app.use((error, _req, res, next) => {
   if (!error.type) return next(error);
@@ -91,6 +93,7 @@ app.use((error, _req, res, next) => {
 });
 registerBloodRequestRoutes(app);
 registerCommunityChatRoutes(app);
+registerCommitteeRoutes(app);
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });

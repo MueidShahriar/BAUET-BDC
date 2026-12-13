@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
     <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=83">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
-    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=2">
+    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=4">
 
     <meta name="description"
         content="Admin dashboard for managing donors, events and recent donations.">
@@ -32,7 +32,7 @@
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="committee">
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=141"></script>
+    <script type="module" src="../assets/js/app.js?v=143"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -162,6 +162,13 @@
                         </a>
                     </header>
                     <div id="admin-section-committee" class="committee-admin" data-panel="committee">
+                        <div id="committee-blocked-banner" class="committee-admin-blocked" role="alert" hidden>
+                            <i class="fa-solid fa-plug-circle-exclamation" aria-hidden="true"></i>
+                            <div>
+                                <strong>Couldn’t reach the committee data.</strong>
+                                <p>Showing the official list from the notice for now. Saving starts working again once the connection is back; refresh this page to retry.</p>
+                            </div>
+                        </div>
 
 
                         <section class="admin-panel-card committee-admin-card" aria-labelledby="committee-meta-title">

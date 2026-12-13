@@ -267,6 +267,17 @@ export function buildOfficialSeedUpdate() {
     return buildSeedUpdate(() => `official-${String(++next).padStart(3, '0')}`);
 }
 
+/** The official list as { meta, positions, members }, the same shape as the database. */
+export function buildOfficialCommitteeData() {
+    const flat = buildOfficialSeedUpdate();
+    const data = { meta: { ...flat.meta }, positions: {}, members: {} };
+    Object.entries(flat).forEach(([path, value]) => {
+        const [kind, id] = path.split('/');
+        if (id && data[kind]) data[kind][id] = value;
+    });
+    return data;
+}
+
 /** Builds one multi-path update (relative to COMMITTEE_ROOT) for the official list. */
 export function buildSeedUpdate(newKey, seed = OFFICIAL_COMMITTEE_SEED) {
     const updates = { meta: { ...seed.meta } };
