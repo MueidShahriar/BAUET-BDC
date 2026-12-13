@@ -1,14 +1,20 @@
 // Talks to the site's own server (committee-service.js) for the executive committee.
 // Used when the Firebase rules do not let the browser read or write the committee directly.
-const LOCAL_API_ORIGIN = 'http://localhost:3000';
+// Same local servers as public-records.js: `npm start` (port 3000) or, next to the
+// editor's Live Preview, `npm run dev:preview` (port 3010).
+const EDITOR_API_ORIGIN = 'http://127.0.0.1:3010';
+const LEGACY_API_ORIGIN = 'http://localhost:3000';
 
 let activeOrigin = null;
 
 function candidateOrigins() {
     if (activeOrigin !== null) return [activeOrigin];
-    const { hostname, origin } = window.location;
-    const local = ['localhost', '127.0.0.1', '0.0.0.0'].includes(hostname);
-    return local && origin !== LOCAL_API_ORIGIN ? [origin, LOCAL_API_ORIGIN] : [origin];
+    const { hostname, origin, pathname } = window.location;
+    if (!['localhost', '127.0.0.1', '0.0.0.0'].includes(hostname)) return [origin];
+    const origins = pathname.startsWith('/public/')
+        ? [EDITOR_API_ORIGIN, origin, LEGACY_API_ORIGIN]
+        : [origin, LEGACY_API_ORIGIN, EDITOR_API_ORIGIN];
+    return [...new Set(origins)];
 }
 
 async function request(path, options = {}) {

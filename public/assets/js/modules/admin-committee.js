@@ -13,7 +13,7 @@ import {
 } from './committee-data.js?v=4';
 import {
     fetchCommitteeFromServer, saveCommitteeOnServer, committeePhotoUrl, isPermissionError
-} from './committee-api.js?v=1';
+} from './committee-api.js?v=2';
 
 // Photos are stored as data URLs; anything the admin picks is shrunk to fit this.
 const PHOTO_TARGET_BYTES = 95 * 1024;
@@ -678,7 +678,7 @@ function setPhotoPreview(src, note = '') {
         preview.append(img);
     }
     els.photoRemove.hidden = !src;
-    els.photoNote.textContent = note || 'Any size works: photos are cropped square and compressed to under 100 KB.';
+    els.photoNote.textContent = note || 'Tap the camera to add a photo. Any size works; it is compressed to under 100 KB.';
 }
 
 function updatePreviewInitials() {

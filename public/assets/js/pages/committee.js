@@ -20,7 +20,7 @@ import {
     COMMITTEE_ROOT, COMMITTEE_STAT_FIELDS, buildCommitteeTree, getInitials,
     formatCommitteeDate, createPhotoLoader, buildOfficialCommitteeData, resolveCommitteeStats
 } from "../modules/committee-data.js?v=4";
-import { fetchCommitteeFromServer, committeePhotoUrl, isPermissionError } from "../modules/committee-api.js?v=1";
+import { fetchCommitteeFromServer, committeePhotoUrl, isPermissionError } from "../modules/committee-api.js?v=2";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
