@@ -8,7 +8,7 @@ import { showModalMessage, attachConfirmHandler, closeModal } from './modals.js'
 import { showAdminSuccessToast } from './admin-toast.js?v=1';
 import {
     COMMITTEE_ROOT, COMMITTEE_GROUPS, COMMITTEE_STAT_FIELDS, COMMITTEE_STAT_MAX, getGroup,
-    buildCommitteeTree, getInitials, describeMember, createPhotoLoader, buildOfficialSeedUpdate,
+    buildCommitteeTree, getInitials, createPhotoLoader, buildOfficialSeedUpdate,
     countCommitteeStats, readStatOverride, buildOfficialCommitteeData
 } from './committee-data.js?v=3';
 import {
@@ -511,22 +511,37 @@ function memberMatches(member) {
 
 function memberRow(member, siblings, index, positionTitle) {
     const name = escapeHtml(member.name);
-    const details = describeMember(member);
+    const id = escapeHtml(member.id);
     const canMove = !memberFilters.search && siblings.length > 1;
+    const batch = member.batch ? (/batch/i.test(member.batch) ? member.batch : `${member.batch} batch`) : '';
+    const tags = [
+        positionTitle ? `<span class="committee-admin-tag committee-admin-tag--warning"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>${escapeHtml(positionTitle)}</span>` : '',
+        member.department ? `<span class="committee-admin-tag"><i class="fa-solid fa-building-columns" aria-hidden="true"></i>${escapeHtml(member.department)}</span>` : '',
+        batch ? `<span class="committee-admin-tag"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>${escapeHtml(batch)}</span>` : '',
+        member.hasPhoto ? '' : '<span class="committee-admin-tag committee-admin-tag--muted"><i class="fa-solid fa-camera" aria-hidden="true"></i>No photo</span>'
+    ].join('');
     return `
-        <li class="committee-admin-row committee-admin-row--member${memberForm.editingId === member.id ? ' is-editing' : ''}">
-            ${canMove ? `<div class="committee-admin-order">
-                <button type="button" class="committee-admin-icon-btn" data-member-move="-1" data-id="${escapeHtml(member.id)}" ${index === 0 ? 'disabled' : ''} aria-label="Move ${name} up"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
-                <button type="button" class="committee-admin-icon-btn" data-member-move="1" data-id="${escapeHtml(member.id)}" ${index === siblings.length - 1 ? 'disabled' : ''} aria-label="Move ${name} down"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
-            </div>` : '<div class="committee-admin-order" aria-hidden="true"></div>'}
-            ${avatarMarkup(member)}
-            <div class="committee-admin-row__body">
-                <span class="committee-admin-row__title">${name}</span>
-                <span class="committee-admin-row__meta">${[positionTitle, details].filter(Boolean).map(text => escapeHtml(text)).join(' · ') || '<span class="committee-admin-muted">No details</span>'}${member.hasPhoto ? '' : ' · <span class="committee-admin-muted">No photo</span>'}</span>
+        <li class="committee-admin-row committee-admin-member${memberForm.editingId === member.id ? ' is-editing' : ''}">
+            <div class="committee-admin-member__main">
+                <span class="committee-admin-member__avatar">
+                    ${avatarMarkup(member)}
+                    ${member.hasPhoto ? '' : '<span class="committee-admin-member__badge" title="No photo yet"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>'}
+                </span>
+                <div class="committee-admin-member__info">
+                    <span class="committee-admin-member__name">${name}</span>
+                    ${member.designation ? `<span class="committee-admin-member__designation">${escapeHtml(member.designation)}</span>` : ''}
+                    ${tags ? `<span class="committee-admin-member__tags">${tags}</span>` : ''}
+                </div>
             </div>
-            <div class="committee-admin-actions">
-                <button type="button" class="admin-action-btn admin-action-btn--edit" data-member-edit="${escapeHtml(member.id)}" title="Edit" aria-label="Edit ${name}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
-                <button type="button" class="admin-action-btn admin-action-btn--delete" data-member-delete="${escapeHtml(member.id)}" title="Delete" aria-label="Remove ${name}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+            <div class="committee-admin-member__toolbar">
+                ${canMove ? `<div class="committee-admin-member__order" role="group" aria-label="Order">
+                    <button type="button" class="committee-admin-member__move" data-member-move="-1" data-id="${id}" ${index === 0 ? 'disabled' : ''} title="Move up" aria-label="Move ${name} up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                    <button type="button" class="committee-admin-member__move" data-member-move="1" data-id="${id}" ${index === siblings.length - 1 ? 'disabled' : ''} title="Move down" aria-label="Move ${name} down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                </div>` : ''}
+                <div class="committee-admin-member__actions">
+                    <button type="button" class="committee-admin-member__btn committee-admin-member__btn--edit" data-member-edit="${id}" title="Edit" aria-label="Edit ${name}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Edit</span></button>
+                    <button type="button" class="committee-admin-member__btn committee-admin-member__btn--delete" data-member-delete="${id}" title="Delete" aria-label="Remove ${name}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Delete</span></button>
+                </div>
             </div>
         </li>`;
 }
