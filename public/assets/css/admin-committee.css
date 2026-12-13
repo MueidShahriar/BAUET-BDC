@@ -988,6 +988,58 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
     background: #f1e9ee;
 }
 
+.committee-admin-member__btn--add {
+    border-color: #8c1d3c;
+    background: linear-gradient(135deg, #a52547, #7c1a36);
+    box-shadow: 0 4px 10px rgba(140, 29, 60, 0.2);
+    color: #fff;
+}
+
+.committee-admin-member__btn--add span {
+    display: inline;
+}
+
+.committee-admin-member__btn--add:hover {
+    background: linear-gradient(135deg, #921f3f, #66142c);
+}
+
+/* "Add a member to …" at the end of each position's member list */
+.committee-admin-add {
+    list-style: none;
+}
+
+.committee-admin-add__btn {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.8rem;
+    border: 1.5px dashed #e3bccb;
+    border-radius: 0.8rem;
+    background: #fffafc;
+    color: #8c1d3c;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.committee-admin-add__btn strong {
+    font-weight: 800;
+}
+
+.committee-admin-add__btn:hover {
+    border-color: #a52547;
+    background: #fdf0f5;
+}
+
+.committee-admin-add__btn:focus-visible {
+    outline: 2px solid #be123c;
+    outline-offset: 2px;
+}
+
 .committee-admin-member__btn--delete {
     border-color: #fbd5dc;
     background: #fff1f3;

@@ -17,11 +17,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=156">
-    <link rel="stylesheet" href="../assets/css/profile.css?v=14">
+    <link rel="stylesheet" href="../assets/css/profile.css?v=16">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
     <meta name="description" content="Manage your donor profile at BAUET BDC.">
     <link rel="stylesheet" href="../assets/css/footer.css?v=5">
-    <link rel="stylesheet" href="../assets/css/donor-documents.css?v=1">
+    <link rel="stylesheet" href="../assets/css/donor-documents.css?v=2">
     <link rel="stylesheet" href="../assets/css/site-navbar.css?v=17">
     <script type="module" src="../assets/js/modules/header.js?v=21"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
@@ -155,7 +155,7 @@
         </div>
 
         <div id="profile-content" class="profile-loading-skeleton" aria-hidden="true" inert>
-            <div class="profile-hero-card">
+            <section class="profile-hero-card" aria-labelledby="profile-display-name">
                 <div class="profile-hero-inner">
                     <div class="profile-avatar" id="profile-avatar">
                         <span id="profile-avatar-text" aria-hidden="true">?</span>
@@ -170,25 +170,29 @@
                         </button>
                     </div>
                     <div class="profile-hero-info">
-                        <p class="profile-section-label profile-skeleton-text" data-i18n="profileTitle">My Profile</p>
                         <h1 id="profile-display-name" class="profile-name profile-skeleton-text">Donor Name</h1>
                         <div class="profile-hero-meta">
-                            <span id="profile-display-blood"
-                                class="profile-blood-chip profile-skeleton-text">
-                                <i class="fa-solid fa-droplet text-[10px]"></i>
+                            <span id="profile-display-blood" class="profile-blood-chip profile-skeleton-text">
+                                <i class="fa-solid fa-droplet" aria-hidden="true"></i>
                                 <span>—</span>
                             </span>
-                            <span id="profile-display-location"
-                                class="profile-location profile-skeleton-text">
-                                <i class="fa-solid fa-location-dot text-[10px]"></i>
+                            <span id="profile-display-location" class="profile-chip profile-location profile-skeleton-text">
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
                                 <span>—</span>
                             </span>
+                            <span class="profile-chip profile-id-chip profile-skeleton-text">
+                                <span class="profile-id-chip__label" data-i18n="profileDonorId">Donor ID</span>
+                                <span id="profile-display-id" class="profile-id-chip__value">—</span>
+                            </span>
+                            <span id="profile-role-badge" class="profile-role-badge profile-skeleton-text">
+                                <i class="fa-solid fa-user" aria-hidden="true"></i>
+                                <span>Member</span>
+                            </span>
                         </div>
-                        <p id="profile-display-email" class="profile-email profile-skeleton-text">—</p>
-                        <div class="profile-id-chip profile-skeleton-text">
-                            <span class="profile-id-chip__label" data-i18n="profileDonorId">Donor ID</span>
-                            <span id="profile-display-id" class="profile-id-chip__value">—</span>
-                        </div>
+                        <p class="profile-email profile-skeleton-text">
+                            <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                            <span id="profile-display-email">—</span>
+                        </p>
                     </div>
                     <div class="profile-documents">
                         <button id="pf-certificate" type="button" class="pf-btn pf-btn--document pf-btn--certificate">
@@ -202,61 +206,56 @@
                     </div>
                 </div>
                 <div class="profile-quick-stats">
+                    <div id="profile-eligibility-tile" class="profile-stat-item profile-stat-item--eligibility" data-state="unknown">
+                        <span class="profile-stat-icon profile-stat-icon--green"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i></span>
+                        <div class="profile-stat-body">
+                            <p class="profile-stat-label profile-skeleton-text" data-i18n="profileEligibilityLabel">Eligibility</p>
+                            <p id="profile-stat-eligible" class="profile-stat-value profile-skeleton-text">—</p>
+                            <p id="profile-stat-eligible-date" class="profile-stat-detail" hidden>
+                                <span data-i18n="profileNextEligible">Next eligible</span>
+                                <span id="profile-stat-next-date"></span>
+                            </p>
+                            <div id="profile-eligibility-meter" class="profile-eligibility-meter" hidden>
+                                <span id="profile-eligibility-bar"></span>
+                            </div>
+                        </div>
+                    </div>
                     <div class="profile-stat-item">
-                        <span class="profile-stat-icon"><i class="fa-solid fa-calendar-check"></i></span>
-                        <div>
+                        <span class="profile-stat-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+                        <div class="profile-stat-body">
                             <p class="profile-stat-label profile-skeleton-text" data-i18n="profileLastDonationLabel">Last Donation</p>
                             <p id="profile-stat-last" class="profile-stat-value profile-skeleton-text">Not recorded</p>
                         </div>
                     </div>
                     <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-stat-icon--green"><i
-                                class="fa-solid fa-circle-check"></i></span>
-                        <div>
-                            <p class="profile-stat-label profile-skeleton-text" data-i18n="profileEligibilityLabel">
-                                Eligibility
-                            </p>
-
-                            <p id="profile-stat-eligible" class="profile-stat-value profile-skeleton-text">—</p>
-
-                            <p id="profile-stat-eligible-date" class="profile-stat-detail" hidden>
-                                <span data-i18n="profileNextEligible">Next eligible</span>
-                                <span id="profile-stat-next-date"></span>
-                            </p>
-                        </div>
-                    </div>
-                    <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-stat-icon--amber"><i
-                                class="fa-solid fa-hand-holding-droplet"></i></span>
-                        <div>
+                        <span class="profile-stat-icon profile-stat-icon--amber"><i class="fa-solid fa-hand-holding-droplet" aria-hidden="true"></i></span>
+                        <div class="profile-stat-body">
                             <p class="profile-stat-label profile-skeleton-text" data-i18n="profileDonationCount">Donation Count</p>
                             <p id="profile-stat-donations" class="profile-stat-value profile-skeleton-text">0</p>
                         </div>
                     </div>
                     <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-stat-icon--blue"><i
-                                class="fa-solid fa-id-badge"></i></span>
-                        <div>
+                        <span class="profile-stat-icon profile-stat-icon--blue"><i class="fa-solid fa-id-badge" aria-hidden="true"></i></span>
+                        <div class="profile-stat-body">
                             <p class="profile-stat-label profile-skeleton-text" data-i18n="profileMemberRole">Member Role</p>
                             <p id="profile-stat-role" class="profile-stat-value profile-skeleton-text">Member</p>
                         </div>
                     </div>
                     <div class="profile-stat-item">
-                        <span class="profile-stat-icon profile-stat-icon--purple"><i
-                                class="fa-solid fa-calendar-plus"></i></span>
-                        <div>
+                        <span class="profile-stat-icon profile-stat-icon--purple"><i class="fa-solid fa-calendar-plus" aria-hidden="true"></i></span>
+                        <div class="profile-stat-body">
                             <p class="profile-stat-label profile-skeleton-text" data-i18n="profileMemberSince">Member Since</p>
                             <p id="profile-stat-member-since" class="profile-stat-value profile-skeleton-text">—</p>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <div class="profile-workspace">
                 <div id="profile-blood-request-notifications" class="profile-form-card profile-request-notifications" hidden>
                     <div class="profile-form-header">
-                        <div class="flex items-center gap-2.5">
-                            <span class="profile-form-header-icon"><i class="fa-solid fa-bell"></i></span>
+                        <div class="profile-card-title">
+                            <span class="profile-form-header-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
                             <div>
                                 <h2>Verified Blood Requests</h2>
                                 <p>Requests matching your blood group and location</p>
@@ -267,23 +266,27 @@
                     <div id="profile-blood-request-notification-list" class="profile-request-notification-list"></div>
                 </div>
 
-                <div class="profile-form-card profile-recent-card">
+                <section class="profile-form-card profile-recent-card" aria-labelledby="profile-recent-title">
                     <div class="profile-form-header">
-                        <div class="flex items-center gap-2.5">
-                            <span class="profile-form-header-icon"><i class="fa-solid fa-hand-holding-droplet"></i></span>
+                        <div class="profile-card-title">
+                            <span class="profile-form-header-icon"><i class="fa-solid fa-hand-holding-droplet" aria-hidden="true"></i></span>
                             <div>
-                                <h2 class="profile-skeleton-text" data-i18n="profileRecentTitle">Recent Donation Details</h2>
+                                <h2 id="profile-recent-title" class="profile-skeleton-text" data-i18n="profileRecentTitle">Recent Donation Details</h2>
+                                <p class="profile-skeleton-text" data-profile-i18n="profileRecentDesc">Your last recorded donation</p>
                             </div>
                         </div>
                     </div>
                     <div class="profile-form-body">
-                        <div id="profile-recent-empty" class="profile-recent-empty" data-i18n="profileRecentEmpty">No recent donation details yet.</div>
+                        <div id="profile-recent-empty" class="profile-recent-empty">
+                            <i class="fa-solid fa-droplet" aria-hidden="true"></i>
+                            <span data-i18n="profileRecentEmpty">No recent donation details yet.</span>
+                        </div>
                         <div id="profile-recent-grid" class="profile-recent-grid hidden">
-                            <div class="profile-recent-item">
+                            <div class="profile-recent-item profile-recent-item--lead">
                                 <span class="profile-recent-label profile-skeleton-text" data-i18n="profileDonationDate">Donation Date</span>
                                 <span id="profile-recent-date" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
-                            <div class="profile-recent-item">
+                            <div class="profile-recent-item profile-recent-item--lead">
                                 <span class="profile-recent-label profile-skeleton-text" data-i18n="profileBloodGroup">Blood Group</span>
                                 <span id="profile-recent-blood" class="profile-recent-value profile-skeleton-text">—</span>
                             </div>
@@ -309,184 +312,204 @@
                             </div>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                <div class="profile-form-card profile-editor">
+                <section class="profile-form-card profile-editor" aria-labelledby="profile-edit-title">
                     <div class="profile-form-header">
-                        <div class="flex items-center gap-2.5">
-                            <span class="profile-form-header-icon"><i class="fa-solid fa-pen-to-square"></i></span>
+                        <div class="profile-card-title">
+                            <span class="profile-form-header-icon"><i class="fa-solid fa-user-pen" aria-hidden="true"></i></span>
                             <div>
-                                <h2 class="text-base sm:text-lg font-bold text-gray-900 profile-skeleton-text" data-i18n="profileEditTitle">Edit
-                                    Profile</h2>
-                                <p class="text-xs text-gray-500 mt-0.5 profile-skeleton-text" data-i18n="profileEditDesc">Update your personal and
-                                    donation details</p>
+                                <h2 id="profile-edit-title" class="profile-skeleton-text" data-i18n="profileEditTitle">Edit Profile</h2>
+                                <p class="profile-skeleton-text" data-i18n="profileEditDesc">Update your personal and donation details</p>
                             </div>
                         </div>
                     </div>
 
                     <form id="profile-form" class="profile-form-body">
-                        <div class="profile-form-grid">
-                            <div class="pf-field pf-field--mobile-wide">
-                                <label for="profile-fullName" class="pf-label">
-                                    <i class="fa-solid fa-user pf-label-icon"></i> <span data-i18n="profileFullName">Full
-                                        Name</span>
-                                </label>
-                                <input name="fullName" id="profile-fullName" type="text" required class="pf-input"
-                                    placeholder="Enter your full name" />
-                            </div>
-                            <div class="pf-field pf-field--mobile-wide">
-                                <label for="profile-email" class="pf-label">
-                                    <i class="fa-solid fa-envelope pf-label-icon"></i> <span
-                                        data-i18n="profileEmail">Email</span>
-                                </label>
-                                <input name="email" id="profile-email" type="email" required class="pf-input"
-                                    placeholder="Enter your email" />
-                                <span class="pf-hint">Only @gmail.com addresses are accepted</span>
-                            </div>
-                            <div class="pf-field">
-                                <label for="profile-phone" class="pf-label">
-                                    <i class="fa-solid fa-phone pf-label-icon"></i> <span data-i18n="profilePhone">Phone
-                                        Number</span>
-                                </label>
-                                <input name="phone" id="profile-phone" type="tel" required class="pf-input"
-                                    placeholder="Enter phone number" />
-                            </div>
-                            <div class="pf-field">
-                                <label for="profile-bloodGroup" class="pf-label">
-                                    <i class="fa-solid fa-droplet pf-label-icon"></i> <span
-                                        data-i18n="profileBloodGroup">Blood Group</span>
-                                </label>
-                                <select name="bloodGroup" id="profile-bloodGroup" required class="pf-input">
-                                    <option value="">Select group</option>
-                                    <option>A+</option>
-                                    <option>A-</option>
-                                    <option>B+</option>
-                                    <option>B-</option>
-                                    <option>O+</option>
-                                    <option>O-</option>
-                                    <option>AB+</option>
-                                    <option>AB-</option>
-                                </select>
-                            </div>
-                            <div class="pf-field pf-field--mobile-wide">
-                                <label for="profile-location" class="pf-label">
-                                    <i class="fa-solid fa-location-dot pf-label-icon"></i> <span
-                                        data-i18n="profileLocation">Current Location</span>
-                                </label>
-                                <input name="location" id="profile-location" type="text" required class="pf-input"
-                                    placeholder="Enter your location" maxlength="31" />
-                            </div>
-                            <div class="pf-field">
-                                <label for="profile-department" class="pf-label">
-                                    <i class="fa-solid fa-building-columns pf-label-icon"></i> <span
-                                        data-i18n="Department">Department</span>
-                                </label>
-                                <input name="department" id="profile-department" type="text" class="pf-input"
-                                    placeholder="Enter your department" />
-                            </div>
-                            <div class="pf-field">
-                                <label for="profile-batch" class="pf-label">
-                                    <i class="fa-solid fa-layer-group pf-label-icon"></i> <span
-                                        data-i18n="Batch">Batch</span>
-                                </label>
-                                <input name="batch" id="profile-batch" type="text" class="pf-input"
-                                    placeholder="Enter your batch" />
-                            </div>
-                            <div class="pf-field pf-field--mobile-wide">
-                                <label for="profile-lastDonateDate" class="pf-label">
-                                    <i class="fa-solid fa-calendar-day pf-label-icon"></i> <span
-                                        data-i18n="profileLastDonation">Last Blood Donation</span>
-                                </label>
-                                <div class="pf-date-control">
-                                    <input name="lastDonateDate" id="profile-lastDonateDate" type="date" class="pf-input" />
-                                    <button type="button" class="pf-clear-date" aria-controls="profile-lastDonateDate" aria-label="Clear last donation date">
-                                        <span data-i18n="joinClear">Clear</span>
-                                    </button>
+                        <fieldset class="pf-section">
+                            <legend class="pf-section-title profile-skeleton-text" data-profile-i18n="profileSectionPersonal">Personal &amp; contact</legend>
+                            <div class="profile-form-grid">
+                                <div class="pf-field pf-field--mobile-wide">
+                                    <label for="profile-fullName" class="pf-label" data-i18n="profileFullName">Full Name</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-user pf-control-icon" aria-hidden="true"></i>
+                                        <input name="fullName" id="profile-fullName" type="text" required class="pf-input" autocomplete="name"
+                                            placeholder="Enter your full name" />
+                                    </div>
+                                </div>
+                                <div class="pf-field pf-field--mobile-wide">
+                                    <label for="profile-email" class="pf-label" data-i18n="profileEmail">Email</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-envelope pf-control-icon" aria-hidden="true"></i>
+                                        <input name="email" id="profile-email" type="email" required class="pf-input" autocomplete="email"
+                                            placeholder="Enter your email" aria-describedby="profile-email-hint" />
+                                    </div>
+                                    <span id="profile-email-hint" class="pf-hint">Only @gmail.com addresses are accepted</span>
+                                </div>
+                                <div class="pf-field pf-field--mobile-wide">
+                                    <label for="profile-phone" class="pf-label" data-i18n="profilePhone">Phone Number</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-phone pf-control-icon" aria-hidden="true"></i>
+                                        <input name="phone" id="profile-phone" type="tel" required class="pf-input" autocomplete="tel"
+                                            placeholder="Enter phone number" />
+                                    </div>
+                                </div>
+                                <div class="pf-field pf-field--mobile-wide">
+                                    <label for="profile-dateOfBirth" class="pf-label">Date of Birth</label>
+                                    <div class="pf-control pf-date-control">
+                                        <i class="fa-solid fa-cake-candles pf-control-icon" aria-hidden="true"></i>
+                                        <input name="dateOfBirth" id="profile-dateOfBirth" type="date" class="pf-input" />
+                                        <button type="button" class="pf-clear-date" aria-controls="profile-dateOfBirth" aria-label="Clear date of birth" title="Clear">
+                                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="pf-field">
+                                    <label for="profile-gender" class="pf-label">Gender</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-venus-mars pf-control-icon" aria-hidden="true"></i>
+                                        <select name="gender" id="profile-gender" class="pf-input">
+                                            <option value="">Select</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pf-field">
+                                    <label for="profile-age" class="pf-label" data-i18n="profileDonationAge">Age</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-person pf-control-icon" aria-hidden="true"></i>
+                                        <input name="age" id="profile-age" type="number" min="1" step="1"
+                                            inputmode="numeric" class="pf-input" placeholder="Years" />
+                                    </div>
                                 </div>
                             </div>
-                            <div class="pf-field pf-field--mobile-wide">
-                                <label for="profile-dateOfBirth" class="pf-label">
-                                    <i class="fa-solid fa-cake-candles pf-label-icon"></i> <span>Date of Birth</span>
-                                </label>
-                                <div class="pf-date-control">
-                                    <input name="dateOfBirth" id="profile-dateOfBirth" type="date" class="pf-input" />
-                                    <button type="button" class="pf-clear-date" aria-controls="profile-dateOfBirth" aria-label="Clear date of birth">
-                                        <span data-i18n="joinClear">Clear</span>
-                                    </button>
+                        </fieldset>
+
+                        <fieldset class="pf-section">
+                            <legend class="pf-section-title profile-skeleton-text" data-profile-i18n="profileSectionDonation">Blood &amp; donation</legend>
+                            <div class="profile-form-grid">
+                                <div class="pf-field">
+                                    <label for="profile-bloodGroup" class="pf-label" data-i18n="profileBloodGroup">Blood Group</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-droplet pf-control-icon" aria-hidden="true"></i>
+                                        <select name="bloodGroup" id="profile-bloodGroup" required class="pf-input">
+                                            <option value="">Select group</option>
+                                            <option>A+</option>
+                                            <option>A-</option>
+                                            <option>B+</option>
+                                            <option>B-</option>
+                                            <option>O+</option>
+                                            <option>O-</option>
+                                            <option>AB+</option>
+                                            <option>AB-</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pf-field pf-field--mobile-wide">
+                                    <label for="profile-lastDonateDate" class="pf-label" data-i18n="profileLastDonation">Last Blood Donation</label>
+                                    <div class="pf-control pf-date-control">
+                                        <i class="fa-solid fa-calendar-day pf-control-icon" aria-hidden="true"></i>
+                                        <input name="lastDonateDate" id="profile-lastDonateDate" type="date" class="pf-input" />
+                                        <button type="button" class="pf-clear-date" aria-controls="profile-lastDonateDate" aria-label="Clear last donation date" title="Clear">
+                                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="pf-field">
+                                    <label for="profile-weight" class="pf-label"><span data-i18n="profileDonationWeight">Weight</span> (kg)</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-weight-scale pf-control-icon" aria-hidden="true"></i>
+                                        <input name="weight" id="profile-weight" type="number" min="0.1" step="any"
+                                            inputmode="decimal" class="pf-input" placeholder="kg" />
+                                    </div>
                                 </div>
                             </div>
-                            <div class="pf-field">
-                                <label for="profile-gender" class="pf-label">
-                                    <i class="fa-solid fa-venus-mars pf-label-icon"></i> <span>Gender</span>
-                                </label>
-                                <select name="gender" id="profile-gender" class="pf-input">
-                                    <option value="">Select</option>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                            </div>
+                        </fieldset>
 
-                            <div class="pf-field">
-                                <label for="profile-age" class="pf-label">
-                                    <i class="fa-solid fa-person pf-label-icon" aria-hidden="true"></i>
-                                    <span data-i18n="profileDonationAge">Age</span>
-                                </label>
-                                <input name="age" id="profile-age" type="number" min="1" step="1"
-                                    inputmode="numeric" class="pf-input" />
+                        <fieldset class="pf-section">
+                            <legend class="pf-section-title profile-skeleton-text" data-profile-i18n="profileSectionCampus">Campus &amp; location</legend>
+                            <div class="profile-form-grid">
+                                <div class="pf-field pf-field--mobile-wide">
+                                    <label for="profile-location" class="pf-label" data-i18n="profileLocation">Current Location</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-location-dot pf-control-icon" aria-hidden="true"></i>
+                                        <input name="location" id="profile-location" type="text" required class="pf-input"
+                                            placeholder="Enter your location" maxlength="31" />
+                                    </div>
+                                </div>
+                                <div class="pf-field">
+                                    <label for="profile-department" class="pf-label" data-i18n="Department">Department</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-building-columns pf-control-icon" aria-hidden="true"></i>
+                                        <input name="department" id="profile-department" type="text" class="pf-input"
+                                            placeholder="e.g. CSE" />
+                                    </div>
+                                </div>
+                                <div class="pf-field">
+                                    <label for="profile-batch" class="pf-label" data-i18n="Batch">Batch</label>
+                                    <div class="pf-control">
+                                        <i class="fa-solid fa-layer-group pf-control-icon" aria-hidden="true"></i>
+                                        <input name="batch" id="profile-batch" type="text" class="pf-input"
+                                            placeholder="e.g. 16th" />
+                                    </div>
+                                </div>
+                                <div class="pf-field pf-field--full">
+                                    <label for="profile-notes" class="pf-label" data-i18n="profileNotes">Additional Notes</label>
+                                    <div class="pf-control pf-control--textarea">
+                                        <i class="fa-solid fa-note-sticky pf-control-icon" aria-hidden="true"></i>
+                                        <textarea name="notes" id="profile-notes" rows="2" class="pf-input"
+                                            placeholder="Any additional information you'd like to share..."></textarea>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="pf-field">
-                                <label for="profile-weight" class="pf-label">
-                                    <i class="fa-solid fa-weight-scale pf-label-icon" aria-hidden="true"></i>
-                                    <span><span data-i18n="profileDonationWeight">Weight</span> (kg)</span>
-                                </label>
-                                <input name="weight" id="profile-weight" type="number" min="0.1" step="any"
-                                    inputmode="decimal" class="pf-input" />
-                            </div>
+                        </fieldset>
 
-                            <div class="pf-field pf-field--full">
-                                <label for="profile-notes" class="pf-label">
-                                    <i class="fa-solid fa-note-sticky pf-label-icon"></i> <span
-                                        data-i18n="profileNotes">Additional Notes</span>
-                                </label>
-                                <textarea name="notes" id="profile-notes" rows="2" class="pf-input"
-                                    placeholder="Any additional information you'd like to share..."></textarea>
-                            </div>
-                        </div>
                         <div class="profile-actions">
                             <button type="submit" class="pf-btn pf-btn--primary">
-                                <i class="fa-solid fa-save"></i>
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
                                 <span data-i18n="profileSaveChanges">Save Changes</span>
                             </button>
                         </div>
                     </form>
-                </div>
+                </section>
 
-                <div class="profile-account">
-                    <section class="profile-account-card" aria-labelledby="profile-security-title">
-                        <span class="profile-form-header-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
-                        <div>
-                            <h2 id="profile-security-title" class="profile-skeleton-text" data-i18n="profileSecurityTitle">Account Security</h2>
-                            <p class="profile-skeleton-text" data-i18n="profileSecurityDescription">Use a password you don’t use on other sites. You’ll need your current password to set a new one.</p>
-                            <button id="pf-change-password" type="button" class="pf-btn">
+                <section class="profile-form-card profile-account" aria-labelledby="profile-account-title">
+                    <div class="profile-form-header">
+                        <div class="profile-card-title">
+                            <span class="profile-form-header-icon"><i class="fa-solid fa-user-gear" aria-hidden="true"></i></span>
+                            <div>
+                                <h2 id="profile-account-title" class="profile-skeleton-text" data-profile-i18n="profileAccountTitle">Account Settings</h2>
+                                <p class="profile-skeleton-text" data-profile-i18n="profileAccountDesc">Password and account controls</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="profile-account-list">
+                        <div class="profile-account-row">
+                            <span class="profile-account-row__icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+                            <div class="profile-account-row__text">
+                                <h3 id="profile-security-title" class="profile-skeleton-text" data-i18n="profileSecurityTitle">Account Security</h3>
+                                <p class="profile-skeleton-text" data-i18n="profileSecurityDescription">Use a password you don’t use on other sites. You’ll need your current password to set a new one.</p>
+                            </div>
+                            <button id="pf-change-password" type="button" class="pf-btn" aria-describedby="profile-security-title">
                                 <i class="fa-solid fa-key" aria-hidden="true"></i>
                                 <span data-i18n="profileChangePassword">Change Password</span>
                             </button>
                         </div>
-                    </section>
-                    <section class="profile-account-card profile-account-card--danger" aria-labelledby="profile-danger-title">
-                        <span class="profile-form-header-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
-                        <div>
-                            <h2 id="profile-danger-title" class="profile-skeleton-text" data-i18n="profileDangerZone">Danger Zone</h2>
-                            <p class="profile-skeleton-text" data-i18n="profileDangerDesc">Permanently delete your account and all associated data. This
-                                action cannot be undone.</p>
-                            <button id="pf-delete" type="button" class="pf-btn">
-                                <i class="fa-solid fa-trash-alt" aria-hidden="true"></i>
+                        <div class="profile-account-row profile-account-row--danger">
+                            <span class="profile-account-row__icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                            <div class="profile-account-row__text">
+                                <h3 id="profile-danger-title" class="profile-skeleton-text" data-i18n="profileDangerZone">Danger Zone</h3>
+                                <p class="profile-skeleton-text" data-i18n="profileDangerDesc">Permanently delete your account and all associated data. This action cannot be undone.</p>
+                            </div>
+                            <button id="pf-delete" type="button" class="pf-btn pf-btn--danger" aria-describedby="profile-danger-title">
+                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                                 <span data-i18n="profileDeleteAccount">Delete My Account</span>
                             </button>
                         </div>
-                    </section>
-                </div>
+                    </div>
+                </section>
             </div>
         </div>
             </div>
@@ -630,7 +653,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/profile.js?v=56"></script>
+    <script type="module" src="../assets/js/profile.js?v=59"></script>
 </body>
 
 </html>

@@ -23,6 +23,7 @@ import {
   initLanguageSystem,
   updatePageLanguage,
 } from "./modules/language-ui.js?v=9";
+import { getCurrentLanguage } from "./modules/language-config.js?v=11";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=21";
 import { watchAccountRole } from "./modules/auth.js?v=26";
@@ -62,6 +63,10 @@ const statNextDate = document.getElementById("profile-stat-next-date");
 const statDonations = document.getElementById("profile-stat-donations");
 const statRole = document.getElementById("profile-stat-role");
 const statMemberSince = document.getElementById("profile-stat-member-since");
+const eligibilityTile = document.getElementById("profile-eligibility-tile");
+const eligibilityMeter = document.getElementById("profile-eligibility-meter");
+const eligibilityBar = document.getElementById("profile-eligibility-bar");
+const roleBadge = document.getElementById("profile-role-badge");
 
 const fFullName = document.getElementById("profile-fullName");
 const fEmail = document.getElementById("profile-email");
@@ -97,6 +102,22 @@ const certBtn = document.getElementById("pf-certificate");
 const donorCardBtn = document.getElementById("pf-donor-card");
 const deleteModal = document.getElementById("delete-confirm-modal");
 
+function renderRoleBadge(role) {
+  if (!roleBadge) return;
+  const isAdmin = role === "admin";
+  roleBadge.classList.toggle("profile-role-badge--admin", isAdmin);
+  roleBadge.querySelector("i").className = `fa-solid ${isAdmin ? "fa-user-shield" : "fa-user"}`;
+  roleBadge.querySelector("span").textContent = isAdmin ? "Administrator" : "Member";
+}
+
+// Share of the waiting period already passed, from 0 to 1.
+function getEligibilityProgress(lastDonateDate, eligibleDate) {
+  const start = new Date(`${String(lastDonateDate).slice(0, 10)}T00:00:00`);
+  const end = eligibleDate instanceof Date ? eligibleDate.getTime() : NaN;
+  if (Number.isNaN(start.getTime()) || !Number.isFinite(end) || end <= start.getTime()) return null;
+  return Math.min(1, Math.max(0, (Date.now() - start.getTime()) / (end - start.getTime())));
+}
+
 function updateProfileNavbar(isAdmin) {
   document.body.classList.toggle("admin-mode", isAdmin === true);
   profileAdminSidebar.hidden = isAdmin !== true;
@@ -113,8 +134,41 @@ const toast = document.getElementById("profile-toast");
 const toastIcon = document.getElementById("profile-toast-icon");
 const toastMsg = document.getElementById("profile-toast-msg");
 
+// Labels added with the profile redesign. Kept here, not in language-config.js,
+// so a service worker still serving an older language file can't show raw keys.
+const PROFILE_TEXT = {
+  en: {
+    profileSectionPersonal: "Personal & contact",
+    profileSectionDonation: "Blood & donation",
+    profileSectionCampus: "Campus & location",
+    profileRecentDesc: "Your last recorded donation",
+    profileAccountTitle: "Account Settings",
+    profileAccountDesc: "Password and account controls",
+  },
+  bn: {
+    profileSectionPersonal: "ব্যক্তিগত ও যোগাযোগ",
+    profileSectionDonation: "রক্ত ও রক্তদান",
+    profileSectionCampus: "ক্যাম্পাস ও অবস্থান",
+    profileRecentDesc: "আপনার সর্বশেষ রক্তদানের তথ্য",
+    profileAccountTitle: "অ্যাকাউন্ট সেটিংস",
+    profileAccountDesc: "পাসওয়ার্ড ও অ্যাকাউন্ট নিয়ন্ত্রণ",
+  },
+};
+
+function applyProfileText() {
+  const text = PROFILE_TEXT[getCurrentLanguage()] || PROFILE_TEXT.en;
+  document.querySelectorAll("[data-profile-i18n]").forEach((el) => {
+    const value = text[el.dataset.profileI18n] || PROFILE_TEXT.en[el.dataset.profileI18n];
+    if (value) el.textContent = value;
+  });
+}
+
 initLanguageSystem();
-window.addEventListener("languageChanged", () => updatePageLanguage());
+applyProfileText();
+window.addEventListener("languageChanged", () => {
+  updatePageLanguage();
+  applyProfileText();
+});
 
 initHeader();
 initMobileMenu();
@@ -234,17 +288,19 @@ function populateProfile(data, email) {
     const elig = isDonorEligible(data.lastDonateDate);
 
     statEligible.textContent = elig;
-    statEligible.style.color =
-      elig === "Eligible"
-        ? "#059669"
-        : elig === "Unknown"
-          ? "#6b7280"
-          : "#d97706";
 
     if (statEligibilityDate && statNextDate) {
       const waiting = elig === "Waiting";
       statEligibilityDate.hidden = !waiting;
       statNextDate.textContent = waiting ? getEligibleDate(data.lastDonateDate) : "";
+    }
+
+    if (eligibilityTile) eligibilityTile.dataset.state = elig.toLowerCase();
+    if (eligibilityMeter && eligibilityBar) {
+      const status = getDonorEligibilityStatus(data.lastDonateDate);
+      const progress = status ? getEligibilityProgress(data.lastDonateDate, status.eligibleDate) : null;
+      eligibilityMeter.hidden = progress === null;
+      eligibilityBar.style.width = `${Math.round((progress ?? 0) * 100)}%`;
     }
   }
 
@@ -257,6 +313,7 @@ function populateProfile(data, email) {
   }
   if (statRole)
     statRole.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+  renderRoleBadge(role);
 
   if (statMemberSince) {
     if (data.createdAt) {
@@ -461,6 +518,7 @@ onAuthStateChanged(auth, (user) => {
       state.currentUserRole = role;
       updateProfileNavbar(role === "admin");
       if (statRole) statRole.textContent = role.charAt(0).toUpperCase() + role.slice(1);
+      renderRoleBadge(role);
       finishRoleCheck();
     },
     onError: finishRoleCheck,
@@ -688,7 +746,7 @@ certBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showCertificateModal } = await import("./modules/certificate.js?v=6");
+    const { showCertificateModal } = await import("./modules/certificate.js?v=8");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -711,7 +769,7 @@ donorCardBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showDonorCardModal } = await import("./modules/certificate.js?v=6");
+    const { showDonorCardModal } = await import("./modules/certificate.js?v=8");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -726,7 +784,7 @@ donorCardBtn?.addEventListener("click", async () => {
     if (!donorData.createdAt && currentUser.metadata?.creationTime) {
       donorData.memberSince = currentUser.metadata.creationTime;
     }
-    showDonorCardModal(donorData);
+    showDonorCardModal(donorData, null, { recentDonations: recentDonationsList });
   } catch (err) {
     console.error("Donor card error:", err);
     showToast("Failed to load donor card.", "error");

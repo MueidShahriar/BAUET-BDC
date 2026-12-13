@@ -401,6 +401,7 @@ function renderPositions() {
                             <button type="button" class="committee-admin-member__move" data-position-move="1" data-id="${id}" ${index === group.positions.length - 1 ? 'disabled' : ''} title="Move down" aria-label="Move ${title} down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
                         </div>
                         <div class="committee-admin-member__actions">
+                            <button type="button" class="committee-admin-member__btn committee-admin-member__btn--add" data-position-add-member="${id}" title="Add a member to ${title}" aria-label="Add a member to ${title}"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Add member</span></button>
                             <button type="button" class="committee-admin-member__btn committee-admin-member__btn--edit" data-position-edit="${id}" title="Edit" aria-label="Edit ${title}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Edit</span></button>
                             <button type="button" class="committee-admin-member__btn committee-admin-member__btn--delete" data-position-delete="${id}" title="Delete" aria-label="Delete ${title}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Delete</span></button>
                         </div>
@@ -475,8 +476,14 @@ function savePosition(event) {
     const positionId = id || newKey('positions');
     write({ [`positions/${positionId}`]: { title, group, featured: form.featured.checked, order } })
         .then(() => {
-            showAdminSuccessToast(id ? 'Position updated.' : `Position “${title}” added.`);
             resetPositionForm();
+            if (id) {
+                showAdminSuccessToast('Position updated.');
+                return;
+            }
+            // A position is only the role; the person (name, photo, details) is added as a member.
+            showAdminSuccessToast(`Position “${title}” added. Now add the member’s name and photo below.`);
+            addMemberTo(positionId, title);
         })
         .catch(error => reportError(id ? 'update the position' : 'add the position', error));
 }
@@ -574,6 +581,13 @@ function memberFiltersActive() {
 }
 
 function positionDropdown(id, title, members, visible, { open, featured = false, warning = false, rowTitle = '' }) {
+    const addRow = warning ? '' : `
+                <li class="committee-admin-add">
+                    <button type="button" class="committee-admin-add__btn" data-member-add="${escapeHtml(id)}">
+                        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                        <span>Add a member to <strong>${escapeHtml(title)}</strong></span>
+                    </button>
+                </li>`;
     return `
         <details class="committee-admin-dropdown${warning ? ' committee-admin-dropdown--warning' : ''}" data-dropdown-id="${escapeHtml(id)}"${open ? ' open' : ''}>
             <summary class="committee-admin-dropdown__summary">
@@ -586,6 +600,7 @@ function positionDropdown(id, title, members, visible, { open, featured = false,
                 ${visible.length
                     ? visible.map(member => memberRow(member, members, members.indexOf(member), rowTitle)).join('')
                     : '<li class="committee-admin-empty committee-admin-empty--inline">No members in this position yet.</li>'}
+                ${addRow}
             </ol>
         </details>`;
 }
@@ -684,6 +699,19 @@ function resetMemberForm() {
     updatePreviewInitials();
     setPhotoPreview(null);
     renderMembers();
+}
+
+/** Opens an empty member form with this position already chosen. */
+function addMemberTo(positionId, title = data.positions?.[positionId]?.title) {
+    if (!title) return;
+    resetMemberForm();
+    els.memberPosition.value = title;
+    updateNewPositionHint();
+    els.memberFormTitle.textContent = `Add a member to ${title}`;
+    openDropdowns.add(positionId);
+    renderMembers();
+    els.memberForm.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    els.memberForm.elements.name.focus({ preventScroll: true });
 }
 
 function editMember(memberId) {
@@ -936,14 +964,16 @@ function bindEvents() {
     els.positionList.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
-        if (button.dataset.positionEdit) editPosition(button.dataset.positionEdit);
+        if (button.dataset.positionAddMember) addMemberTo(button.dataset.positionAddMember);
+        else if (button.dataset.positionEdit) editPosition(button.dataset.positionEdit);
         else if (button.dataset.positionDelete) deletePosition(button.dataset.positionDelete);
         else if (button.dataset.positionMove) movePosition(button.dataset.id, Number(button.dataset.positionMove));
     });
     els.memberList.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
-        if (button.dataset.memberEdit) editMember(button.dataset.memberEdit);
+        if (button.dataset.memberAdd) addMemberTo(button.dataset.memberAdd);
+        else if (button.dataset.memberEdit) editMember(button.dataset.memberEdit);
         else if (button.dataset.memberDelete) deleteMember(button.dataset.memberDelete);
         else if (button.dataset.memberMove) moveMember(button.dataset.id, Number(button.dataset.memberMove));
     });
