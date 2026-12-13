@@ -37,50 +37,6 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
     padding: clamp(1rem, 2.4vw, 1.5rem);
 }
 
-/* Import call-out */
-#admin-panel .committee-admin-import {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
-    border-color: #f4c7d3;
-    background: linear-gradient(135deg, #fff5f7, #fff) !important;
-}
-
-#admin-panel .committee-admin-import[hidden] {
-    display: none;
-}
-
-.committee-admin-import__icon {
-    display: grid;
-    width: 3rem;
-    height: 3rem;
-    flex: none;
-    place-items: center;
-    border-radius: 0.85rem;
-    background: #ffe4ea;
-    color: #be123c;
-    font-size: 1.2rem;
-}
-
-.committee-admin-import__body {
-    flex: 1 1 16rem;
-    min-width: 0;
-}
-
-.committee-admin-import__body h2 {
-    margin: 0;
-    color: #3b1a2a;
-    font-size: 1rem;
-    font-weight: 800;
-}
-
-.committee-admin-import__body p {
-    margin: 0.2rem 0 0;
-    color: #6b5a63;
-    font-size: 0.85rem;
-}
-
 /* Card heads */
 .committee-admin-card__head {
     margin-bottom: 1rem;
@@ -171,9 +127,52 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 /* Details form */
 .committee-admin-meta {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: end;
     gap: 0.9rem;
+}
+
+.committee-admin-stats {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0;
+    padding: 0.85rem 0.9rem 0.95rem;
+    border: 1px solid var(--dashboard-border, #efe5eb);
+    border-radius: 0.8rem;
+    background: #fcf8fa;
+}
+
+.committee-admin-stats legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    padding: 0 0.35rem;
+    color: #301622;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.committee-admin-stats legend i {
+    color: #8c2144;
+}
+
+.committee-admin-stats legend small {
+    color: #8a7681;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.committee-admin-stats__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.committee-admin-meta__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
 }
 
 /* Position form */
@@ -348,6 +347,134 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
     min-width: 13rem;
 }
 
+/* Member list: panels with one dropdown per position */
+#admin-panel .committee-admin-toggle-all {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.committee-admin-panel {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.committee-admin-panel__title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.7rem;
+    background: linear-gradient(135deg, #301622, #21131d 60%, #351522);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.committee-admin-panel__title i {
+    color: #f38aa6;
+}
+
+.committee-admin-panel__title .committee-admin-chip {
+    margin-left: auto;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+}
+
+.committee-admin-dropdowns {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.committee-admin-dropdown {
+    border: 1px solid var(--dashboard-border, #efe5eb);
+    border-radius: 0.8rem;
+    background: #fff;
+    overflow: hidden;
+}
+
+.committee-admin-dropdown[open] {
+    border-color: #ecc7d3;
+    box-shadow: 0 6px 18px -14px rgba(48, 22, 34, 0.45);
+}
+
+.committee-admin-dropdown__summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.85rem;
+    color: #301622;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.committee-admin-dropdown__summary::-webkit-details-marker {
+    display: none;
+}
+
+.committee-admin-dropdown__summary:hover {
+    background: #fcf5f8;
+}
+
+.committee-admin-dropdown__summary:focus-visible {
+    outline: 2px solid #f3c4d2;
+    outline-offset: -2px;
+}
+
+.committee-admin-dropdown__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.committee-admin-dropdown__chevron {
+    flex: 0 0 auto;
+    color: #8c2144;
+    font-size: 0.75rem;
+    transition: transform 0.2s ease;
+}
+
+.committee-admin-dropdown[open] .committee-admin-dropdown__chevron {
+    transform: rotate(180deg);
+}
+
+.committee-admin-dropdown[open] .committee-admin-dropdown__summary {
+    border-bottom: 1px solid #f3e4ea;
+    background: #fdf7f9;
+}
+
+.committee-admin-dropdown > .committee-admin-rows {
+    padding: 0.5rem;
+}
+
+.committee-admin-dropdown--warning {
+    border-color: #f5d9a8;
+}
+
+.committee-admin-dropdown--warning .committee-admin-dropdown__title,
+.committee-admin-dropdown--warning .committee-admin-dropdown__title i {
+    color: #b45309;
+}
+
+.committee-admin-empty--inline {
+    padding: 0.7rem;
+    font-size: 0.82rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .committee-admin-dropdown__chevron {
+        transition: none;
+    }
+}
+
 /* Lists */
 .committee-admin-list {
     gap: 1rem !important;
@@ -510,6 +637,10 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    .committee-admin-stats__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .committee-admin-position-form {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -529,6 +660,12 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 
     .committee-admin-filters {
         flex-direction: column;
+    }
+
+    .committee-admin-meta__actions .admin-btn,
+    #admin-panel .committee-admin-toggle-all {
+        width: 100%;
+        justify-content: center;
     }
 
     #admin-panel .committee-admin-filters select {

@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
     <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=83">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
-    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=1">
+    <link rel="stylesheet" href="../assets/css/admin-committee.css?v=2">
 
     <meta name="description"
         content="Admin dashboard for managing donors, events and recent donations.">
@@ -32,7 +32,7 @@
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="committee">
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=140"></script>
+    <script type="module" src="../assets/js/app.js?v=141"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -163,16 +163,6 @@
                     </header>
                     <div id="admin-section-committee" class="committee-admin" data-panel="committee">
 
-                        <div id="committee-import" class="admin-panel-card committee-admin-import" hidden>
-                            <span class="committee-admin-import__icon" aria-hidden="true"><i class="fa-solid fa-file-import"></i></span>
-                            <div class="committee-admin-import__body">
-                                <h2>Start from the official committee list</h2>
-                                <p id="committee-import-summary">Import the positions and members from the official notice.</p>
-                            </div>
-                            <button type="button" id="committee-import-btn" class="admin-btn admin-btn--primary">
-                                <i class="fa-solid fa-download" aria-hidden="true"></i><span>Import list</span>
-                            </button>
-                        </div>
 
                         <section class="admin-panel-card committee-admin-card" aria-labelledby="committee-meta-title">
                             <div class="committee-admin-card__head">
@@ -192,6 +182,10 @@
                                     <label for="committee-reference-input"><i class="fa-solid fa-hashtag" aria-hidden="true"></i><span>Notice reference</span></label>
                                     <input id="committee-reference-input" name="reference" type="text" maxlength="60" placeholder="e.g. BAUET BDC/N02" />
                                 </div>
+                                <fieldset class="committee-admin-stats">
+                                    <legend><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Numbers on the public page <small>Leave a box empty to count it automatically.</small></legend>
+                                    <div class="committee-admin-stats__grid" id="committee-stats-fields"></div>
+                                </fieldset>
                                 <div class="committee-admin-meta__actions">
                                     <button type="submit" class="admin-btn admin-btn--primary"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i><span>Save</span></button>
                                 </div>
@@ -264,7 +258,7 @@
                                         <datalist id="committee-department-list"></datalist>
                                     </div>
                                     <div class="admin-event-field">
-                                        <label for="committee-member-batch"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>Batch</span></label>
+                                        <label for="committee-member-batch"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>Batch <small>(optional)</small></span></label>
                                         <input id="committee-member-batch" name="batch" type="text" maxlength="20" placeholder="e.g. 16th" autocomplete="off" />
                                     </div>
                                     <div class="admin-event-field admin-event-field--full">
@@ -286,6 +280,7 @@
                                 </div>
                                 <label for="committee-member-filter-position" class="sr-only">Filter by position</label>
                                 <select id="committee-member-filter-position"><option value="">All positions</option></select>
+                                <button type="button" id="committee-member-toggle-all" class="admin-btn committee-admin-toggle-all" data-expand="true" hidden><i class="fa-solid fa-angles-down" aria-hidden="true"></i><span>Expand all</span></button>
                             </div>
                             <div id="committee-member-list" class="committee-admin-list admin-card-list">
                                 <div class="loading-banner admin-list-message" role="status">

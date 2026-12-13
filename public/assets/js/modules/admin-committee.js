@@ -7,9 +7,10 @@ import { escapeHtml } from './utils.js?v=1';
 import { showModalMessage, attachConfirmHandler, closeModal } from './modals.js';
 import { showAdminSuccessToast } from './admin-toast.js?v=1';
 import {
-    COMMITTEE_ROOT, COMMITTEE_GROUPS, getGroup, buildCommitteeTree, getInitials,
-    describeMember, createPhotoLoader, buildSeedUpdate, countSeed, OFFICIAL_COMMITTEE_SEED
-} from './committee-data.js?v=1';
+    COMMITTEE_ROOT, COMMITTEE_GROUPS, COMMITTEE_STAT_FIELDS, COMMITTEE_STAT_MAX, getGroup,
+    buildCommitteeTree, getInitials, describeMember, createPhotoLoader, buildOfficialSeedUpdate,
+    countCommitteeStats, readStatOverride
+} from './committee-data.js?v=2';
 
 // Photos are stored as data URLs; anything the admin picks is shrunk to fit this.
 const PHOTO_TARGET_BYTES = 95 * 1024;
@@ -19,10 +20,14 @@ const KNOWN_DEPARTMENTS = ['CSE', 'EEE', 'ICE', 'ME', 'CE', 'BBA', 'LLB', 'ELL',
 
 let database;
 let loadPhoto;
-const data = { meta: null, positions: undefined, members: undefined };
+const data = { meta: undefined, positions: undefined, members: undefined };
+let seedAttempted = false;
 const els = {};
 const memberForm = { editingId: '', pendingPhoto: null, removePhoto: false, busy: false };
 const memberFilters = { search: '', positionId: '' };
+// Positions the admin opened in the member list; kept across live re-renders.
+const openDropdowns = new Set();
+const ORPHAN_DROPDOWN = '__no-position';
 
 /* ---------- helpers ---------- */
 
@@ -36,7 +41,7 @@ function requireAdmin() {
 
 function reportError(action, error) {
     console.error(`Committee: failed to ${action}:`, error);
-    const hint = /permission/i.test(`${error?.code || ''} ${error?.message || ''}`)
+    const hint = isPermissionError(error)
         ? ' The database refused the change. Make sure the latest rules in firebase-rules/realtime-database.rules.json are deployed.'
         : '';
     showModalMessage('success-modal', `Failed to ${action}: ${error?.message || error}.${hint}`, 'Error');
@@ -168,6 +173,8 @@ function avatarMarkup(member, extraClass = '') {
 
 function hydrateAvatars(scope) {
     scope.querySelectorAll('[data-photo-id]').forEach(slot => {
+        const dropdown = slot.closest('details');
+        if (dropdown && !dropdown.open) return;
         loadPhoto(slot.dataset.photoId, Number(slot.dataset.photoVersion) || 0).then(src => {
             if (!src || !slot.isConnected || slot.querySelector('img')) return;
             const img = new Image();
@@ -178,35 +185,50 @@ function hydrateAvatars(scope) {
     });
 }
 
-/* ---------- import + meta ---------- */
+/* ---------- official list + meta ---------- */
 
-function renderImport() {
-    if (!els.importCard) return;
-    const empty = data.positions !== undefined && data.members !== undefined
-        && !Object.keys(data.positions || {}).length && !Object.keys(data.members || {}).length;
-    els.importCard.hidden = !empty;
+/**
+ * The first time an admin opens this page, save the official committee list
+ * (from the notice) to the database so every entry can be edited right away.
+ */
+function maybeSaveOfficialList() {
+    if (seedAttempted || !isAdmin()) return;
+    if (data.meta === undefined || data.positions === undefined || data.members === undefined) return;
+    if (data.meta?.initialized || Object.keys(data.positions).length || Object.keys(data.members).length) return;
+    seedAttempted = true;
+
+    const updates = {};
+    Object.entries(buildOfficialSeedUpdate()).forEach(([path, value]) => {
+        if (path !== 'meta') {
+            updates[path] = value;
+            return;
+        }
+        // Keep any details an admin already saved; fill in only what's missing.
+        Object.entries(value).forEach(([key, metaValue]) => {
+            if (key === 'initialized' || !data.meta?.[key]) updates[`meta/${key}`] = metaValue;
+        });
+    });
+    write(updates)
+        .then(() => showAdminSuccessToast('The committee list from the official notice is ready to edit.'))
+        .catch(error => reportError('save the official committee list', error));
 }
 
-function importOfficialList() {
-    if (!requireAdmin()) return;
-    const counts = countSeed();
-    attachConfirmHandler(() => {
-        const modal = document.getElementById('delete-confirm-modal');
-        const updates = buildSeedUpdate(() => newKey('members'));
-        write(updates)
-            .then(() => {
-                closeModal(modal);
-                showAdminSuccessToast(`Imported ${counts.members} members in ${counts.positions} positions.`);
-            })
-            .catch(error => {
-                closeModal(modal);
-                reportError('import the committee', error);
-            });
-    }, {
-        title: 'Import committee list',
-        message: `This adds ${counts.positions} positions and ${counts.members} members from the ${OFFICIAL_COMMITTEE_SEED.meta.session} notice (${OFFICIAL_COMMITTEE_SEED.meta.reference}). You can edit everything afterwards.`,
-        confirmText: 'Import',
-        confirmClass: 'px-5 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700'
+function buildStatFields() {
+    if (!els.statsFields) return;
+    els.statsFields.innerHTML = COMMITTEE_STAT_FIELDS.map(({ key, label, icon }) => `
+        <div class="admin-event-field">
+            <label for="committee-stat-${key}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${label}</span></label>
+            <input id="committee-stat-${key}" name="stat-${key}" type="number" inputmode="numeric" min="0" max="${COMMITTEE_STAT_MAX}" step="1" placeholder="Auto" />
+        </div>`).join('');
+}
+
+/** Shows what each empty stat box will count to, so the admin knows what "Auto" means. */
+function renderStatPlaceholders() {
+    if (!els.metaForm || data.positions === undefined || data.members === undefined) return;
+    const counted = countCommitteeStats(tree());
+    COMMITTEE_STAT_FIELDS.forEach(({ key }) => {
+        const input = els.metaForm.elements[`stat-${key}`];
+        if (input) input.placeholder = `Auto: ${counted[key]}`;
     });
 }
 
@@ -216,6 +238,10 @@ function renderMetaForm() {
     els.metaForm.elements.session.value = meta.session || '';
     els.metaForm.elements.effectiveDate.value = meta.effectiveDate || '';
     els.metaForm.elements.reference.value = meta.reference || '';
+    COMMITTEE_STAT_FIELDS.forEach(({ key }) => {
+        const input = els.metaForm.elements[`stat-${key}`];
+        if (input) input.value = readStatOverride(meta.stats?.[key]) ?? '';
+    });
 }
 
 function saveMeta(event) {
@@ -227,8 +253,19 @@ function saveMeta(event) {
         effectiveDate: /^\d{4}-\d{2}-\d{2}$/.test(form.effectiveDate.value) ? form.effectiveDate.value : '',
         reference: cleanText(form.reference.value, 60)
     };
-    Object.keys(meta).forEach(key => { if (!meta[key]) meta[key] = null; });
-    write({ meta })
+    // Write field by field so the "initialized" marker is kept.
+    const updates = {};
+    Object.entries(meta).forEach(([key, value]) => { updates[`meta/${key}`] = value || null; });
+    for (const { key, label } of COMMITTEE_STAT_FIELDS) {
+        const raw = form[`stat-${key}`]?.value.trim() ?? '';
+        const value = readStatOverride(raw);
+        if (raw && value === null) {
+            showModalMessage('success-modal', `${label} must be a whole number from 0 to ${COMMITTEE_STAT_MAX}, or empty to count it automatically.`, 'Check the Numbers');
+            return;
+        }
+        updates[`meta/stats/${key}`] = value;
+    }
+    write(updates)
         .then(() => showAdminSuccessToast('Committee details saved.'))
         .catch(error => reportError('save committee details', error));
 }
@@ -259,7 +296,7 @@ function renderPositions() {
     const { groups, positions } = tree();
     els.positionCount.textContent = String(positions.length);
     if (!positions.length) {
-        els.positionList.innerHTML = '<p class="committee-admin-empty">No positions yet. Add one above, or import the official list.</p>';
+        els.positionList.innerHTML = '<p class="committee-admin-empty">No positions yet. Add one above.</p>';
         return;
     }
     els.positionList.innerHTML = groups.map(group => {
@@ -409,7 +446,7 @@ function memberRow(member, siblings, index, positionTitle) {
             ${avatarMarkup(member)}
             <div class="committee-admin-row__body">
                 <span class="committee-admin-row__title">${name}</span>
-                <span class="committee-admin-row__meta">${escapeHtml(positionTitle)}${details ? ` · ${escapeHtml(details)}` : ''}${member.hasPhoto ? '' : ' · <span class="committee-admin-muted">No photo</span>'}</span>
+                <span class="committee-admin-row__meta">${[positionTitle, details].filter(Boolean).map(text => escapeHtml(text)).join(' · ') || '<span class="committee-admin-muted">No details</span>'}${member.hasPhoto ? '' : ' · <span class="committee-admin-muted">No photo</span>'}</span>
             </div>
             <div class="committee-admin-actions">
                 <button type="button" class="admin-action-btn admin-action-btn--edit" data-member-edit="${escapeHtml(member.id)}" title="Edit" aria-label="Edit ${name}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
@@ -418,36 +455,87 @@ function memberRow(member, siblings, index, positionTitle) {
         </li>`;
 }
 
+function memberFiltersActive() {
+    return Boolean(memberFilters.search || memberFilters.positionId);
+}
+
+function positionDropdown(id, title, members, visible, { open, featured = false, warning = false, rowTitle = '' }) {
+    return `
+        <details class="committee-admin-dropdown${warning ? ' committee-admin-dropdown--warning' : ''}" data-dropdown-id="${escapeHtml(id)}"${open ? ' open' : ''}>
+            <summary class="committee-admin-dropdown__summary">
+                <span class="committee-admin-dropdown__title">${warning ? '<i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ' : ''}${escapeHtml(title)}</span>
+                ${featured ? '<span class="committee-admin-chip committee-admin-chip--featured" title="Featured"><i class="fa-solid fa-star" aria-hidden="true"></i></span>' : ''}
+                <span class="committee-admin-chip" aria-label="${members.length} ${members.length === 1 ? 'member' : 'members'}">${visible.length < members.length ? `${visible.length}/` : ''}${members.length}</span>
+                <i class="fa-solid fa-chevron-down committee-admin-dropdown__chevron" aria-hidden="true"></i>
+            </summary>
+            <ol class="committee-admin-rows" role="list">
+                ${visible.length
+                    ? visible.map(member => memberRow(member, members, members.indexOf(member), rowTitle)).join('')
+                    : '<li class="committee-admin-empty committee-admin-empty--inline">No members in this position yet.</li>'}
+            </ol>
+        </details>`;
+}
+
 function renderMembers() {
     if (!els.memberList || data.positions === undefined || data.members === undefined) return;
     const committee = tree();
     els.memberCount.textContent = String(committee.members.length);
-    if (!committee.members.length) {
+    if (!committee.positions.length && !committee.members.length) {
         els.memberList.innerHTML = '<p class="committee-admin-empty">No members yet. Add a position first, then add members to it.</p>';
+        updateDropdownToggle();
         return;
     }
-    const sections = committee.groups.flatMap(group => group.positions).map(position => {
-        const visible = position.members.filter(memberMatches);
-        if (!visible.length) return '';
+    const filtering = memberFiltersActive();
+    const editingPositionId = memberForm.editingId ? data.members?.[memberForm.editingId]?.positionId : '';
+    const sections = committee.groups.map(group => {
+        const dropdowns = group.positions.map(position => {
+            const visible = position.members.filter(memberMatches);
+            if (filtering && !visible.length) return '';
+            const open = filtering || openDropdowns.has(position.id) || position.id === editingPositionId;
+            return positionDropdown(position.id, position.title, position.members, visible, { open, featured: Boolean(position.featured) });
+        }).filter(Boolean);
+        if (!dropdowns.length) return '';
+        const total = group.positions.reduce((sum, position) => sum + position.members.length, 0);
         return `
-            <div class="committee-admin-group">
-                <h3 class="committee-admin-group__title">${escapeHtml(position.title)} <span class="committee-admin-chip">${position.members.length}</span></h3>
-                <ol class="committee-admin-rows" role="list">
-                    ${visible.map(member => memberRow(member, position.members, position.members.indexOf(member), position.title)).join('')}
-                </ol>
-            </div>`;
+            <section class="committee-admin-panel" aria-label="${escapeHtml(group.label)}">
+                <h3 class="committee-admin-panel__title"><i class="fa-solid ${group.icon}" aria-hidden="true"></i> ${escapeHtml(group.label)} <span class="committee-admin-chip">${total}</span></h3>
+                <div class="committee-admin-dropdowns">${dropdowns.join('')}</div>
+            </section>`;
     });
     const orphans = committee.unassigned.filter(member => !memberFilters.positionId && memberMatches(member));
     if (orphans.length) {
+        const open = filtering || openDropdowns.has(ORPHAN_DROPDOWN) || orphans.some(member => member.id === memberForm.editingId);
         sections.push(`
-            <div class="committee-admin-group committee-admin-group--warning">
-                <h3 class="committee-admin-group__title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Without a position (hidden from the public page)</h3>
-                <ol class="committee-admin-rows" role="list">${orphans.map(member => memberRow(member, [], 0, 'No position')).join('')}</ol>
-            </div>`);
+            <section class="committee-admin-panel" aria-label="Without a position">
+                <div class="committee-admin-dropdowns">${positionDropdown(ORPHAN_DROPDOWN, 'Without a position (hidden from the public page)', orphans, orphans, { open, warning: true, rowTitle: 'No position' })}</div>
+            </section>`);
     }
     const markup = sections.join('');
     els.memberList.innerHTML = markup || '<p class="committee-admin-empty">No members match this filter.</p>';
     hydrateAvatars(els.memberList);
+    updateDropdownToggle();
+}
+
+/** The "Expand all" button flips to "Collapse all" once every position is open. */
+function updateDropdownToggle() {
+    if (!els.dropdownToggle) return;
+    const dropdowns = [...els.memberList.querySelectorAll('.committee-admin-dropdown')];
+    const allOpen = dropdowns.length > 0 && dropdowns.every(item => item.open);
+    els.dropdownToggle.hidden = !dropdowns.length;
+    els.dropdownToggle.dataset.expand = allOpen ? 'false' : 'true';
+    els.dropdownToggle.innerHTML = allOpen
+        ? '<i class="fa-solid fa-angles-up" aria-hidden="true"></i><span>Collapse all</span>'
+        : '<i class="fa-solid fa-angles-down" aria-hidden="true"></i><span>Expand all</span>';
+}
+
+function toggleAllDropdowns() {
+    const expand = els.dropdownToggle.dataset.expand !== 'false';
+    els.memberList.querySelectorAll('.committee-admin-dropdown').forEach(item => {
+        item.open = expand;
+        if (expand) openDropdowns.add(item.dataset.dropdownId);
+        else openDropdowns.delete(item.dataset.dropdownId);
+    });
+    updateDropdownToggle();
 }
 
 function setPhotoPreview(src, note = '') {
@@ -581,6 +669,7 @@ function saveMember(event) {
 
     memberForm.busy = true;
     els.memberSubmit.disabled = true;
+    openDropdowns.add(positionId);
     write(updates)
         .then(() => {
             showAdminSuccessToast(id ? `${name} updated.` : `${name} added to the committee.`);
@@ -624,7 +713,7 @@ function moveMember(memberId, direction) {
 /* ---------- wiring ---------- */
 
 function renderAll() {
-    renderImport();
+    renderStatPlaceholders();
     renderPositions();
     renderPositionOptions();
     renderDepartmentList();
@@ -634,10 +723,8 @@ function renderAll() {
 function cacheElements() {
     const byId = id => document.getElementById(id);
     Object.assign(els, {
-        importCard: byId('committee-import'),
-        importButton: byId('committee-import-btn'),
-        importSummary: byId('committee-import-summary'),
         metaForm: byId('committee-meta-form'),
+        statsFields: byId('committee-stats-fields'),
         positionForm: byId('committee-position-form'),
         positionList: byId('committee-position-list'),
         positionCount: byId('committee-position-count'),
@@ -653,6 +740,7 @@ function cacheElements() {
         memberCount: byId('committee-member-count'),
         memberSearch: byId('committee-member-search'),
         memberFilterPosition: byId('committee-member-filter-position'),
+        dropdownToggle: byId('committee-member-toggle-all'),
         departmentList: byId('committee-department-list'),
         photoPreview: byId('committee-photo-preview'),
         photoInput: byId('committee-photo-input'),
@@ -667,13 +755,8 @@ function bindEvents() {
     groupSelect.innerHTML = COMMITTEE_GROUPS
         .map(group => `<option value="${group.id}">${escapeHtml(group.label)}</option>`).join('');
     groupSelect.value = 'executive';
+    buildStatFields();
 
-    const counts = countSeed();
-    if (els.importSummary) {
-        els.importSummary.textContent = `${counts.positions} positions and ${counts.members} members from the ${OFFICIAL_COMMITTEE_SEED.meta.session} notice (${OFFICIAL_COMMITTEE_SEED.meta.reference}).`;
-    }
-
-    els.importButton?.addEventListener('click', importOfficialList);
     els.metaForm.addEventListener('submit', saveMeta);
     els.positionForm.addEventListener('submit', savePosition);
     els.positionCancel.addEventListener('click', resetPositionForm);
@@ -698,6 +781,22 @@ function bindEvents() {
         else if (button.dataset.memberMove) moveMember(button.dataset.id, Number(button.dataset.memberMove));
     });
 
+    // Remember what the admin opens or closes (clicks on a summary, incl. Enter/Space).
+    els.memberList.addEventListener('click', event => {
+        const summary = event.target.closest('summary.committee-admin-dropdown__summary');
+        if (!summary) return;
+        const id = summary.parentElement.dataset.dropdownId;
+        if (summary.parentElement.open) openDropdowns.delete(id);
+        else openDropdowns.add(id);
+    });
+    // Load photos when a position opens, and keep the Expand/Collapse button in step.
+    els.memberList.addEventListener('toggle', event => {
+        if (!event.target.matches?.('details.committee-admin-dropdown')) return;
+        if (event.target.open) hydrateAvatars(event.target);
+        updateDropdownToggle();
+    }, true);
+    els.dropdownToggle?.addEventListener('click', toggleAllDropdowns);
+
     let searchTimer;
     els.memberSearch.addEventListener('input', () => {
         window.clearTimeout(searchTimer);
@@ -712,9 +811,17 @@ function bindEvents() {
     });
 }
 
+function isPermissionError(error) {
+    return /permission/i.test(`${error?.code || ''} ${error?.message || ''}`);
+}
+
 function showLoadError(error) {
     console.error('Committee: failed to load data:', error);
-    const message = '<p class="committee-admin-empty committee-admin-empty--error">Couldn’t load the committee. Refresh the page to try again.</p>';
+    const message = isPermissionError(error)
+        ? `<p class="committee-admin-empty committee-admin-empty--error"><strong>Firebase is blocking the committee data.</strong><br>
+            The database rules for the committee are not live yet, so nothing can be read or saved.
+            Deploy them with <code>firebase deploy --only database</code>, then refresh this page.</p>`
+        : '<p class="committee-admin-empty committee-admin-empty--error">Couldn’t load the committee. Refresh the page to try again.</p>';
     if (els.positionList) els.positionList.innerHTML = message;
     if (els.memberList) els.memberList.innerHTML = message;
 }
@@ -745,15 +852,22 @@ export function initAdminCommittee({ database: db, onReady } = {}) {
     onValue(ref(database, `${COMMITTEE_ROOT}/meta`), snapshot => {
         data.meta = snapshot.val();
         renderMetaForm();
+        maybeSaveOfficialList();
     }, error => console.error('Committee: failed to load details:', error));
     onValue(ref(database, `${COMMITTEE_ROOT}/positions`), snapshot => {
         data.positions = snapshot.val() || {};
         renderAll();
         markReady();
+        maybeSaveOfficialList();
     }, fail);
     onValue(ref(database, `${COMMITTEE_ROOT}/members`), snapshot => {
         data.members = snapshot.val() || {};
         renderAll();
         markReady();
+        maybeSaveOfficialList();
     }, fail);
+
+    // The admin role can resolve after the data arrives; auth marks it on <body>.
+    new MutationObserver(maybeSaveOfficialList)
+        .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }

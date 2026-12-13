@@ -17,9 +17,9 @@ import { initLanguageSystem } from "../modules/language-ui.js?v=9";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { escapeHtml } from "../modules/utils.js?v=1";
 import {
-    COMMITTEE_ROOT, buildCommitteeTree, getInitials, describeMember,
-    formatCommitteeDate, createPhotoLoader, buildSeedUpdate
-} from "../modules/committee-data.js?v=1";
+    COMMITTEE_ROOT, COMMITTEE_STAT_FIELDS, buildCommitteeTree, getInitials, describeMember,
+    formatCommitteeDate, createPhotoLoader, buildOfficialSeedUpdate, resolveCommitteeStats
+} from "../modules/committee-data.js?v=2";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -39,8 +39,7 @@ let photoObserver;
 // The official notice, shown until an admin saves the committee to the database
 // (or if the database can't be read), so the page is never empty.
 const officialCommittee = (() => {
-    let next = 0;
-    const flat = buildSeedUpdate(() => `official-${next++}`);
+    const flat = buildOfficialSeedUpdate();
     const data = { meta: flat.meta, positions: {}, members: {} };
     Object.entries(flat).forEach(([path, value]) => {
         const [kind, id] = path.split('/');
@@ -91,22 +90,13 @@ function memberCard(member, position) {
         </li>`;
 }
 
-function renderStats(tree) {
+function renderStats(tree, meta) {
     if (!els.stats) return;
-    const advisory = tree.groups.find(group => group.id === 'advisory');
-    const advisorCount = advisory.positions.reduce((total, position) => total + position.members.length, 0);
-    const studentCount = tree.members.length - tree.unassigned.length - advisorCount;
-    const departments = new Set(tree.members.map(member => member.department).filter(Boolean));
-    const items = [
-        ['fa-user-tie', advisorCount, 'Advisors'],
-        ['fa-people-group', studentCount, 'Students'],
-        ['fa-sitemap', tree.positions.length, 'Positions'],
-        ['fa-building-columns', departments.size, 'Departments']
-    ];
-    els.stats.innerHTML = items.map(([icon, value, label]) => `
+    const stats = resolveCommitteeStats(tree, meta);
+    els.stats.innerHTML = COMMITTEE_STAT_FIELDS.map(({ key, label, icon }) => `
         <div class="committee-stat">
             <dt>${label}</dt>
-            <dd><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${value}</span></dd>
+            <dd><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${stats[key]}</span></dd>
         </div>`).join('');
     els.stats.hidden = false;
 }
@@ -147,7 +137,7 @@ function render() {
         return;
     }
     setStatus('');
-    renderStats(tree);
+    renderStats(tree, source.meta);
 
     const groupsMarkup = tree.groups.map(group => {
         // Small, non-featured positions (1–3 people) sit side by side instead of one per row.

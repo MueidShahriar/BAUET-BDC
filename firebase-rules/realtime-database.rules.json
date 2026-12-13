@@ -18,6 +18,14 @@
         "session": { ".validate": "newData.isString() && newData.val().length <= 60" },
         "effectiveDate": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
         "reference": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "initialized": { ".validate": "newData.isBoolean()" },
+        "stats": {
+          "advisors": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999 && newData.val() % 1 === 0" },
+          "students": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999 && newData.val() % 1 === 0" },
+          "positions": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999 && newData.val() % 1 === 0" },
+          "departments": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9999 && newData.val() % 1 === 0" },
+          "$other": { ".validate": false }
+        },
         "$other": { ".validate": false }
       },
       "positions": {

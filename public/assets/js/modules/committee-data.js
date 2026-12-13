@@ -79,6 +79,42 @@ export function describeMember(member) {
     return parts.join(' · ');
 }
 
+/** The four numbers shown under the public page title. */
+export const COMMITTEE_STAT_FIELDS = [
+    { key: 'advisors', label: 'Advisors', icon: 'fa-user-tie' },
+    { key: 'students', label: 'Students', icon: 'fa-people-group' },
+    { key: 'positions', label: 'Positions', icon: 'fa-sitemap' },
+    { key: 'departments', label: 'Departments', icon: 'fa-building-columns' }
+];
+
+export const COMMITTEE_STAT_MAX = 9999;
+
+/** Counts the stats from the committee list itself. */
+export function countCommitteeStats(tree) {
+    const advisory = tree.groups.find(group => group.id === 'advisory');
+    const advisors = advisory ? advisory.positions.reduce((total, position) => total + position.members.length, 0) : 0;
+    return {
+        advisors,
+        students: Math.max(0, tree.members.length - tree.unassigned.length - advisors),
+        positions: tree.positions.length,
+        departments: new Set(tree.members.map(member => member.department).filter(Boolean)).size
+    };
+}
+
+/** A number the admin typed in, or null when the field is left to count itself. */
+export function readStatOverride(value) {
+    const number = Number(value);
+    return value !== null && value !== undefined && value !== '' && Number.isInteger(number)
+        && number >= 0 && number <= COMMITTEE_STAT_MAX ? number : null;
+}
+
+/** Counted stats, with any number the admin set in meta.stats used instead. */
+export function resolveCommitteeStats(tree, meta) {
+    const counted = countCommitteeStats(tree);
+    const overrides = meta?.stats || {};
+    return Object.fromEntries(COMMITTEE_STAT_FIELDS.map(({ key }) => [key, readStatOverride(overrides[key]) ?? counted[key]]));
+}
+
 export function formatCommitteeDate(value) {
     if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
     const date = new Date(`${value}T00:00:00`);
@@ -111,7 +147,8 @@ export const OFFICIAL_COMMITTEE_SEED = {
     meta: {
         session: 'Summer 2026',
         effectiveDate: '2026-08-06',
-        reference: 'BAUET BDC/N02'
+        reference: 'BAUET BDC/N02',
+        initialized: true
     },
     positions: [
         {
@@ -219,6 +256,15 @@ export function countSeed(seed = OFFICIAL_COMMITTEE_SEED) {
         positions: seed.positions.length,
         members: seed.positions.reduce((total, position) => total + position.members.length, 0)
     };
+}
+
+/**
+ * The official list with fixed record ids, so saving it twice (say, two admins
+ * opening the page at once) writes the same records instead of duplicates.
+ */
+export function buildOfficialSeedUpdate() {
+    let next = 0;
+    return buildSeedUpdate(() => `official-${String(++next).padStart(3, '0')}`);
 }
 
 /** Builds one multi-path update (relative to COMMITTEE_ROOT) for the official list. */
