@@ -267,10 +267,74 @@ body.home-page main#home-content > section#hero {
 }
 
 .home-hero-art img {
+    position: relative;
+    z-index: 1;
     display: block;
     width: clamp(10.5rem, 19vw, 15.5rem);
     height: auto;
     filter: drop-shadow(0 0.9rem 1.5rem rgba(144, 23, 48, 0.16));
+}
+
+.home-blood-orbit {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.home-blood-orbit::before {
+    content: "";
+    position: absolute;
+    inset: 12% 8%;
+    border: 1px solid rgb(158 38 70 / 16%);
+    border-radius: 50%;
+}
+
+.home-blood-orbit > span {
+    position: absolute;
+    top: var(--orbit-y);
+    left: var(--orbit-x);
+    padding: 0.18em 0.48em;
+    border: 1px solid rgb(158 38 70 / 15%);
+    border-radius: 999px;
+    background: rgb(255 246 249 / 82%);
+    color: #9a4961;
+    font-size: clamp(0.63rem, 1.55vw, 0.85rem);
+    font-weight: 750;
+    line-height: 1.2;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+}
+
+.home-blood-orbit > :nth-child(1) { --orbit-step: 0; --orbit-x: 92%; --orbit-y: 50%; }
+.home-blood-orbit > :nth-child(2) { --orbit-step: 1; --orbit-x: 80%; --orbit-y: 77%; }
+.home-blood-orbit > :nth-child(3) { --orbit-step: 2; --orbit-x: 50%; --orbit-y: 88%; }
+.home-blood-orbit > :nth-child(4) { --orbit-step: 3; --orbit-x: 20%; --orbit-y: 77%; }
+.home-blood-orbit > :nth-child(5) { --orbit-step: 4; --orbit-x: 8%; --orbit-y: 50%; }
+.home-blood-orbit > :nth-child(6) { --orbit-step: 5; --orbit-x: 20%; --orbit-y: 23%; }
+.home-blood-orbit > :nth-child(7) { --orbit-step: 6; --orbit-x: 50%; --orbit-y: 12%; }
+.home-blood-orbit > :nth-child(8) { --orbit-step: 7; --orbit-x: 80%; --orbit-y: 23%; }
+
+@supports (offset-path: ellipse(42% 38% at 50% 50%)) {
+    .home-blood-orbit > span {
+        top: 0;
+        left: 0;
+        transform: none;
+        offset-path: ellipse(42% 38% at 50% 50%);
+        offset-rotate: 0deg;
+        offset-distance: calc(12.5% * var(--orbit-step));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .home-blood-orbit > span {
+            animation: home-blood-orbit 36s linear infinite;
+            animation-delay: calc(-4.5s * var(--orbit-step));
+        }
+    }
+}
+
+@keyframes home-blood-orbit {
+    from { offset-distance: 0%; }
+    to { offset-distance: 100%; }
 }
 
 body.home-page .home-main > section#community-stats {
@@ -394,7 +458,7 @@ body.home-page .home-main > section#community-stats {
     }
 
     .home-hero-art {
-        min-height: 7rem;
+        min-height: 8rem;
     }
 
     .home-hero-art img {
