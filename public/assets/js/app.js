@@ -1141,7 +1141,7 @@ if (committeeCountEl) {
 }
 
 if (document.body.dataset.adminSection === 'committee') {
-    import("./modules/admin-committee.js?v=7")
+    import("./modules/admin-committee.js?v=8")
         .then(({ initAdminCommittee }) => initAdminCommittee({
             database,
             onReady: () => markInitialAdminDataReady('committee')

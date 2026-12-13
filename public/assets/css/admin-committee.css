@@ -1044,3 +1044,134 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
         display: inline;
     }
 }
+
+/* At-a-glance summary */
+.committee-admin-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.committee-admin-summary__item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--dashboard-border, #efe5eb);
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(48, 22, 34, 0.05);
+}
+
+.committee-admin-summary__icon {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    place-items: center;
+    border-radius: 0.7rem;
+    background: linear-gradient(135deg, #301622, #4a1d33 60%, #8c2144);
+    color: #f38aa6;
+    font-size: 0.95rem;
+}
+
+.committee-admin-summary__text {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+}
+
+.committee-admin-summary__text strong {
+    color: #2a1a24;
+    font-size: 1.3rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.committee-admin-summary__text > span:not(.committee-admin-summary__bar) {
+    color: #7a6670;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.committee-admin-summary__bar {
+    display: block;
+    height: 0.3rem;
+    margin-top: 0.35rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #f3e7ec;
+}
+
+.committee-admin-summary__bar > span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #8c2144, #e11d48);
+    transition: width 0.4s ease;
+}
+
+@media (max-width: 900px) {
+    .committee-admin-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 380px) {
+    .committee-admin-summary__item {
+        padding: 0.7rem;
+    }
+
+    .committee-admin-summary__icon {
+        width: 2.1rem;
+        height: 2.1rem;
+        font-size: 0.8rem;
+    }
+
+    .committee-admin-summary__text strong {
+        font-size: 1.1rem;
+    }
+}
+
+/* Position rows share the member card design */
+#committee-position-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.committee-admin-position__icon {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    flex: none;
+    place-items: center;
+    border-radius: 0.75rem;
+    background: #f7e6ed;
+    color: #8c2144;
+    font-size: 0.95rem;
+}
+
+.committee-admin-position__icon.is-featured {
+    background: linear-gradient(135deg, #fff4d6, #fde7a8);
+    color: #b45309;
+}
+
+.committee-admin-tag--featured {
+    background: #fff4d6;
+    color: #92400e;
+}
+
+@media (max-width: 640px) {
+    .committee-admin-position .committee-admin-member__main {
+        align-items: center;
+    }
+}
+
+/* Keep section headings the same size on every screen */
+#admin-panel .committee-admin .committee-admin-card__head h2 {
+    font-size: 1.05rem;
+    line-height: 1.3;
+}

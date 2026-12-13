@@ -380,28 +380,51 @@ function renderPositions() {
         const rows = group.positions.map((position, index) => {
             const count = position.members.length;
             const title = escapeHtml(position.title);
+            const id = escapeHtml(position.id);
             return `
-                <li class="committee-admin-row${els.positionForm.elements.id.value === position.id ? ' is-editing' : ''}">
-                    <div class="committee-admin-order">
-                        <button type="button" class="committee-admin-icon-btn" data-position-move="-1" data-id="${escapeHtml(position.id)}" ${index === 0 ? 'disabled' : ''} aria-label="Move ${title} up"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
-                        <button type="button" class="committee-admin-icon-btn" data-position-move="1" data-id="${escapeHtml(position.id)}" ${index === group.positions.length - 1 ? 'disabled' : ''} aria-label="Move ${title} down"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                <li class="committee-admin-row committee-admin-member committee-admin-position${els.positionForm.elements.id.value === position.id ? ' is-editing' : ''}">
+                    <div class="committee-admin-member__main">
+                        <span class="committee-admin-position__icon${position.featured ? ' is-featured' : ''}" aria-hidden="true"><i class="fa-solid ${position.featured ? 'fa-star' : 'fa-id-badge'}"></i></span>
+                        <div class="committee-admin-member__info">
+                            <span class="committee-admin-member__name">${title}</span>
+                            <span class="committee-admin-member__tags">
+                                <span class="committee-admin-tag${count ? '' : ' committee-admin-tag--muted'}"><i class="fa-solid fa-users" aria-hidden="true"></i>${count} ${count === 1 ? 'member' : 'members'}</span>
+                                ${position.featured ? '<span class="committee-admin-tag committee-admin-tag--featured"><i class="fa-solid fa-star" aria-hidden="true"></i>Featured</span>' : ''}
+                            </span>
+                        </div>
                     </div>
-                    <div class="committee-admin-row__body">
-                        <span class="committee-admin-row__title">${title}${position.featured ? ' <span class="committee-admin-chip committee-admin-chip--featured"><i class="fa-solid fa-star" aria-hidden="true"></i> Featured</span>' : ''}</span>
-                        <span class="committee-admin-row__meta">${count} ${count === 1 ? 'member' : 'members'}</span>
-                    </div>
-                    <div class="committee-admin-actions">
-                        <button type="button" class="admin-action-btn admin-action-btn--edit" data-position-edit="${escapeHtml(position.id)}" title="Edit" aria-label="Edit ${title}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
-                        <button type="button" class="admin-action-btn admin-action-btn--delete" data-position-delete="${escapeHtml(position.id)}" title="Delete" aria-label="Delete ${title}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                    <div class="committee-admin-member__toolbar">
+                        <div class="committee-admin-member__order" role="group" aria-label="Order">
+                            <button type="button" class="committee-admin-member__move" data-position-move="-1" data-id="${id}" ${index === 0 ? 'disabled' : ''} title="Move up" aria-label="Move ${title} up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                            <button type="button" class="committee-admin-member__move" data-position-move="1" data-id="${id}" ${index === group.positions.length - 1 ? 'disabled' : ''} title="Move down" aria-label="Move ${title} down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                        </div>
+                        <div class="committee-admin-member__actions">
+                            <button type="button" class="committee-admin-member__btn committee-admin-member__btn--edit" data-position-edit="${id}" title="Edit" aria-label="Edit ${title}"><i class="fa-solid fa-pen" aria-hidden="true"></i><span>Edit</span></button>
+                            <button type="button" class="committee-admin-member__btn committee-admin-member__btn--delete" data-position-delete="${id}" title="Delete" aria-label="Delete ${title}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i><span>Delete</span></button>
+                        </div>
                     </div>
                 </li>`;
         }).join('');
         return `
-            <div class="committee-admin-group">
-                <h3 class="committee-admin-group__title"><i class="fa-solid ${group.icon}" aria-hidden="true"></i> ${escapeHtml(group.label)}</h3>
+            <section class="committee-admin-panel" aria-label="${escapeHtml(group.label)}">
+                <h3 class="committee-admin-panel__title"><i class="fa-solid ${group.icon}" aria-hidden="true"></i> ${escapeHtml(group.label)} <span class="committee-admin-chip">${group.positions.length}</span></h3>
                 <ol class="committee-admin-rows" role="list">${rows}</ol>
-            </div>`;
+            </section>`;
     }).join('');
+}
+
+/** The "at a glance" numbers above the forms. */
+function renderSummary() {
+    if (!els.summaryMembers || data.positions === undefined || data.members === undefined) return;
+    const committee = tree();
+    const members = committee.members.length;
+    const withPhoto = committee.members.filter(member => member.hasPhoto).length;
+    const departments = new Set(committee.members.map(member => member.department).filter(Boolean)).size;
+    els.summaryMembers.textContent = String(members);
+    els.summaryPositions.textContent = String(committee.positions.length);
+    els.summaryDepartments.textContent = String(departments);
+    els.summaryPhotos.textContent = `${withPhoto} / ${members}`;
+    els.summaryPhotoBar.style.width = `${members ? Math.round((withPhoto / members) * 100) : 0}%`;
 }
 
 function resetPositionForm() {
@@ -825,6 +848,7 @@ function moveMember(memberId, direction) {
 /* ---------- wiring ---------- */
 
 function renderAll() {
+    renderSummary();
     renderStatPlaceholders();
     renderPositions();
     renderPositionOptions();
@@ -837,6 +861,11 @@ function cacheElements() {
     Object.assign(els, {
         metaForm: byId('committee-meta-form'),
         statsFields: byId('committee-stats-fields'),
+        summaryMembers: byId('committee-summary-members'),
+        summaryPositions: byId('committee-summary-positions'),
+        summaryPhotos: byId('committee-summary-photos'),
+        summaryPhotoBar: byId('committee-summary-photo-bar'),
+        summaryDepartments: byId('committee-summary-departments'),
         positionForm: byId('committee-position-form'),
         positionList: byId('committee-position-list'),
         positionCount: byId('committee-position-count'),
