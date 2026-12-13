@@ -10,7 +10,7 @@ import {
     COMMITTEE_ROOT, COMMITTEE_GROUPS, COMMITTEE_STAT_FIELDS, COMMITTEE_STAT_MAX, getGroup,
     buildCommitteeTree, getInitials, createPhotoLoader, buildOfficialSeedUpdate,
     countCommitteeStats, readStatOverride, buildOfficialCommitteeData
-} from './committee-data.js?v=3';
+} from './committee-data.js?v=4';
 import {
     fetchCommitteeFromServer, saveCommitteeOnServer, committeePhotoUrl, isPermissionError
 } from './committee-api.js?v=1';
@@ -322,6 +322,8 @@ function saveMeta(event) {
         }
         updates[`meta/stats/${key}`] = value;
     }
+    // Departments is no longer shown; drop any number saved for it earlier.
+    updates['meta/stats/departments'] = null;
     write(updates)
         .then(() => showAdminSuccessToast('Committee details saved.'))
         .catch(error => reportError('save committee details', error));
@@ -419,10 +421,8 @@ function renderSummary() {
     const committee = tree();
     const members = committee.members.length;
     const withPhoto = committee.members.filter(member => member.hasPhoto).length;
-    const departments = new Set(committee.members.map(member => member.department).filter(Boolean)).size;
     els.summaryMembers.textContent = String(members);
     els.summaryPositions.textContent = String(committee.positions.length);
-    els.summaryDepartments.textContent = String(departments);
     els.summaryPhotos.textContent = `${withPhoto} / ${members}`;
     els.summaryPhotoBar.style.width = `${members ? Math.round((withPhoto / members) * 100) : 0}%`;
 }
@@ -865,7 +865,6 @@ function cacheElements() {
         summaryPositions: byId('committee-summary-positions'),
         summaryPhotos: byId('committee-summary-photos'),
         summaryPhotoBar: byId('committee-summary-photo-bar'),
-        summaryDepartments: byId('committee-summary-departments'),
         positionForm: byId('committee-position-form'),
         positionList: byId('committee-position-list'),
         positionCount: byId('committee-position-count'),

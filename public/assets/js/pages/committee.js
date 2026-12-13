@@ -17,9 +17,9 @@ import { initLanguageSystem } from "../modules/language-ui.js?v=9";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
 import { escapeHtml } from "../modules/utils.js?v=1";
 import {
-    COMMITTEE_ROOT, COMMITTEE_STAT_FIELDS, buildCommitteeTree, getInitials, describeMember,
+    COMMITTEE_ROOT, COMMITTEE_STAT_FIELDS, buildCommitteeTree, getInitials,
     formatCommitteeDate, createPhotoLoader, buildOfficialCommitteeData, resolveCommitteeStats
-} from "../modules/committee-data.js?v=3";
+} from "../modules/committee-data.js?v=4";
 import { fetchCommitteeFromServer, committeePhotoUrl, isPermissionError } from "../modules/committee-api.js?v=1";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -71,16 +71,28 @@ function avatarMarkup(member) {
 }
 
 function memberCard(member, position) {
-    const details = describeMember(member);
+    const batch = member.batch ? (/batch/i.test(member.batch) ? member.batch : `${member.batch} batch`) : '';
+    const facts = [
+        member.department ? `<span class="committee-card__dept">${escapeHtml(member.department)}</span>` : '',
+        batch ? `<span>${escapeHtml(batch)}</span>` : ''
+    ].filter(Boolean).join('<span class="committee-card__dot" aria-hidden="true">•</span>');
+    // The position heading above already names the role, so only leaders repeat it as a badge.
     return `
         <li class="committee-card${position.featured ? ' committee-card--featured' : ''}">
             ${avatarMarkup(member)}
             <div class="committee-card__body">
                 <h4 class="committee-card__name">${escapeHtml(member.name)}</h4>
-                <p class="committee-card__role">${escapeHtml(position.title)}</p>
-                ${details ? `<p class="committee-card__meta">${escapeHtml(details)}</p>` : ''}
+                ${position.featured ? `<p class="committee-card__role">${escapeHtml(position.title)}</p>` : ''}
+                ${member.designation ? `<p class="committee-card__designation">${escapeHtml(member.designation)}</p>` : ''}
+                ${facts ? `<p class="committee-card__meta">${facts}</p>` : ''}
             </div>
         </li>`;
+}
+
+/** Columns for evenly filled rows (at most 7): 8 people → 4 + 4, 15 → 5 + 5 + 5. */
+function balancedColumns(count, max = 7) {
+    const rows = Math.ceil(count / max);
+    return Math.ceil(count / rows);
 }
 
 function renderStats(tree, meta) {
@@ -138,27 +150,32 @@ function render() {
 
     const groupsMarkup = tree.groups.map(group => {
         // Small, non-featured positions (1–3 people) sit side by side instead of one per row.
+        // Featured positions (Chief Patron, Advisor, President…) always get a row of their own.
         const blocks = [];
         let cluster = [];
+        let clusterKind = '';
         const flushCluster = () => {
-            if (cluster.length) blocks.push(`<div class="committee-cluster">${cluster.join('')}</div>`);
+            if (cluster.length) blocks.push(`<div class="committee-cluster committee-cluster--${clusterKind}">${cluster.join('')}</div>`);
             cluster = [];
+            clusterKind = '';
         };
         group.positions.forEach(position => {
             const members = position.members;
             if (!members.length) return;
-            const compact = !position.featured && members.length <= 3;
+            const kind = !position.featured && members.length <= 3 ? 'compact' : '';
             const markup = `
                 <section class="committee-position${position.featured ? ' committee-position--featured' : ''}" aria-labelledby="position-${escapeHtml(position.id)}">
                     <h3 id="position-${escapeHtml(position.id)}" class="committee-position__title">
                         <span>${escapeHtml(position.title)}</span>
                         ${members.length > 1 ? `<span class="committee-position__count">${members.length}</span>` : ''}
                     </h3>
-                    <ul class="committee-grid" role="list">
+                    <ul class="committee-grid" role="list" style="--cols:${balancedColumns(members.length)}">
                         ${members.map(member => memberCard(member, position)).join('')}
                     </ul>
                 </section>`;
-            if (compact) {
+            if (kind) {
+                if (clusterKind && clusterKind !== kind) flushCluster();
+                clusterKind = kind;
                 cluster.push(markup);
             } else {
                 flushCluster();

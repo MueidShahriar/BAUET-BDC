@@ -198,7 +198,7 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 
 .committee-admin-stats__grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
 }
 
@@ -683,10 +683,6 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .committee-admin-stats__grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .committee-admin-position-form {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1048,7 +1044,7 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 /* At-a-glance summary */
 .committee-admin-summary {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.75rem;
 }
 
@@ -1117,6 +1113,10 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 @media (max-width: 900px) {
     .committee-admin-summary {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .committee-admin-summary__item--photos {
+        grid-column: 1 / -1;
     }
 }
 

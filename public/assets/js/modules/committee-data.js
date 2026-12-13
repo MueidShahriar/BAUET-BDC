@@ -83,8 +83,7 @@ export function describeMember(member) {
 export const COMMITTEE_STAT_FIELDS = [
     { key: 'advisors', label: 'Advisors', icon: 'fa-user-tie' },
     { key: 'students', label: 'Students', icon: 'fa-people-group' },
-    { key: 'positions', label: 'Positions', icon: 'fa-sitemap' },
-    { key: 'departments', label: 'Departments', icon: 'fa-building-columns' }
+    { key: 'positions', label: 'Positions', icon: 'fa-sitemap' }
 ];
 
 export const COMMITTEE_STAT_MAX = 9999;
@@ -96,8 +95,7 @@ export function countCommitteeStats(tree) {
     return {
         advisors,
         students: Math.max(0, tree.members.length - tree.unassigned.length - advisors),
-        positions: tree.positions.length,
-        departments: new Set(tree.members.map(member => member.department).filter(Boolean)).size
+        positions: tree.positions.length
     };
 }
 
