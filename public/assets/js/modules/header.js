@@ -1,4 +1,4 @@
-import { initLanguageSystem, t } from './language-ui.js?v=8';
+import { initLanguageSystem, t } from './language-ui.js?v=9';
 import { initMobileQuickActions, initPwaExperience } from './pwa-ui.js?v=3';
 
 const wideViewport = window.matchMedia('(min-width: 1024px)');
@@ -13,6 +13,7 @@ const adminSectionLinks = [
     ['members', 'fa-users', 'adminMembers', 'Members'],
     ['search', 'fa-magnifying-glass', 'searchTitle', 'Find Donors'],
     ['feedback', 'fa-comment-dots', 'adminFeedback', 'Feedback'],
+    ['committee', 'fa-people-group', 'adminCommittee', 'Committee'],
     ['requests', 'fa-hand-holding-medical', '', 'Blood Requests', `${dashboardHref}?section=requests`]
 ];
 
@@ -68,7 +69,7 @@ export function syncAdminNavbar(isAdmin) {
         brand.dataset.publicHref ||= brand.getAttribute('href') || '';
         brand.setAttribute('href', isAdmin ? dashboardHref : brand.dataset.publicHref);
     }
-    const publicLinks = /^(?:nav|mobile)-(?:home|about|how|events|join|search|leaderboard|request|contact)-link$/;
+    const publicLinks = /^(?:nav|mobile)-(?:home|about|committee|how|events|join|search|leaderboard|request|contact)-link$/;
     header.querySelectorAll('a[id]').forEach(link => {
         if (publicLinks.test(link.id)) link.classList.toggle('hidden', isAdmin);
     });

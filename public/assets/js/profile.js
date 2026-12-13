@@ -22,9 +22,9 @@ import state from "./modules/state.js";
 import {
   initLanguageSystem,
   updatePageLanguage,
-} from "./modules/language-ui.js?v=8";
+} from "./modules/language-ui.js?v=9";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
-import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=20";
+import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=21";
 import { watchAccountRole } from "./modules/auth.js?v=26";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";

@@ -11,6 +11,46 @@
       ".read": true,
       ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))"
     },
+    "executiveCommittee": {
+      ".read": true,
+      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      "meta": {
+        "session": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "effectiveDate": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+        "reference": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "$other": { ".validate": false }
+      },
+      "positions": {
+        "$positionId": {
+          ".validate": "newData.hasChildren(['title', 'group', 'order'])",
+          "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+          "group": { ".validate": "newData.val() === 'advisory' || newData.val() === 'executive'" },
+          "order": { ".validate": "newData.isNumber()" },
+          "featured": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "members": {
+        "$memberId": {
+          ".validate": "newData.hasChildren(['name', 'positionId', 'order'])",
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+          "positionId": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "order": { ".validate": "newData.isNumber()" },
+          "department": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "batch": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "designation": { ".validate": "newData.isString() && newData.val().length <= 80" },
+          "hasPhoto": { ".validate": "newData.isBoolean()" },
+          "photoVersion": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "photos": {
+        "$memberId": {
+          ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 140000"
+        }
+      },
+      "$other": { ".validate": false }
+    },
     "recentDonations": {
       ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))"

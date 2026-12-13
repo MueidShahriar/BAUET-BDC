@@ -1,6 +1,6 @@
 import state from './state.js';
 import { getTextValue, normalizeDonorId, getDefaultAvatarImageMarkup, escapeHtml } from './utils.js?v=1';
-import { t } from './language-ui.js?v=8';
+import { t } from './language-ui.js?v=9';
 
 let nativeDonations = [];
 let nativeActiveIndex = 0;

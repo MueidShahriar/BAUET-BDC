@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v364';
+const CACHE_VERSION = 'v365';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -12,16 +12,16 @@ const PRECACHE_URLS = [
   '/assets/css/common.css?v=154',
   '/assets/css/common.css?v=156',
   '/assets/css/index.css?v=132',
-  '/assets/css/admin-dashboard.css?v=82',
+  '/assets/css/admin-dashboard.css?v=83',
   '/assets/css/admin-toast.css?v=1',
   '/assets/css/home.css?v=14',
   '/assets/css/home-sections.css?v=13',
   '/assets/css/footer.css?v=5',
   '/assets/css/site-navbar.css?v=17',
   '/assets/css/login.css?v=4',
-  '/assets/js/modules/header.js?v=20',
-  '/assets/js/modules/language-ui.js?v=8',
-  '/assets/js/modules/language-config.js?v=10',
+  '/assets/js/modules/header.js?v=21',
+  '/assets/js/modules/language-ui.js?v=9',
+  '/assets/js/modules/language-config.js?v=11',
   '/assets/js/modules/visitor-tracker.js',
   '/assets/js/modules/donor-activity.js',
   '/assets/js/pages/admin-progress.js?v=13',
@@ -32,10 +32,10 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=138',
+  '/assets/js/app.js?v=140',
   '/assets/js/modules/admin-toast.js?v=1',
   '/assets/js/modules/pdf-report.js?v=11',
-  '/assets/js/modules/footer.js?v=4',
+  '/assets/js/modules/footer.js?v=5',
   '/assets/js/modules/feedback.js?v=1',
   '/assets/js/pages/search.js?v=51',
   '/assets/js/modules/chatbot.js?v=20',

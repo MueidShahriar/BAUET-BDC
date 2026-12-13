@@ -1,0 +1,759 @@
+import {
+    ref, onValue, update, push, get
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+import state from './state.js';
+import { escapeHtml } from './utils.js?v=1';
+import { showModalMessage, attachConfirmHandler, closeModal } from './modals.js';
+import { showAdminSuccessToast } from './admin-toast.js?v=1';
+import {
+    COMMITTEE_ROOT, COMMITTEE_GROUPS, getGroup, buildCommitteeTree, getInitials,
+    describeMember, createPhotoLoader, buildSeedUpdate, countSeed, OFFICIAL_COMMITTEE_SEED
+} from './committee-data.js?v=1';
+
+// Photos are stored as data URLs; anything the admin picks is shrunk to fit this.
+const PHOTO_TARGET_BYTES = 95 * 1024;
+const PHOTO_START_SIZE = 512;
+const PHOTO_MIN_SIZE = 160;
+const KNOWN_DEPARTMENTS = ['CSE', 'EEE', 'ICE', 'ME', 'CE', 'BBA', 'LLB', 'ELL', 'PHY', 'MATH', 'CHEM'];
+
+let database;
+let loadPhoto;
+const data = { meta: null, positions: undefined, members: undefined };
+const els = {};
+const memberForm = { editingId: '', pendingPhoto: null, removePhoto: false, busy: false };
+const memberFilters = { search: '', positionId: '' };
+
+/* ---------- helpers ---------- */
+
+const isAdmin = () => Boolean(state.currentUser) && state.currentUserRole === 'admin';
+
+function requireAdmin() {
+    if (isAdmin()) return true;
+    showModalMessage('success-modal', 'You do not have permission to perform this action.', 'Permission Denied');
+    return false;
+}
+
+function reportError(action, error) {
+    console.error(`Committee: failed to ${action}:`, error);
+    const hint = /permission/i.test(`${error?.code || ''} ${error?.message || ''}`)
+        ? ' The database refused the change. Make sure the latest rules in firebase-rules/realtime-database.rules.json are deployed.'
+        : '';
+    showModalMessage('success-modal', `Failed to ${action}: ${error?.message || error}.${hint}`, 'Error');
+}
+
+function write(updates) {
+    return update(ref(database, COMMITTEE_ROOT), updates);
+}
+
+function newKey(path) {
+    return push(ref(database, `${COMMITTEE_ROOT}/${path}`)).key;
+}
+
+function tree() {
+    return buildCommitteeTree(data.positions, data.members);
+}
+
+function formatBytes(bytes) {
+    return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function cleanText(value, max) {
+    return String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/** Renumbers a list after moving one item, and returns only the changed orders. */
+function reorderUpdates(list, index, direction, pathPrefix) {
+    const target = index + direction;
+    if (target < 0 || target >= list.length) return null;
+    const next = [...list];
+    [next[index], next[target]] = [next[target], next[index]];
+    const updates = {};
+    next.forEach((item, position) => {
+        const order = (position + 1) * 10;
+        if (Number(item.order) !== order) updates[`${pathPrefix}/${item.id}/order`] = order;
+    });
+    return updates;
+}
+
+/* ---------- photo compression ---------- */
+
+async function decodeImage(file) {
+    if ('createImageBitmap' in window) {
+        try {
+            return await createImageBitmap(file, { imageOrientation: 'from-image' });
+        } catch {
+            // Fall back to <img> decoding below.
+        }
+    }
+    const url = URL.createObjectURL(file);
+    try {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        await img.decode();
+        return img;
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+function canvasToBlob(canvas, quality) {
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('Image encoding failed'))), 'image/jpeg', quality);
+    });
+}
+
+function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+    });
+}
+
+/**
+ * Crops to a square (biased toward the top, where faces usually are) and
+ * re-encodes as JPEG until the result is under PHOTO_TARGET_BYTES.
+ */
+export async function compressCommitteePhoto(file) {
+    const image = await decodeImage(file);
+    const width = image.width || image.naturalWidth;
+    const height = image.height || image.naturalHeight;
+    if (!width || !height) throw new Error('This image could not be read');
+    const side = Math.min(width, height);
+    const sx = (width - side) / 2;
+    const sy = height > width ? (height - side) * 0.3 : (height - side) / 2;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    let size = Math.min(PHOTO_START_SIZE, side);
+    let quality = 0.86;
+    let best = null;
+
+    for (let attempt = 0; attempt < 16; attempt += 1) {
+        canvas.width = size;
+        canvas.height = size;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(image, sx, sy, side, side, 0, 0, size, size);
+        const blob = await canvasToBlob(canvas, quality);
+        best = blob;
+        if (blob.size <= PHOTO_TARGET_BYTES) break;
+        if (quality > 0.58) {
+            quality = Math.max(0.58, quality - 0.08);
+        } else if (size > PHOTO_MIN_SIZE) {
+            size = Math.max(PHOTO_MIN_SIZE, Math.round(size * 0.82));
+            quality = 0.8;
+        } else {
+            quality = Math.max(0.35, quality - 0.08);
+        }
+    }
+    image.close?.();
+    if (!best || best.size > PHOTO_TARGET_BYTES) throw new Error('The photo could not be compressed under 100 KB');
+    return { dataUrl: await blobToDataUrl(best), bytes: best.size, size: canvas.width };
+}
+
+/* ---------- avatars ---------- */
+
+function avatarMarkup(member, extraClass = '') {
+    const photoAttrs = member.hasPhoto
+        ? ` data-photo-id="${escapeHtml(member.id)}" data-photo-version="${Number(member.photoVersion) || 0}"`
+        : '';
+    return `<span class="committee-admin-avatar ${extraClass}"${photoAttrs}><span aria-hidden="true">${escapeHtml(getInitials(member.name))}</span></span>`;
+}
+
+function hydrateAvatars(scope) {
+    scope.querySelectorAll('[data-photo-id]').forEach(slot => {
+        loadPhoto(slot.dataset.photoId, Number(slot.dataset.photoVersion) || 0).then(src => {
+            if (!src || !slot.isConnected || slot.querySelector('img')) return;
+            const img = new Image();
+            img.alt = '';
+            img.src = src;
+            slot.append(img);
+        });
+    });
+}
+
+/* ---------- import + meta ---------- */
+
+function renderImport() {
+    if (!els.importCard) return;
+    const empty = data.positions !== undefined && data.members !== undefined
+        && !Object.keys(data.positions || {}).length && !Object.keys(data.members || {}).length;
+    els.importCard.hidden = !empty;
+}
+
+function importOfficialList() {
+    if (!requireAdmin()) return;
+    const counts = countSeed();
+    attachConfirmHandler(() => {
+        const modal = document.getElementById('delete-confirm-modal');
+        const updates = buildSeedUpdate(() => newKey('members'));
+        write(updates)
+            .then(() => {
+                closeModal(modal);
+                showAdminSuccessToast(`Imported ${counts.members} members in ${counts.positions} positions.`);
+            })
+            .catch(error => {
+                closeModal(modal);
+                reportError('import the committee', error);
+            });
+    }, {
+        title: 'Import committee list',
+        message: `This adds ${counts.positions} positions and ${counts.members} members from the ${OFFICIAL_COMMITTEE_SEED.meta.session} notice (${OFFICIAL_COMMITTEE_SEED.meta.reference}). You can edit everything afterwards.`,
+        confirmText: 'Import',
+        confirmClass: 'px-5 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700'
+    });
+}
+
+function renderMetaForm() {
+    if (!els.metaForm || els.metaForm.contains(document.activeElement)) return;
+    const meta = data.meta || {};
+    els.metaForm.elements.session.value = meta.session || '';
+    els.metaForm.elements.effectiveDate.value = meta.effectiveDate || '';
+    els.metaForm.elements.reference.value = meta.reference || '';
+}
+
+function saveMeta(event) {
+    event.preventDefault();
+    if (!requireAdmin()) return;
+    const form = els.metaForm.elements;
+    const meta = {
+        session: cleanText(form.session.value, 60),
+        effectiveDate: /^\d{4}-\d{2}-\d{2}$/.test(form.effectiveDate.value) ? form.effectiveDate.value : '',
+        reference: cleanText(form.reference.value, 60)
+    };
+    Object.keys(meta).forEach(key => { if (!meta[key]) meta[key] = null; });
+    write({ meta })
+        .then(() => showAdminSuccessToast('Committee details saved.'))
+        .catch(error => reportError('save committee details', error));
+}
+
+/* ---------- positions ---------- */
+
+function renderPositionOptions(current) {
+    if (!els.memberPosition) return;
+    const { groups } = tree();
+    const selected = current ?? els.memberPosition.value;
+    els.memberPosition.innerHTML = '<option value="">Select a position</option>' + groups
+        .filter(group => group.positions.length)
+        .map(group => `<optgroup label="${escapeHtml(group.label)}">${group.positions
+            .map(position => `<option value="${escapeHtml(position.id)}">${escapeHtml(position.title)}</option>`).join('')}</optgroup>`)
+        .join('');
+    els.memberPosition.value = selected && data.positions?.[selected] ? selected : '';
+
+    const filterValue = memberFilters.positionId;
+    els.memberFilterPosition.innerHTML = '<option value="">All positions</option>' + groups
+        .flatMap(group => group.positions)
+        .map(position => `<option value="${escapeHtml(position.id)}">${escapeHtml(position.title)}</option>`).join('');
+    els.memberFilterPosition.value = filterValue && data.positions?.[filterValue] ? filterValue : '';
+    memberFilters.positionId = els.memberFilterPosition.value;
+}
+
+function renderPositions() {
+    if (!els.positionList || data.positions === undefined || data.members === undefined) return;
+    const { groups, positions } = tree();
+    els.positionCount.textContent = String(positions.length);
+    if (!positions.length) {
+        els.positionList.innerHTML = '<p class="committee-admin-empty">No positions yet. Add one above, or import the official list.</p>';
+        return;
+    }
+    els.positionList.innerHTML = groups.map(group => {
+        if (!group.positions.length) return '';
+        const rows = group.positions.map((position, index) => {
+            const count = position.members.length;
+            const title = escapeHtml(position.title);
+            return `
+                <li class="committee-admin-row${els.positionForm.elements.id.value === position.id ? ' is-editing' : ''}">
+                    <div class="committee-admin-order">
+                        <button type="button" class="committee-admin-icon-btn" data-position-move="-1" data-id="${escapeHtml(position.id)}" ${index === 0 ? 'disabled' : ''} aria-label="Move ${title} up"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+                        <button type="button" class="committee-admin-icon-btn" data-position-move="1" data-id="${escapeHtml(position.id)}" ${index === group.positions.length - 1 ? 'disabled' : ''} aria-label="Move ${title} down"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="committee-admin-row__body">
+                        <span class="committee-admin-row__title">${title}${position.featured ? ' <span class="committee-admin-chip committee-admin-chip--featured"><i class="fa-solid fa-star" aria-hidden="true"></i> Featured</span>' : ''}</span>
+                        <span class="committee-admin-row__meta">${count} ${count === 1 ? 'member' : 'members'}</span>
+                    </div>
+                    <div class="committee-admin-actions">
+                        <button type="button" class="admin-action-btn admin-action-btn--edit" data-position-edit="${escapeHtml(position.id)}" title="Edit" aria-label="Edit ${title}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+                        <button type="button" class="admin-action-btn admin-action-btn--delete" data-position-delete="${escapeHtml(position.id)}" title="Delete" aria-label="Delete ${title}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+                    </div>
+                </li>`;
+        }).join('');
+        return `
+            <div class="committee-admin-group">
+                <h3 class="committee-admin-group__title"><i class="fa-solid ${group.icon}" aria-hidden="true"></i> ${escapeHtml(group.label)}</h3>
+                <ol class="committee-admin-rows" role="list">${rows}</ol>
+            </div>`;
+    }).join('');
+}
+
+function resetPositionForm() {
+    els.positionForm.reset();
+    els.positionForm.elements.id.value = '';
+    els.positionSubmitLabel.textContent = 'Add Position';
+    els.positionCancel.hidden = true;
+    renderPositions();
+}
+
+function editPosition(positionId) {
+    const position = data.positions?.[positionId];
+    if (!position) return;
+    const form = els.positionForm.elements;
+    form.id.value = positionId;
+    form.title.value = position.title || '';
+    form.group.value = getGroup(position.group).id;
+    form.featured.checked = Boolean(position.featured);
+    els.positionSubmitLabel.textContent = 'Save Position';
+    els.positionCancel.hidden = false;
+    renderPositions();
+    form.title.focus();
+    els.positionForm.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function savePosition(event) {
+    event.preventDefault();
+    if (!requireAdmin()) return;
+    const form = els.positionForm.elements;
+    const title = cleanText(form.title.value, 80);
+    if (!title) {
+        form.title.focus();
+        return;
+    }
+    const group = getGroup(form.group.value).id;
+    const id = form.id.value;
+    const duplicate = tree().positions.some(position => position.id !== id && position.title.toLowerCase() === title.toLowerCase());
+    if (duplicate) {
+        showModalMessage('success-modal', `A position named “${title}” already exists.`, 'Duplicate Position');
+        return;
+    }
+    const existing = id ? data.positions?.[id] : null;
+    let order = Number(existing?.order) || 0;
+    if (!existing || getGroup(existing.group).id !== group) {
+        const sameGroup = tree().positions.filter(position => getGroup(position.group).id === group && position.id !== id);
+        order = sameGroup.reduce((max, position) => Math.max(max, Number(position.order) || 0), 0) + 10;
+    }
+    const positionId = id || newKey('positions');
+    write({ [`positions/${positionId}`]: { title, group, featured: form.featured.checked, order } })
+        .then(() => {
+            showAdminSuccessToast(id ? 'Position updated.' : `Position “${title}” added.`);
+            resetPositionForm();
+        })
+        .catch(error => reportError(id ? 'update the position' : 'add the position', error));
+}
+
+function deletePosition(positionId) {
+    if (!requireAdmin()) return;
+    const position = tree().groups.flatMap(group => group.positions).find(item => item.id === positionId);
+    if (!position) return;
+    if (position.members.length) {
+        showModalMessage('success-modal',
+            `“${position.title}” still has ${position.members.length} ${position.members.length === 1 ? 'member' : 'members'}. Move them to another position or remove them first.`,
+            'Position In Use');
+        return;
+    }
+    attachConfirmHandler(() => {
+        const modal = document.getElementById('delete-confirm-modal');
+        write({ [`positions/${positionId}`]: null })
+            .then(() => {
+                closeModal(modal);
+                if (els.positionForm.elements.id.value === positionId) resetPositionForm();
+                showAdminSuccessToast('Position deleted.');
+            })
+            .catch(error => {
+                closeModal(modal);
+                reportError('delete the position', error);
+            });
+    }, { title: 'Delete Position', message: `Delete the “${position.title}” position? This cannot be undone.`, confirmText: 'Delete' });
+}
+
+function movePosition(positionId, direction) {
+    if (!requireAdmin()) return;
+    const position = data.positions?.[positionId];
+    if (!position) return;
+    const siblings = tree().positions.filter(item => getGroup(item.group).id === getGroup(position.group).id);
+    const updates = reorderUpdates(siblings, siblings.findIndex(item => item.id === positionId), direction, 'positions');
+    if (updates && Object.keys(updates).length) write(updates).catch(error => reportError('reorder positions', error));
+}
+
+/* ---------- members ---------- */
+
+function renderDepartmentList() {
+    if (!els.departmentList) return;
+    const departments = new Set(KNOWN_DEPARTMENTS);
+    tree().members.forEach(member => member.department && departments.add(member.department));
+    els.departmentList.innerHTML = [...departments].sort()
+        .map(dept => `<option value="${escapeHtml(dept)}"></option>`).join('');
+}
+
+function memberMatches(member) {
+    if (memberFilters.positionId && member.positionId !== memberFilters.positionId) return false;
+    if (!memberFilters.search) return true;
+    return `${member.name} ${member.department || ''} ${member.batch || ''} ${member.designation || ''}`
+        .toLowerCase().includes(memberFilters.search);
+}
+
+function memberRow(member, siblings, index, positionTitle) {
+    const name = escapeHtml(member.name);
+    const details = describeMember(member);
+    const canMove = !memberFilters.search && siblings.length > 1;
+    return `
+        <li class="committee-admin-row committee-admin-row--member${memberForm.editingId === member.id ? ' is-editing' : ''}">
+            ${canMove ? `<div class="committee-admin-order">
+                <button type="button" class="committee-admin-icon-btn" data-member-move="-1" data-id="${escapeHtml(member.id)}" ${index === 0 ? 'disabled' : ''} aria-label="Move ${name} up"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+                <button type="button" class="committee-admin-icon-btn" data-member-move="1" data-id="${escapeHtml(member.id)}" ${index === siblings.length - 1 ? 'disabled' : ''} aria-label="Move ${name} down"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+            </div>` : '<div class="committee-admin-order" aria-hidden="true"></div>'}
+            ${avatarMarkup(member)}
+            <div class="committee-admin-row__body">
+                <span class="committee-admin-row__title">${name}</span>
+                <span class="committee-admin-row__meta">${escapeHtml(positionTitle)}${details ? ` · ${escapeHtml(details)}` : ''}${member.hasPhoto ? '' : ' · <span class="committee-admin-muted">No photo</span>'}</span>
+            </div>
+            <div class="committee-admin-actions">
+                <button type="button" class="admin-action-btn admin-action-btn--edit" data-member-edit="${escapeHtml(member.id)}" title="Edit" aria-label="Edit ${name}"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+                <button type="button" class="admin-action-btn admin-action-btn--delete" data-member-delete="${escapeHtml(member.id)}" title="Delete" aria-label="Remove ${name}"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+            </div>
+        </li>`;
+}
+
+function renderMembers() {
+    if (!els.memberList || data.positions === undefined || data.members === undefined) return;
+    const committee = tree();
+    els.memberCount.textContent = String(committee.members.length);
+    if (!committee.members.length) {
+        els.memberList.innerHTML = '<p class="committee-admin-empty">No members yet. Add a position first, then add members to it.</p>';
+        return;
+    }
+    const sections = committee.groups.flatMap(group => group.positions).map(position => {
+        const visible = position.members.filter(memberMatches);
+        if (!visible.length) return '';
+        return `
+            <div class="committee-admin-group">
+                <h3 class="committee-admin-group__title">${escapeHtml(position.title)} <span class="committee-admin-chip">${position.members.length}</span></h3>
+                <ol class="committee-admin-rows" role="list">
+                    ${visible.map(member => memberRow(member, position.members, position.members.indexOf(member), position.title)).join('')}
+                </ol>
+            </div>`;
+    });
+    const orphans = committee.unassigned.filter(member => !memberFilters.positionId && memberMatches(member));
+    if (orphans.length) {
+        sections.push(`
+            <div class="committee-admin-group committee-admin-group--warning">
+                <h3 class="committee-admin-group__title"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Without a position (hidden from the public page)</h3>
+                <ol class="committee-admin-rows" role="list">${orphans.map(member => memberRow(member, [], 0, 'No position')).join('')}</ol>
+            </div>`);
+    }
+    const markup = sections.join('');
+    els.memberList.innerHTML = markup || '<p class="committee-admin-empty">No members match this filter.</p>';
+    hydrateAvatars(els.memberList);
+}
+
+function setPhotoPreview(src, note = '') {
+    const preview = els.photoPreview;
+    preview.querySelector('img')?.remove();
+    preview.classList.toggle('has-photo', Boolean(src));
+    if (src) {
+        const img = new Image();
+        img.alt = 'Selected photo';
+        img.src = src;
+        preview.append(img);
+    }
+    els.photoRemove.hidden = !src;
+    els.photoNote.textContent = note || 'Any size works: photos are cropped square and compressed to under 100 KB.';
+}
+
+function updatePreviewInitials() {
+    els.photoPreview.querySelector('span').textContent = getInitials(els.memberForm.elements.name.value) || '?';
+}
+
+function resetMemberForm() {
+    els.memberForm.reset();
+    memberForm.editingId = '';
+    memberForm.pendingPhoto = null;
+    memberForm.removePhoto = false;
+    els.memberSubmitLabel.textContent = 'Add Member';
+    els.memberCancel.hidden = true;
+    els.memberFormTitle.textContent = 'Add a member';
+    updatePreviewInitials();
+    setPhotoPreview(null);
+    renderMembers();
+}
+
+function editMember(memberId) {
+    const member = data.members?.[memberId];
+    if (!member) return;
+    const form = els.memberForm.elements;
+    memberForm.editingId = memberId;
+    memberForm.pendingPhoto = null;
+    memberForm.removePhoto = false;
+    form.name.value = member.name || '';
+    els.memberPosition.value = data.positions?.[member.positionId] ? member.positionId : '';
+    form.department.value = member.department || '';
+    form.batch.value = member.batch || '';
+    form.designation.value = member.designation || '';
+    els.memberSubmitLabel.textContent = 'Save Changes';
+    els.memberCancel.hidden = false;
+    els.memberFormTitle.textContent = `Editing ${member.name}`;
+    updatePreviewInitials();
+    setPhotoPreview(null, member.hasPhoto ? 'Loading current photo…' : '');
+    if (member.hasPhoto) {
+        loadPhoto(memberId, Number(member.photoVersion) || 0).then(src => {
+            if (memberForm.editingId !== memberId || memberForm.pendingPhoto || memberForm.removePhoto) return;
+            setPhotoPreview(src, src ? 'Current photo. Choose a new one to replace it.' : 'The current photo could not be loaded.');
+        });
+    }
+    renderMembers();
+    els.memberForm.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    form.name.focus({ preventScroll: true });
+}
+
+async function handlePhotoChoice() {
+    const file = els.photoInput.files?.[0];
+    els.photoInput.value = '';
+    if (!file) return;
+    if (file.type && !file.type.startsWith('image/')) {
+        showModalMessage('success-modal', 'Please choose an image file (JPG, PNG, WebP…).', 'Unsupported File');
+        return;
+    }
+    els.photoChoose.classList.add('is-busy');
+    els.photoNote.textContent = `Compressing ${formatBytes(file.size)} photo…`;
+    try {
+        const result = await compressCommitteePhoto(file);
+        memberForm.pendingPhoto = result.dataUrl;
+        memberForm.removePhoto = false;
+        setPhotoPreview(result.dataUrl, `Ready: ${formatBytes(file.size)} → ${formatBytes(result.bytes)} (${result.size}×${result.size}px). Save to apply.`);
+    } catch (error) {
+        console.error('Committee photo compression failed:', error);
+        setPhotoPreview(null, 'That image could not be processed. Try a JPG or PNG file.');
+    } finally {
+        els.photoChoose.classList.remove('is-busy');
+    }
+}
+
+function removeChosenPhoto() {
+    memberForm.pendingPhoto = null;
+    const member = memberForm.editingId ? data.members?.[memberForm.editingId] : null;
+    memberForm.removePhoto = Boolean(member?.hasPhoto);
+    setPhotoPreview(null, memberForm.removePhoto ? 'The photo will be removed when you save.' : '');
+}
+
+function saveMember(event) {
+    event.preventDefault();
+    if (!requireAdmin() || memberForm.busy) return;
+    const form = els.memberForm.elements;
+    const name = cleanText(form.name.value, 100);
+    const positionId = els.memberPosition.value;
+    if (!name) { form.name.focus(); return; }
+    if (!positionId || !data.positions?.[positionId]) { els.memberPosition.focus(); return; }
+
+    const id = memberForm.editingId;
+    const existing = id ? data.members?.[id] : null;
+    let order = Number(existing?.order) || 0;
+    if (!existing || existing.positionId !== positionId) {
+        order = tree().members
+            .filter(member => member.positionId === positionId && member.id !== id)
+            .reduce((max, member) => Math.max(max, Number(member.order) || 0), 0) + 10;
+    }
+    const memberId = id || newKey('members');
+    let hasPhoto = Boolean(existing?.hasPhoto);
+    let photoVersion = Number(existing?.photoVersion) || 0;
+    const updates = {};
+    if (memberForm.pendingPhoto) {
+        hasPhoto = true;
+        photoVersion = Date.now();
+        updates[`photos/${memberId}`] = memberForm.pendingPhoto;
+    } else if (memberForm.removePhoto) {
+        hasPhoto = false;
+        photoVersion = 0;
+        updates[`photos/${memberId}`] = null;
+    }
+    const member = { name, positionId, order, hasPhoto };
+    const department = cleanText(form.department.value, 20).toUpperCase();
+    const batch = cleanText(form.batch.value, 20);
+    const designation = cleanText(form.designation.value, 80);
+    if (department) member.department = department;
+    if (batch) member.batch = batch;
+    if (designation) member.designation = designation;
+    if (hasPhoto && photoVersion) member.photoVersion = photoVersion;
+    updates[`members/${memberId}`] = member;
+
+    memberForm.busy = true;
+    els.memberSubmit.disabled = true;
+    write(updates)
+        .then(() => {
+            showAdminSuccessToast(id ? `${name} updated.` : `${name} added to the committee.`);
+            resetMemberForm();
+        })
+        .catch(error => reportError(id ? 'update the member' : 'add the member', error))
+        .finally(() => {
+            memberForm.busy = false;
+            els.memberSubmit.disabled = false;
+        });
+}
+
+function deleteMember(memberId) {
+    if (!requireAdmin()) return;
+    const member = data.members?.[memberId];
+    if (!member) return;
+    attachConfirmHandler(() => {
+        const modal = document.getElementById('delete-confirm-modal');
+        write({ [`members/${memberId}`]: null, [`photos/${memberId}`]: null })
+            .then(() => {
+                closeModal(modal);
+                if (memberForm.editingId === memberId) resetMemberForm();
+                showAdminSuccessToast(`${member.name} removed from the committee.`);
+            })
+            .catch(error => {
+                closeModal(modal);
+                reportError('remove the member', error);
+            });
+    }, { title: 'Remove Member', message: `Remove ${member.name} and their photo from the committee? This cannot be undone.`, confirmText: 'Remove' });
+}
+
+function moveMember(memberId, direction) {
+    if (!requireAdmin()) return;
+    const member = data.members?.[memberId];
+    if (!member) return;
+    const siblings = tree().members.filter(item => item.positionId === member.positionId);
+    const updates = reorderUpdates(siblings, siblings.findIndex(item => item.id === memberId), direction, 'members');
+    if (updates && Object.keys(updates).length) write(updates).catch(error => reportError('reorder members', error));
+}
+
+/* ---------- wiring ---------- */
+
+function renderAll() {
+    renderImport();
+    renderPositions();
+    renderPositionOptions();
+    renderDepartmentList();
+    renderMembers();
+}
+
+function cacheElements() {
+    const byId = id => document.getElementById(id);
+    Object.assign(els, {
+        importCard: byId('committee-import'),
+        importButton: byId('committee-import-btn'),
+        importSummary: byId('committee-import-summary'),
+        metaForm: byId('committee-meta-form'),
+        positionForm: byId('committee-position-form'),
+        positionList: byId('committee-position-list'),
+        positionCount: byId('committee-position-count'),
+        positionSubmitLabel: byId('committee-position-submit-label'),
+        positionCancel: byId('committee-position-cancel'),
+        memberForm: byId('committee-member-form'),
+        memberFormTitle: byId('committee-member-form-title'),
+        memberPosition: byId('committee-member-position'),
+        memberSubmit: byId('committee-member-submit'),
+        memberSubmitLabel: byId('committee-member-submit-label'),
+        memberCancel: byId('committee-member-cancel'),
+        memberList: byId('committee-member-list'),
+        memberCount: byId('committee-member-count'),
+        memberSearch: byId('committee-member-search'),
+        memberFilterPosition: byId('committee-member-filter-position'),
+        departmentList: byId('committee-department-list'),
+        photoPreview: byId('committee-photo-preview'),
+        photoInput: byId('committee-photo-input'),
+        photoChoose: byId('committee-photo-choose'),
+        photoRemove: byId('committee-photo-remove'),
+        photoNote: byId('committee-photo-note')
+    });
+}
+
+function bindEvents() {
+    const groupSelect = els.positionForm.elements.group;
+    groupSelect.innerHTML = COMMITTEE_GROUPS
+        .map(group => `<option value="${group.id}">${escapeHtml(group.label)}</option>`).join('');
+    groupSelect.value = 'executive';
+
+    const counts = countSeed();
+    if (els.importSummary) {
+        els.importSummary.textContent = `${counts.positions} positions and ${counts.members} members from the ${OFFICIAL_COMMITTEE_SEED.meta.session} notice (${OFFICIAL_COMMITTEE_SEED.meta.reference}).`;
+    }
+
+    els.importButton?.addEventListener('click', importOfficialList);
+    els.metaForm.addEventListener('submit', saveMeta);
+    els.positionForm.addEventListener('submit', savePosition);
+    els.positionCancel.addEventListener('click', resetPositionForm);
+    els.memberForm.addEventListener('submit', saveMember);
+    els.memberCancel.addEventListener('click', resetMemberForm);
+    els.memberForm.elements.name.addEventListener('input', updatePreviewInitials);
+    els.photoInput.addEventListener('change', handlePhotoChoice);
+    els.photoRemove.addEventListener('click', removeChosenPhoto);
+
+    els.positionList.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.positionEdit) editPosition(button.dataset.positionEdit);
+        else if (button.dataset.positionDelete) deletePosition(button.dataset.positionDelete);
+        else if (button.dataset.positionMove) movePosition(button.dataset.id, Number(button.dataset.positionMove));
+    });
+    els.memberList.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        if (button.dataset.memberEdit) editMember(button.dataset.memberEdit);
+        else if (button.dataset.memberDelete) deleteMember(button.dataset.memberDelete);
+        else if (button.dataset.memberMove) moveMember(button.dataset.id, Number(button.dataset.memberMove));
+    });
+
+    let searchTimer;
+    els.memberSearch.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+            memberFilters.search = els.memberSearch.value.trim().toLowerCase();
+            renderMembers();
+        }, 120);
+    });
+    els.memberFilterPosition.addEventListener('change', () => {
+        memberFilters.positionId = els.memberFilterPosition.value;
+        renderMembers();
+    });
+}
+
+function showLoadError(error) {
+    console.error('Committee: failed to load data:', error);
+    const message = '<p class="committee-admin-empty committee-admin-empty--error">Couldn’t load the committee. Refresh the page to try again.</p>';
+    if (els.positionList) els.positionList.innerHTML = message;
+    if (els.memberList) els.memberList.innerHTML = message;
+}
+
+export function initAdminCommittee({ database: db, onReady } = {}) {
+    database = db;
+    loadPhoto = createPhotoLoader(database, { ref, get });
+    cacheElements();
+    if (!els.positionForm || !els.memberForm) return;
+    bindEvents();
+    updatePreviewInitials();
+    setPhotoPreview(null);
+
+    let ready = false;
+    const markReady = () => {
+        if (ready || data.positions === undefined || data.members === undefined) return;
+        ready = true;
+        onReady?.();
+    };
+    const fail = error => {
+        showLoadError(error);
+        if (!ready) {
+            ready = true;
+            onReady?.();
+        }
+    };
+
+    onValue(ref(database, `${COMMITTEE_ROOT}/meta`), snapshot => {
+        data.meta = snapshot.val();
+        renderMetaForm();
+    }, error => console.error('Committee: failed to load details:', error));
+    onValue(ref(database, `${COMMITTEE_ROOT}/positions`), snapshot => {
+        data.positions = snapshot.val() || {};
+        renderAll();
+        markReady();
+    }, fail);
+    onValue(ref(database, `${COMMITTEE_ROOT}/members`), snapshot => {
+        data.members = snapshot.val() || {};
+        renderAll();
+        markReady();
+    }, fail);
+}

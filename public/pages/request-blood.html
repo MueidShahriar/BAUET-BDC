@@ -22,7 +22,7 @@
         #page-loader{position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;justify-content:center;align-items:center}
         body.loading>*:not(#page-loader):not(script){opacity:0!important;visibility:hidden!important}
     </style>
-    <script type="module" src="../assets/js/modules/header.js?v=20"></script>
+    <script type="module" src="../assets/js/modules/header.js?v=21"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
 </head>
@@ -46,6 +46,7 @@
             <div id="desktop-nav-menu" class="navbar-desktop-links">
                 <a id="nav-home-link" href="../index.html">Home</a>
                 <a id="nav-about-link" href="about.html">About</a>
+                <a id="nav-committee-link" href="committee.html" data-i18n="navCommittee">Executive Committee</a>
                 <a id="nav-how-link" href="donationGuide.html">Donation Guide</a>
                 <a id="nav-events-link" href="events.html">Events</a>
                 <a id="nav-join-link" href="join.html">Join</a>
@@ -73,6 +74,10 @@
                 <div class="navbar-mobile-links">
                     <a id="mobile-home-link" href="../index.html"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
                     <a id="mobile-about-link" href="about.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>About</span></a>
+                    <a id="mobile-committee-link" href="committee.html">
+                        <i class="fa-solid fa-people-group" aria-hidden="true"></i>
+                        <span data-i18n="navCommittee">Executive Committee</span>
+                    </a>
                     <a id="mobile-how-link" href="donationGuide.html"><i class="fa-solid fa-hand-holding-droplet" aria-hidden="true"></i><span>Donation Guide</span></a>
                     <a id="mobile-events-link" href="events.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Events</span></a>
                     <a id="mobile-join-link" href="join.html"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Join</span></a>
@@ -286,7 +291,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/modules/footer.js?v=4"></script>
+    <script type="module" src="../assets/js/modules/footer.js?v=5"></script>
     <script type="module" src="../assets/js/pages/static-page.js?v=34"></script>
     <script type="module" src="../assets/js/pages/blood-request.js?v=7"></script>
 </body>

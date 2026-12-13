@@ -9,12 +9,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "./modules/firebase-config.js";
-import { initLanguageSystem, t } from "./modules/language-ui.js?v=8";
+import { initLanguageSystem, t } from "./modules/language-ui.js?v=9";
 import { initDonationReport } from "./modules/pdf-report.js?v=11";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
-import { initHeader, initMobileMenu } from "./modules/header.js?v=20";
+import { initHeader, initMobileMenu } from "./modules/header.js?v=21";
 import { initFloatObserver } from "./modules/float-observer.js";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import {
@@ -44,7 +44,7 @@ import {
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
 } from "./modules/admin.js?v=24";
-import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=26";
+import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
 import { initJoinForm } from "./modules/join-form.js?v=7";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
@@ -72,14 +72,15 @@ const statsRef         = ref(database, 'stats');
 const recentDonationsRef = ref(database, 'recentDonations');
 const feedbackRef      = ref(database, 'feedback');
 const DEFAULT_RECENT_DONATION_CENTER = 'Mojumdar Clinic, Bagatipara';
-const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback))?\.html$/i.test(window.location.pathname || '');
+const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback|committee))?\.html$/i.test(window.location.pathname || '');
 const isLeaderboardRoute = /\/pages\/leaderboard\.html$/i.test(window.location.pathname || '');
 const standaloneAdminSources = {
     events: ['events'],
     recent: ['donors', 'recentDonations'],
     members: ['donors', 'recentDonations'],
     search: ['donors'],
-    feedback: ['feedback']
+    feedback: ['feedback'],
+    committee: ['committee']
 };
 const adminSources = standaloneAdminSources[document.body.dataset.adminSection] ||
     ['donors', 'events', 'stats', 'recentDonations', 'feedback'];
@@ -1127,6 +1128,28 @@ function initPage() {
         onError: message => showModalMessage('success-modal', message, 'Error')
     });
     syncDonationReport();
+}
+
+const committeeCountEl = document.getElementById('admin-overview-committee');
+if (committeeCountEl) {
+    // The committee list is public, so the dashboard card can count it without waiting for the role check.
+    onValue(ref(database, 'executiveCommittee/members'), snapshot => {
+        committeeCountEl.textContent = String(Object.keys(snapshot.val() || {}).length);
+    }, () => {
+        committeeCountEl.textContent = '—';
+    });
+}
+
+if (document.body.dataset.adminSection === 'committee') {
+    import("./modules/admin-committee.js?v=1")
+        .then(({ initAdminCommittee }) => initAdminCommittee({
+            database,
+            onReady: () => markInitialAdminDataReady('committee')
+        }))
+        .catch(error => {
+            console.error('Failed to load the committee admin:', error);
+            markInitialAdminDataReady('committee');
+        });
 }
 
 // The module is deferred and all the page controls are already parsed.

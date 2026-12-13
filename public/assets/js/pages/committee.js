@@ -1,0 +1,285 @@
+import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+    getAuth, signInWithEmailAndPassword, signOut,
+    onAuthStateChanged, sendPasswordResetEmail
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+    getDatabase, ref, onValue, get
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+import { firebaseConfig } from "../modules/firebase-config.js";
+import { initPreloader } from "../modules/preloader.js?v=13";
+import { initHeader, initMobileMenu } from "../modules/header.js?v=21";
+import { initBackToTop } from "../modules/back-to-top.js?v=11";
+import { closeModal } from "../modules/modals.js";
+import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=27";
+import { initLanguageSystem } from "../modules/language-ui.js?v=9";
+import { initVisitorTracker } from "../modules/visitor-tracker.js";
+import { escapeHtml } from "../modules/utils.js?v=1";
+import {
+    COMMITTEE_ROOT, buildCommitteeTree, getInitials, describeMember,
+    formatCommitteeDate, createPhotoLoader, buildSeedUpdate
+} from "../modules/committee-data.js?v=1";
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const database = getDatabase(app);
+const loadPhoto = createPhotoLoader(database, { ref, get });
+
+const view = {
+    meta: undefined,
+    positions: undefined,
+    members: undefined,
+    error: false
+};
+
+const els = {};
+let photoObserver;
+
+// The official notice, shown until an admin saves the committee to the database
+// (or if the database can't be read), so the page is never empty.
+const officialCommittee = (() => {
+    let next = 0;
+    const flat = buildSeedUpdate(() => `official-${next++}`);
+    const data = { meta: flat.meta, positions: {}, members: {} };
+    Object.entries(flat).forEach(([path, value]) => {
+        const [kind, id] = path.split('/');
+        if (id) data[kind][id] = value;
+    });
+    return data;
+})();
+
+function hasEntries(value) {
+    return Boolean(value && typeof value === 'object' && Object.keys(value).length);
+}
+
+function committeeSource() {
+    const saved = !view.error && (hasEntries(view.meta) || hasEntries(view.positions) || hasEntries(view.members));
+    return saved
+        ? { meta: view.meta, positions: view.positions, members: view.members }
+        : officialCommittee;
+}
+
+function cacheElements() {
+    els.root = document.getElementById('committee-root');
+    els.status = document.getElementById('committee-status');
+    els.session = document.getElementById('committee-session');
+    els.effective = document.getElementById('committee-effective');
+    els.stats = document.getElementById('committee-stats');
+}
+
+function avatarMarkup(member) {
+    const initials = escapeHtml(getInitials(member.name));
+    const photoAttrs = member.hasPhoto
+        ? ` data-photo-id="${escapeHtml(member.id)}" data-photo-version="${Number(member.photoVersion) || 0}"`
+        : '';
+    return `<span class="committee-card__photo"${photoAttrs}>
+        <span class="committee-card__initials" aria-hidden="true">${initials}</span>
+    </span>`;
+}
+
+function memberCard(member, position) {
+    const details = describeMember(member);
+    return `
+        <li class="committee-card${position.featured ? ' committee-card--featured' : ''}">
+            ${avatarMarkup(member)}
+            <div class="committee-card__body">
+                <h4 class="committee-card__name">${escapeHtml(member.name)}</h4>
+                <p class="committee-card__role">${escapeHtml(position.title)}</p>
+                ${details ? `<p class="committee-card__meta">${escapeHtml(details)}</p>` : ''}
+            </div>
+        </li>`;
+}
+
+function renderStats(tree) {
+    if (!els.stats) return;
+    const advisory = tree.groups.find(group => group.id === 'advisory');
+    const advisorCount = advisory.positions.reduce((total, position) => total + position.members.length, 0);
+    const studentCount = tree.members.length - tree.unassigned.length - advisorCount;
+    const departments = new Set(tree.members.map(member => member.department).filter(Boolean));
+    const items = [
+        ['fa-user-tie', advisorCount, 'Advisors'],
+        ['fa-people-group', studentCount, 'Students'],
+        ['fa-sitemap', tree.positions.length, 'Positions'],
+        ['fa-building-columns', departments.size, 'Departments']
+    ];
+    els.stats.innerHTML = items.map(([icon, value, label]) => `
+        <div class="committee-stat">
+            <dt>${label}</dt>
+            <dd><i class="fa-solid ${icon}" aria-hidden="true"></i><span>${value}</span></dd>
+        </div>`).join('');
+    els.stats.hidden = false;
+}
+
+function renderMeta(meta = {}) {
+    meta ||= {};
+    if (els.session) {
+        els.session.textContent = meta.session || '';
+        els.session.hidden = !meta.session;
+    }
+    if (els.effective) {
+        const date = formatCommitteeDate(meta.effectiveDate);
+        els.effective.textContent = date ? `Effective from ${date}` : '';
+        els.effective.hidden = !date;
+    }
+}
+
+function setStatus(message, tone = 'info') {
+    if (!els.status) return;
+    els.status.hidden = !message;
+    els.status.dataset.tone = tone;
+    els.status.innerHTML = message;
+}
+
+function render() {
+    if (!els.root) return;
+    const loading = view.meta === undefined || view.positions === undefined || view.members === undefined;
+    if (loading && !view.error) return;
+    const source = committeeSource();
+    renderMeta(source.meta);
+
+    const tree = buildCommitteeTree(source.positions, source.members);
+    const hasMembers = tree.members.length > tree.unassigned.length;
+    if (!hasMembers) {
+        els.root.innerHTML = '';
+        els.stats.hidden = true;
+        setStatus('<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span>The committee list will be published here soon.</span>');
+        return;
+    }
+    setStatus('');
+    renderStats(tree);
+
+    const groupsMarkup = tree.groups.map(group => {
+        // Small, non-featured positions (1–3 people) sit side by side instead of one per row.
+        const blocks = [];
+        let cluster = [];
+        const flushCluster = () => {
+            if (cluster.length) blocks.push(`<div class="committee-cluster">${cluster.join('')}</div>`);
+            cluster = [];
+        };
+        group.positions.forEach(position => {
+            const members = position.members;
+            if (!members.length) return;
+            const compact = !position.featured && members.length <= 3;
+            const markup = `
+                <section class="committee-position${position.featured ? ' committee-position--featured' : ''}" aria-labelledby="position-${escapeHtml(position.id)}">
+                    <h3 id="position-${escapeHtml(position.id)}" class="committee-position__title">
+                        <span>${escapeHtml(position.title)}</span>
+                        ${members.length > 1 ? `<span class="committee-position__count">${members.length}</span>` : ''}
+                    </h3>
+                    <ul class="committee-grid" role="list">
+                        ${members.map(member => memberCard(member, position)).join('')}
+                    </ul>
+                </section>`;
+            if (compact) {
+                cluster.push(markup);
+            } else {
+                flushCluster();
+                blocks.push(markup);
+            }
+        });
+        flushCluster();
+        const positionsMarkup = blocks.join('');
+        if (!positionsMarkup) return '';
+        return `
+            <section class="committee-group committee-group--${group.id}" aria-labelledby="group-${group.id}">
+                <div class="committee-group__header">
+                    <span class="committee-group__icon" aria-hidden="true"><i class="fa-solid ${group.icon}"></i></span>
+                    <div>
+                        <h2 id="group-${group.id}">${escapeHtml(group.label)}</h2>
+                        <p>${escapeHtml(group.description)}</p>
+                    </div>
+                </div>
+                ${positionsMarkup}
+            </section>`;
+    }).join('');
+
+    els.root.innerHTML = groupsMarkup;
+    observePhotos();
+}
+
+function showPhoto(slot) {
+    const memberId = slot.dataset.photoId;
+    const version = Number(slot.dataset.photoVersion) || 0;
+    loadPhoto(memberId, version).then(src => {
+        if (!src || !slot.isConnected || slot.querySelector('img')) return;
+        const img = new Image();
+        img.alt = '';
+        img.decoding = 'async';
+        img.src = src;
+        img.addEventListener('load', () => slot.classList.add('has-photo'), { once: true });
+        slot.append(img);
+    });
+}
+
+function observePhotos() {
+    const slots = els.root.querySelectorAll('[data-photo-id]');
+    if (!('IntersectionObserver' in window)) {
+        slots.forEach(showPhoto);
+        return;
+    }
+    photoObserver ||= new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            photoObserver.unobserve(entry.target);
+            showPhoto(entry.target);
+        });
+    }, { rootMargin: '300px 0px' });
+    photoObserver.disconnect();
+    slots.forEach(slot => photoObserver.observe(slot));
+}
+
+function subscribe() {
+    const fail = error => {
+        console.error('Failed to load the executive committee:', error);
+        view.error = true;
+        render();
+    };
+    // Subscribe to each list separately so photos are never downloaded in bulk.
+    onValue(ref(database, `${COMMITTEE_ROOT}/meta`), snapshot => {
+        view.meta = snapshot.val();
+        render();
+    }, fail);
+    onValue(ref(database, `${COMMITTEE_ROOT}/positions`), snapshot => {
+        view.positions = snapshot.val() || {};
+        render();
+    }, fail);
+    onValue(ref(database, `${COMMITTEE_ROOT}/members`), snapshot => {
+        view.members = snapshot.val() || {};
+        render();
+    }, fail);
+}
+
+function callUpdateLogin() {
+    updateLoginButtonState(database, ref, onValue);
+}
+
+cacheElements();
+subscribe();
+
+window.addEventListener('load', () => {
+    initPreloader();
+    initHeader();
+    initMobileMenu();
+    initBackToTop();
+    initLanguageSystem();
+    initVisitorTracker(database, false);
+
+    window.addEventListener('languageChanged', () => callUpdateLogin());
+
+    const successModal = document.getElementById('success-modal');
+    const loginModal = document.getElementById('login-modal');
+    document.getElementById('success-close')?.addEventListener('click', () => closeModal(successModal));
+    successModal?.querySelector('.absolute.inset-0')?.addEventListener('click', () => closeModal(successModal));
+    document.getElementById('login-cancel')?.addEventListener('click', () => closeModal(loginModal));
+    loginModal?.querySelector('.absolute.inset-0')?.addEventListener('click', () => closeModal(loginModal));
+    document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape') [successModal, loginModal].forEach(m => closeModal(m));
+    });
+
+    initAuth({
+        auth, database, ref, onValue,
+        signInWithEmailAndPassword, signOut, sendPasswordResetEmail, onAuthStateChanged,
+        updateLoginFn: callUpdateLogin
+    });
+});

@@ -1,6 +1,6 @@
 import { loadJsPdf } from './pdf-report.js?v=2';
 
-import { t } from './language-ui.js?v=8';
+import { t } from './language-ui.js?v=9';
 import { readPublicRecords } from './public-records.js?v=4';
 import { formatPhoneForDisplay, getDonationCountForDonor, parseDonationDate } from './utils.js?v=1';
 

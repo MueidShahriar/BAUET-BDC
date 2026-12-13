@@ -1,5 +1,5 @@
 import { onValue, ref } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
-import { t } from './language-ui.js?v=8';
+import { t } from './language-ui.js?v=9';
 import { escapeHtml } from './utils.js?v=1';
 
 export function watchAdminRoster(database, getDonorData, onFlagsChange) {

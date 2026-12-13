@@ -42,6 +42,8 @@ const FOOTER_HTML = () => {
                 <ul class="footer-links">
                     <li><a href="${pagesUrl}about.html"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> <span
                                 data-i18n="navAbout">About</span></a></li>
+                    <li><a href="${pagesUrl}committee.html"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> <span
+                                data-i18n="navCommittee">Executive Committee</span></a></li>
                     <li><a href="${pagesUrl}donationGuide.html"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> <span
                                 data-i18n="navHow">Donation Guide</span></a></li>
                     <li><a href="${pagesUrl}events.html"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i> <span

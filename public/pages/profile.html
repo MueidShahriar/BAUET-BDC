@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="../assets/css/footer.css?v=5">
     <link rel="stylesheet" href="../assets/css/donor-documents.css?v=1">
     <link rel="stylesheet" href="../assets/css/site-navbar.css?v=17">
-    <script type="module" src="../assets/js/modules/header.js?v=20"></script>
+    <script type="module" src="../assets/js/modules/header.js?v=21"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
 </head>
@@ -42,6 +42,7 @@
             <div id="desktop-nav-menu" class="navbar-desktop-links">
                 <a id="nav-home-link" href="../index.html" data-i18n="navHome">Home</a>
                 <a id="nav-about-link" href="about.html" data-i18n="navAbout">About</a>
+                <a id="nav-committee-link" href="committee.html" data-i18n="navCommittee">Executive Committee</a>
                 <a id="nav-how-link" href="donationGuide.html" data-i18n="navHow">Donation Guide</a>
                 <a id="nav-events-link" href="events.html" data-i18n="navEvents">Events</a>
                 <a id="nav-join-link" href="join.html" data-i18n="navJoin">Join</a>
@@ -72,6 +73,10 @@
                     <a id="mobile-about-link" href="about.html">
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                         <span data-i18n="navAbout">About</span>
+                    </a>
+                    <a id="mobile-committee-link" href="committee.html">
+                        <i class="fa-solid fa-people-group" aria-hidden="true"></i>
+                        <span data-i18n="navCommittee">Executive Committee</span>
                     </a>
                     <a id="mobile-how-link" href="donationGuide.html">
                         <i class="fa-solid fa-hand-holding-droplet" aria-hidden="true"></i>
@@ -122,6 +127,7 @@
                 <a href="admin-members.html"><i class="fa-solid fa-users" aria-hidden="true"></i><span data-i18n="adminMembers">Members</span></a>
                 <a href="admin-search.html"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span data-i18n="searchTitle">Find Donors</span></a>
                 <a href="admin-feedback.html"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span data-i18n="adminFeedback">Feedback</span></a>
+                <a href="admin-committee.html"><i class="fa-solid fa-people-group" aria-hidden="true"></i><span data-i18n="adminCommittee">Committee</span></a>
                 <a href="admin.html?section=requests"><i class="fa-solid fa-hand-holding-medical" aria-hidden="true"></i><span>Blood Requests</span></a>
             </aside>
 
@@ -611,7 +617,7 @@
     </div>
 
     <footer id="app-footer" class="site-footer"></footer>
-    <script type="module" src="../assets/js/modules/footer.js?v=4"></script>
+    <script type="module" src="../assets/js/modules/footer.js?v=5"></script>
 
     <div id="fab-wrap" class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <button type="button" id="back-to-top"

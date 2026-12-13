@@ -15,7 +15,7 @@
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=154">
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
-    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=82">
+    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=83">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
 
     <meta name="description"
@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="../assets/css/site-navbar.css?v=17">
     <link rel="stylesheet" href="../assets/css/login.css?v=4">
     <script type="module" src="../assets/js/pages/admin-progress.js?v=13"></script>
-    <script type="module" src="../assets/js/modules/header.js?v=20"></script>
+    <script type="module" src="../assets/js/modules/header.js?v=21"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
     <link rel="stylesheet" href="../assets/css/admin-form-polish.css?v=9">
@@ -32,7 +32,7 @@
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="members">
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=138"></script>
+    <script type="module" src="../assets/js/app.js?v=140"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -46,6 +46,7 @@
             <div id="desktop-nav-menu" class="navbar-desktop-links">
                 <a id="nav-home-link" href="../index.html" data-i18n="navHome">Home</a>
                 <a id="nav-about-link" href="about.html" data-i18n="navAbout">About</a>
+                <a id="nav-committee-link" href="committee.html" data-i18n="navCommittee">Executive Committee</a>
                 <a id="nav-how-link" href="donationGuide.html" data-i18n="navHow">Donation Guide</a>
                 <a id="nav-events-link" href="events.html" data-i18n="navEvents">Events</a>
                 <a id="nav-join-link" href="join.html" data-i18n="navJoin">Join</a>
@@ -80,6 +81,10 @@
                     <a id="mobile-about-link" href="about.html">
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                         <span data-i18n="navAbout">About</span>
+                    </a>
+                    <a id="mobile-committee-link" href="committee.html">
+                        <i class="fa-solid fa-people-group" aria-hidden="true"></i>
+                        <span data-i18n="navCommittee">Executive Committee</span>
                     </a>
                     <a id="mobile-how-link" href="donationGuide.html">
                         <i class="fa-solid fa-hand-holding-droplet" aria-hidden="true"></i>
@@ -140,6 +145,8 @@
                         class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span data-i18n="searchTitle">Find Donors</span></button>
                     <button type="button" class="admin-tab" data-tab="feedback" aria-pressed="false"><i
                         class="fa-solid fa-comment-dots" aria-hidden="true"></i><span data-i18n="adminFeedback">Feedback</span></button>
+                    <button type="button" class="admin-tab" data-tab="committee" aria-pressed="false"><i
+                        class="fa-solid fa-people-group" aria-hidden="true"></i><span data-i18n="adminCommittee">Committee</span></button>
                     <button type="button" class="admin-tab admin-request-tab" data-tab="requests" aria-pressed="false"><i
                         class="fa-solid fa-hand-holding-medical" aria-hidden="true"></i><span>Blood Requests</span></button>
                 </div>
@@ -363,7 +370,7 @@
     </div>
 
     <footer id="app-footer" class="site-footer"></footer>
-    <script type="module" src="../assets/js/modules/footer.js?v=4"></script>
+    <script type="module" src="../assets/js/modules/footer.js?v=5"></script>
 
     <div id="success-modal" class="fixed inset-0 hidden items-center justify-center z-[60]">
         <div class="absolute inset-0 bg-black opacity-40"></div>

@@ -1657,7 +1657,7 @@ body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .a
 }
 
 body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card {
-    --card-texture-pattern: radial-gradient(circle, rgba(165, 37, 71, 0.23) 1.1px, transparent 1.55px);
+    --card-texture-pattern: radial-gradient(circle, rgba(165, 37, 71, 0.09) 1.1px, transparent 1.55px);
     --overview-texture-size: 18px 18px;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1676,31 +1676,46 @@ body.admin-dashboard-page.admin-loading-layout #admin-panel .admin-overview-card
 }
 
 body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card[data-admin-action="recent"] {
-    --card-texture-pattern: repeating-linear-gradient(135deg, rgba(165, 37, 71, 0.16) 0 1px, transparent 1px 13px);
+    --card-texture-pattern: repeating-linear-gradient(135deg, rgba(165, 37, 71, 0.065) 0 1px, transparent 1px 13px);
     --overview-texture-size: 100% 100%;
 }
 
 body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card[data-admin-action="members"] {
     --card-texture-pattern: radial-gradient(ellipse 10px 6px at 16px 13px, transparent 64%,
-        rgba(165, 37, 71, 0.21) 78% 88%, transparent 100%);
+        rgba(165, 37, 71, 0.08) 78% 88%, transparent 100%);
     --overview-texture-size: 41px 31px;
 }
 
 body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card[data-admin-action="search"] {
-    --card-texture-pattern: conic-gradient(from 90deg at 1px 1px, transparent 25%, rgba(165, 37, 71, 0.16) 0);
+    --card-texture-pattern: conic-gradient(from 90deg at 1px 1px, transparent 25%, rgba(165, 37, 71, 0.06) 0);
     --overview-texture-size: 20px 20px;
 }
 
 body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card[data-admin-action="feedback"] {
-    --card-texture-pattern: conic-gradient(rgba(165, 37, 71, 0.105) 25%, transparent 0 50%,
-        rgba(165, 37, 71, 0.105) 0 75%, transparent 0);
+    --card-texture-pattern: conic-gradient(rgba(165, 37, 71, 0.04) 25%, transparent 0 50%,
+        rgba(165, 37, 71, 0.04) 0 75%, transparent 0);
     --overview-texture-size: 24px 24px;
 }
 
 body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card[data-admin-action="requests"] {
     --card-texture-pattern: repeating-radial-gradient(ellipse at 100% 100%, transparent 0 11px,
-        rgba(165, 37, 71, 0.18) 12px 13px, transparent 14px 22px);
+        rgba(165, 37, 71, 0.07) 12px 13px, transparent 14px 22px);
     --overview-texture-size: 100% 100%;
+}
+
+body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card[data-admin-action="committee"] {
+    --card-texture-pattern: repeating-linear-gradient(90deg, rgba(165, 37, 71, 0.06) 0 1px, transparent 1px 16px);
+    --overview-texture-size: 100% 100%;
+}
+
+body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card[data-admin-action="committee"] .admin-overview-icon {
+    background: #f3e8f0;
+    color: #6b2149;
+}
+
+/* An odd card out on the last row spans it, so the grid never ends with a lone tile. */
+body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card:last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
 }
 
 body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card::after {
@@ -1810,6 +1825,17 @@ body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .a
 @media (min-width: 1024px) and (max-width: 1279px) {
     body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Every layout below 1280px uses two columns. */
+@media (max-width: 1279px) {
+    body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card:last-child:nth-child(3n + 1) {
+        grid-column: auto;
+    }
+
+    body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .admin-overview-card:last-child:nth-child(2n + 1) {
+        grid-column: 1 / -1;
     }
 }
 
