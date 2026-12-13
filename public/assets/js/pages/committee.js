@@ -72,7 +72,9 @@ function avatarMarkup(member) {
 
 function memberCard(member, position) {
     const batch = member.batch ? (/batch/i.test(member.batch) ? member.batch : `${member.batch} batch`) : '';
+    // One details line (designation • DEPT • batch) keeps every card the same height.
     const facts = [
+        member.designation ? `<span class="committee-card__designation">${escapeHtml(member.designation)}</span>` : '',
         member.department ? `<span class="committee-card__dept">${escapeHtml(member.department)}</span>` : '',
         batch ? `<span>${escapeHtml(batch)}</span>` : ''
     ].filter(Boolean).join('<span class="committee-card__dot" aria-hidden="true">•</span>');
@@ -83,7 +85,6 @@ function memberCard(member, position) {
             <div class="committee-card__body">
                 <h4 class="committee-card__name">${escapeHtml(member.name)}</h4>
                 ${position.featured ? `<p class="committee-card__role">${escapeHtml(position.title)}</p>` : ''}
-                ${member.designation ? `<p class="committee-card__designation">${escapeHtml(member.designation)}</p>` : ''}
                 ${facts ? `<p class="committee-card__meta">${facts}</p>` : ''}
             </div>
         </li>`;
@@ -188,11 +189,7 @@ function render() {
         return `
             <section class="committee-group committee-group--${group.id}" aria-labelledby="group-${group.id}">
                 <div class="committee-group__header">
-                    <span class="committee-group__icon" aria-hidden="true"><i class="fa-solid ${group.icon}"></i></span>
-                    <div>
-                        <h2 id="group-${group.id}">${escapeHtml(group.label)}</h2>
-                        <p>${escapeHtml(group.description)}</p>
-                    </div>
+                    <h2 id="group-${group.id}">${escapeHtml(group.label)}</h2>
                 </div>
                 ${positionsMarkup}
             </section>`;

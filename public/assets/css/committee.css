@@ -329,8 +329,8 @@ body.committee-page {
 /* Groups */
 /* Each section sits on its own soft panel */
 .committee-group {
-    margin-top: clamp(1.5rem, 3.5vw, 2.25rem);
-    padding: clamp(1.25rem, 3vw, 2.25rem) clamp(0.85rem, 3vw, 2.25rem) clamp(1.5rem, 3vw, 2.5rem);
+    margin-top: clamp(1.1rem, 2.5vw, 1.6rem);
+    padding: clamp(0.9rem, 2vw, 1.35rem) clamp(0.85rem, 3vw, 2.25rem) clamp(1.1rem, 2.4vw, 1.75rem);
     border: 1px solid #f0e1e8;
     border-radius: 1.5rem;
     background:
@@ -358,8 +358,7 @@ body.committee-page {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.55rem;
-    padding: 0 1rem 1.1rem;
+    padding: 0 1rem 0.65rem;
     text-align: center;
 }
 
@@ -374,18 +373,6 @@ body.committee-page {
     transform: translateX(-50%);
 }
 
-.committee-group__icon {
-    display: grid;
-    flex: none;
-    width: 2.6rem;
-    height: 2.6rem;
-    place-items: center;
-    border-radius: 0.8rem;
-    background: linear-gradient(135deg, #4a1d33, #21131d);
-    box-shadow: 0 4px 10px rgba(33, 19, 29, 0.25);
-    color: var(--committee-pink);
-    font-size: 0.95rem;
-}
 
 .committee-group__header h2 {
     margin: 0;
@@ -393,20 +380,23 @@ body.committee-page {
     font-size: clamp(1.15rem, 2.2vw, 1.45rem);
     font-weight: 800;
     letter-spacing: -0.02em;
-    line-height: 1.25;
+    line-height: 1.2;
 }
 
-.committee-group__header p {
-    max-width: 34rem;
-    margin: 0.2rem auto 0;
-    color: var(--committee-muted);
-    font-size: 0.82rem;
-    line-height: 1.5;
-}
 
 /* Positions */
+/* Positions stretch to the tallest one in their row, and cards fill them,
+   so every card in a row has the same height. */
 .committee-position {
-    margin-top: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    margin-top: 0.95rem;
+}
+
+.committee-position > .committee-grid {
+    flex: 1 1 auto;
+    align-items: stretch;
+    width: 100%; /* use the full width; max-width still balances the rows */
 }
 
 .committee-position__title {
@@ -414,7 +404,7 @@ body.committee-page {
     align-items: center;
     justify-content: center;
     gap: 0.6rem;
-    margin: 0 0 0.8rem;
+    margin: 0 0 0.55rem;
     color: var(--committee-wine);
     font-size: 0.72rem;
     font-weight: 800;
@@ -465,13 +455,11 @@ body.committee-page {
     flex-wrap: nowrap;
 }
 
-.committee-cluster .committee-card {
-    flex: 0 0 10rem;
-}
+
 
 .committee-grid {
     /* --cols (set per position) keeps rows evenly filled: 8 people → 4 + 4, not 7 + 1. */
-    --card-w: 11rem;
+    --card-w: 10.5rem;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -491,7 +479,7 @@ body.committee-page {
     position: relative;
     isolation: isolate;
     display: flex;
-    flex: 0 1 11rem;
+    flex: 0 0 var(--card-w, 10.5rem);
     flex-direction: column;
     align-items: center;
     box-sizing: border-box;
@@ -569,6 +557,10 @@ body.committee-page {
 }
 
 .committee-card__name {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.6em; /* always room for two lines, so short and long names line up */
     margin: 0;
     color: var(--committee-ink);
     font-size: 0.86rem;
@@ -589,11 +581,8 @@ body.committee-page {
 }
 
 .committee-card__designation {
-    margin: 0.35rem 0 0;
     color: #5b4652;
-    font-size: 0.74rem;
     font-weight: 600;
-    line-height: 1.4;
 }
 
 .committee-card__meta {
@@ -715,12 +704,9 @@ body.committee-page {
     }
 
     .committee-group__header {
-        padding-bottom: 0.9rem;
+        padding-bottom: 0.55rem;
     }
 
-    .committee-group__header p {
-        font-size: 0.78rem;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -781,10 +767,6 @@ body.committee-page {
     height: 1.05rem;
 }
 
-.committee-skeleton--group-text {
-    max-width: 22rem;
-    height: 0.7rem;
-}
 
 .committee-position__title .committee-skeleton--heading {
     flex: none;
@@ -825,7 +807,7 @@ body.committee-page {
 }
 
 .committee-skeleton--next.committee-skeleton--name {
-    margin-top: 0.3rem;
+    margin-top: 0.17rem;
 }
 
 .committee-skeleton--next.committee-skeleton--meta {
@@ -869,15 +851,15 @@ body.committee-page {
     .committee-skeleton--date {
         width: 7rem;
     }
-
-    /* Featured cards are full width on phones, so their names fit on one line. */
-    .committee-card--featured .committee-skeleton--next {
-        display: none;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .committee-skeleton {
         animation: none;
     }
+}
+
+/* Keeps the second name line's space in the skeleton when the name fits on one line */
+.committee-skeleton--ghost {
+    visibility: hidden;
 }
