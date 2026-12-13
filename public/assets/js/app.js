@@ -561,12 +561,14 @@ function runInitStep(label, callback) {
 
 function scheduleChatbotInit() {
     const loadChatbot = () => {
-        import("./modules/chatbot.js?v=13")
-            .then(({ initChatbot }) => initChatbot())
+        import("./modules/chatbot.js?v=16")
+            .then(({ initChatbot }) => initChatbot({ adminWorkspace: isAdminRoute }))
             .catch(error => console.error('Failed to load chatbot:', error));
     };
 
-    if ('requestIdleCallback' in window) {
+    if (isAdminRoute) {
+        loadChatbot();
+    } else if ('requestIdleCallback' in window) {
         window.requestIdleCallback(loadChatbot, { timeout: 1500 });
     } else {
         window.setTimeout(loadChatbot, 500);

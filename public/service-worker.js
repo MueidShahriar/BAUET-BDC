@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v353';
+const CACHE_VERSION = 'v356';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -32,13 +32,15 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=131',
+  '/assets/js/app.js?v=134',
   '/assets/js/modules/admin-toast.js?v=1',
   '/assets/js/modules/pdf-report.js?v=11',
   '/assets/js/modules/footer.js?v=4',
   '/assets/js/modules/feedback.js?v=1',
   '/assets/js/pages/search.js?v=51',
-  '/assets/js/modules/chatbot.js?v=13',
+  '/assets/js/modules/chatbot.js?v=16',
+  '/assets/js/modules/community-chat.js?v=3',
+  '/assets/js/modules/blood-request-api.js?v=2',
   '/assets/js/modules/chat-intents.js?v=1',
   '/assets/js/modules/search.js?v=45',
   '/assets/css/request-blood.css?v=8',

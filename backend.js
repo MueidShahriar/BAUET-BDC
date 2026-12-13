@@ -6,6 +6,7 @@ const dotenv = require('dotenv');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp, registerBloodRequestRoutes } = require('./blood-request-service');
+const { registerCommunityChatRoutes } = require('./community-chat-service');
 const { headers: [{ headers: securityHeaders }] } = require('./vercel.json');
 
 dotenv.config();
@@ -89,6 +90,7 @@ app.use((error, _req, res, next) => {
   res.status(status).json({ error: status === 413 ? 'Request is too large.' : 'Invalid request body.' });
 });
 registerBloodRequestRoutes(app);
+registerCommunityChatRoutes(app);
 app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });

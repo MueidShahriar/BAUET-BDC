@@ -1,4 +1,7 @@
 {
+  "crons": [
+    { "path": "/api/community-chat/purge-expired", "schedule": "0 20 * * *" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

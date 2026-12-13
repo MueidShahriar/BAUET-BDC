@@ -293,6 +293,14 @@ async function verifyAppCheck(req) {
   }
 }
 
+async function isAdministrator(db, uid) {
+  const [adminSnapshot, donorSnapshot] = await Promise.all([
+    db.ref(`admins/${uid}`).get(),
+    db.ref(`donors/${uid}/role`).get()
+  ]);
+  return adminSnapshot.val() === true || donorSnapshot.val() === 'admin';
+}
+
 async function verifyAdmin(req) {
   const authHeader = String(req.headers.authorization || '');
   if (!authHeader.startsWith('Bearer ')) throw createHttpError(401, 'Admin sign-in is required.');
@@ -303,11 +311,7 @@ async function verifyAdmin(req) {
     throw createHttpError(401, 'Your admin session is invalid or expired.');
   }
   const db = getDatabase(getAdminApp());
-  const [adminSnapshot, donorSnapshot] = await Promise.all([
-    db.ref(`admins/${decoded.uid}`).get(),
-    db.ref(`donors/${decoded.uid}/role`).get()
-  ]);
-  if (adminSnapshot.val() !== true && donorSnapshot.val() !== 'admin') {
+  if (!(await isAdministrator(db, decoded.uid))) {
     throw createHttpError(403, 'Administrator permission is required.');
   }
   return decoded;
@@ -731,6 +735,8 @@ function registerBloodRequestRoutes(app) {
 
 module.exports = {
   getAdminApp,
+  isAdministrator,
+  verifyAdmin,
   registerBloodRequestRoutes,
   validateSubmission,
   normalizePhone,
