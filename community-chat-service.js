@@ -38,8 +38,8 @@ function checkSendRate(ip, now) {
   sendsByIp.set(ip, count + 1);
 }
 
-function senderColor(key) {
-  return createHash('sha256').update(key).digest()[0] % SENDER_COLOR_COUNT;
+function ownerKeyFor(key) {
+  return createHash('sha256').update(key).digest('hex');
 }
 
 function displayName(value) {
@@ -47,30 +47,39 @@ function displayName(value) {
   return value.trim().replace(/\s+/g, ' ').slice(0, 100);
 }
 
-async function messageSender(req, db, adminApp) {
+async function chatIdentity(req, adminApp) {
   const authorization = req.headers.authorization;
   if (!authorization) {
-    const guestKey = req.body?.guestKey;
-    return typeof guestKey === 'string' && GUEST_KEY.test(guestKey)
-      ? { role: 'guest', color: senderColor(`guest:${guestKey}`) }
-      : { role: 'guest' };
+    const guestKey = req.headers['x-chat-guest'] ?? req.body?.guestKey;
+    const ownerKey = typeof guestKey === 'string' && GUEST_KEY.test(guestKey)
+      ? ownerKeyFor(`guest:${guestKey}`)
+      : null;
+    return { user: null, ownerKey };
   }
   if (!authorization.startsWith('Bearer ')) throw httpError(401, 'Your session is invalid. Sign in again.');
-  let user;
   try {
-    user = await getAuth(adminApp).verifyIdToken(authorization.slice(7));
+    const user = await getAuth(adminApp).verifyIdToken(authorization.slice(7));
+    return { user, ownerKey: ownerKeyFor(`account:${user.uid}`) };
   } catch {
     throw httpError(401, 'Your session is invalid or expired. Sign in again.');
   }
-  const color = senderColor(`account:${user.uid}`);
-  if (user.firebase?.sign_in_provider === 'anonymous') return { role: 'guest', color };
+}
+
+async function messageSender(db, { user, ownerKey }) {
+  const sender = { role: 'guest' };
+  // Store the ownership marker privately; only the small color index is public.
+  if (ownerKey) {
+    sender.ownerKey = ownerKey;
+    sender.color = Number.parseInt(ownerKey.slice(0, 2), 16) % SENDER_COLOR_COUNT;
+  }
+  if (!user || user.firebase?.sign_in_provider === 'anonymous') return sender;
   const [admin, profileSnapshot] = await Promise.all([
     isAdministrator(db, user.uid),
     db.ref(`donors/${user.uid}`).get()
   ]);
   const profile = profileSnapshot.val();
   const name = displayName(profile?.fullName) || displayName(profile?.name) || displayName(user.name);
-  const sender = { role: admin ? 'admin' : 'member', color };
+  sender.role = admin ? 'admin' : 'member';
   if (name) sender.name = name;
   return sender;
 }
@@ -108,6 +117,7 @@ function parseCursor(value) {
 
 async function listMessages(req) {
   const cursor = parseCursor(req.query.before);
+  const { ownerKey } = await chatIdentity(req, getAdminApp());
   const now = Date.now();
   const root = messageRef();
   const cleanup = purgePeriodic(root, now);
@@ -117,9 +127,11 @@ async function listMessages(req) {
     const query = cursor ? active.endBefore(cursor.expiresAt, cursor.id) : active;
     const snapshot = await query.limitToLast(PAGE_SIZE + 1).get();
     snapshot.forEach(child => {
-      const { text, role, name, color, createdAt, expiresAt } = child.val();
+      const record = child.val();
+      const { text, role, name, color, createdAt, expiresAt } = record;
       if (typeof text === 'string' && Number.isSafeInteger(createdAt) && Number.isSafeInteger(expiresAt)) {
         const message = { id: child.key, text, role, createdAt, expiresAt };
+        if (ownerKey && ownerKey === record.ownerKey) message.own = true;
         const publicName = role === 'member' || role === 'admin' ? displayName(name) : '';
         if (publicName) message.name = publicName;
         if (Number.isInteger(color) && color >= 0 && color < SENDER_COLOR_COUNT) message.color = color;
@@ -142,7 +154,7 @@ async function postMessage(req) {
   checkSendRate(req.ip, Date.now());
   const adminApp = getAdminApp();
   const db = getDatabase(adminApp);
-  const sender = await messageSender(req, db, adminApp);
+  const sender = await messageSender(db, await chatIdentity(req, adminApp));
   const createdAt = Date.now();
   const ref = db.ref(MESSAGES).push();
   await ref.set({ text, ...sender, createdAt, expiresAt: createdAt + RETENTION_MS });

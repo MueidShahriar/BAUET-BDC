@@ -46,6 +46,10 @@ async function authHeaders() {
     return user ? { Authorization: `Bearer ${await user.getIdToken()}` } : {};
 }
 
+async function identityHeaders() {
+    return state.currentUser ? authHeaders() : { 'X-Chat-Guest': getGuestKey() };
+}
+
 export function initCommunityChat(panel) {
     const notice = panel.querySelector('#community-chat-notice');
     const feed = panel.querySelector('#community-chat-feed');
@@ -106,6 +110,7 @@ export function initCommunityChat(panel) {
             const card = document.createElement('article');
             card.className = 'community-chat-message';
             if (Number.isInteger(message.color)) card.dataset.color = message.color;
+            if (message.own === true) card.dataset.own = 'true';
             const heading = document.createElement('div');
             heading.className = 'community-chat-message__head';
             const author = document.createElement('strong');
@@ -152,9 +157,10 @@ export function initCommunityChat(panel) {
         readController = controller;
         const timeout = window.setTimeout(() => controller.abort(), 10000);
         try {
+            const viewer = state.currentUser;
             const query = cursor ? `?before=${encodeURIComponent(cursor)}` : '';
-            const data = await requestChat(query, { signal: controller.signal });
-            if (readController !== controller) return;
+            const data = await requestChat(query, { headers: await identityHeaders(), signal: controller.signal });
+            if (readController !== controller || state.currentUser !== viewer) return;
             if (!Array.isArray(data.messages) || !Number.isFinite(data.serverTime)) {
                 throw new Error('Could not load Public Chat messages.');
             }
@@ -224,13 +230,10 @@ export function initCommunityChat(panel) {
         actionError = '';
         setReadStatus('');
         try {
-            const headers = await authHeaders();
-            const payload = { text };
-            if (!headers.Authorization) payload.guestKey = getGuestKey();
             await requestChat('', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', ...headers },
-                body: JSON.stringify(payload),
+                headers: { 'Content-Type': 'application/json', ...await identityHeaders() },
+                body: JSON.stringify({ text }),
                 signal: AbortSignal.timeout?.(12000)
             });
             input.value = '';

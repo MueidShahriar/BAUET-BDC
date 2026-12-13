@@ -2,7 +2,7 @@ import state from './state.js';
 import { isDonorActive, isDonorEligible, normalizeBloodGroup, formatPhoneForDisplay } from './utils.js?v=1';
 import { readPublicRecords } from './public-records.js?v=3';
 import { BLOOD_GROUPS, classifyChatIntent, getBloodGroupSlot, hasRequestId } from './chat-intents.js?v=1';
-import { initCommunityChat } from './community-chat.js?v=3';
+import { initCommunityChat } from './community-chat.js?v=4';
 
 function getPageHref(page) {
     const path = window.location.pathname || '';
@@ -1185,6 +1185,9 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             margin:0 0 0.4rem;padding:0.38rem 0.55rem 0.28rem;
             border:1px solid var(--sender-edge);border-radius:0.28rem 0.8rem 0.8rem 0.8rem;
             background:var(--sender-surface);color:#243044;font-size:0.84rem;box-shadow:0 1px 2px #2430440a;
+        }
+        .community-chat-message[data-own="true"] {
+            margin-inline-start:auto;border-radius:0.8rem 0.28rem 0.8rem 0.8rem;
         }
         .community-chat-message[data-color="0"] { --sender-surface:#fdf0f3;--sender-edge:#efd4dc;--sender-ink:#922c4c; }
         .community-chat-message[data-color="1"] { --sender-surface:#eaf7f2;--sender-edge:#c7e6da;--sender-ink:#1c6a53; }
