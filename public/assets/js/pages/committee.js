@@ -122,6 +122,11 @@ function renderMeta(meta = {}) {
     }
 }
 
+/** The skeleton is plain white; the page's colours, text and textures return with the data. */
+function endLoading() {
+    document.querySelector('.committee-main')?.classList.remove('committee-main--loading');
+}
+
 function setStatus(message, tone = 'info') {
     if (!els.status) return;
     els.status.classList.remove('sr-only');
@@ -142,6 +147,7 @@ function render() {
     if (!hasMembers) {
         els.root.innerHTML = '';
         els.root.removeAttribute('aria-busy');
+        endLoading();
         els.stats.hidden = true;
         setStatus('<i class="fa-solid fa-hourglass-half" aria-hidden="true"></i><span>The committee list will be published here soon.</span>');
         return;
@@ -197,6 +203,7 @@ function render() {
 
     els.root.innerHTML = groupsMarkup;
     els.root.removeAttribute('aria-busy');
+    endLoading();
     observePhotos();
 }
 

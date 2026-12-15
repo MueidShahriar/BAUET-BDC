@@ -869,3 +869,86 @@ body.committee-page {
 .committee-skeleton--ghost {
     visibility: hidden;
 }
+
+/* While loading, the whole page is a plain white skeleton: neutral grey bars,
+   no plum colours, no hero text and no textures. They all come back with the data. */
+body.committee-page:has(.committee-main--loading) {
+    background: #fff !important; /* beats the shared page texture in common.css */
+}
+
+body.committee-page:has(.committee-main--loading)::before,
+body.committee-page:has(.committee-main--loading)::after {
+    display: none;
+}
+
+.committee-main--loading {
+    --skeleton-bar: #ececee;
+    --skeleton-shine: #f7f7f8;
+}
+
+.committee-main--loading .committee-skeleton,
+.committee-main--loading :is(.committee-skeleton--badge, .committee-skeleton--date),
+.committee-main--loading .committee-stat--skeleton .committee-skeleton {
+    background: linear-gradient(90deg, var(--skeleton-bar) 0%, var(--skeleton-shine) 45%, var(--skeleton-bar) 90%);
+    background-size: 220% 100%;
+}
+
+/* Hero: white card, text replaced by bars, logo by a grey square */
+.committee-main--loading .committee-hero {
+    border: 1px solid #ededef;
+    background: #fff;
+    box-shadow: none;
+}
+
+.committee-main--loading .committee-hero__pattern {
+    display: none;
+}
+
+.committee-main--loading .committee-hero__logo {
+    background: var(--skeleton-bar);
+    box-shadow: none;
+}
+
+.committee-main--loading .committee-hero__logo img {
+    visibility: hidden;
+}
+
+.committee-main--loading :is(.committee-hero__eyebrow, .committee-hero__title, .committee-hero__lead) {
+    width: fit-content;
+    max-width: 100%;
+    color: transparent;
+    background: linear-gradient(var(--skeleton-bar), var(--skeleton-bar)) left center / 100% 0.62em no-repeat;
+}
+
+.committee-main--loading .committee-stat {
+    border-color: #ededef;
+    background: #fff;
+}
+
+/* Sections and cards: white, no tint, gradient or colour bar */
+.committee-main--loading .committee-group {
+    border-color: #ededef;
+    background: #fff;
+    box-shadow: none;
+}
+
+.committee-main--loading .committee-group__header::after,
+.committee-main--loading .committee-position__title::before,
+.committee-main--loading .committee-position__title::after {
+    background: #ededef;
+}
+
+.committee-main--loading .committee-card {
+    border-color: #ededef;
+    background: #fff;
+    box-shadow: none;
+}
+
+.committee-main--loading .committee-card::before {
+    display: none;
+}
+
+.committee-main--loading .committee-card--skeleton .committee-card__photo {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px #ededef;
+}
