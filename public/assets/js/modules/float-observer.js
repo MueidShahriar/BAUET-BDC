@@ -14,19 +14,21 @@ export function initFloatObserver() {
         if ('IntersectionObserver' in window) {
             if (!__floatIO__) {
                 __floatIO__ = new IntersectionObserver((entries) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting && !entry.target.classList.contains('float-done')) {
+                    // Stagger only the cards that enter together, and keep it short,
+                    // so content further down the page never waits seconds to appear.
+                    entries
+                        .filter(entry => entry.isIntersecting && !entry.target.classList.contains('float-done'))
+                        .forEach((entry, i) => {
+                            entry.target.style.setProperty('--delay', `${Math.min(i, 4) * 70}ms`);
                             entry.target.classList.add('is-visible', 'float-done');
                             __floatIO__.unobserve(entry.target);
-                        }
-                    });
+                        });
                 }, {
-                    threshold: 0.15,
-                    rootMargin: '0px 0px -5% 0px'
+                    threshold: 0.12,
+                    rootMargin: '0px 0px -4% 0px'
                 });
             }
-            els.forEach((el, i) => {
-                el.style.setProperty('--delay', `${i * 100}ms`);
+            els.forEach(el => {
                 el.setAttribute('data-float-registered', '1');
                 __floatIO__.observe(el);
             });

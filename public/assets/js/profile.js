@@ -1,4 +1,4 @@
-import { watchPublicRecords } from "./modules/public-records.js?v=3";
+import { watchPublicRecords } from "./modules/public-records.js?v=5";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
@@ -29,7 +29,7 @@ import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js
 import { watchAccountRole } from "./modules/auth.js?v=26";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { initVisitorTracker } from "./modules/visitor-tracker.js";
-import { initChatbot } from "./modules/chatbot.js?v=20";
+import { initChatbot } from "./modules/chatbot.js?v=21";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=7";
 import {
   getDonationCountForDonor,
@@ -746,7 +746,7 @@ certBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showCertificateModal } = await import("./modules/certificate.js?v=8");
+    const { showCertificateModal } = await import("./modules/certificate.js?v=9");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -769,7 +769,7 @@ donorCardBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showDonorCardModal } = await import("./modules/certificate.js?v=8");
+    const { showDonorCardModal } = await import("./modules/certificate.js?v=9");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",

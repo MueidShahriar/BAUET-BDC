@@ -51,7 +51,7 @@ import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } fro
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=7";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=4";
-import { watchPublicRecords } from "./modules/public-records.js?v=3";
+import { watchPublicRecords } from "./modules/public-records.js?v=5";
 
 const app = initializeApp(firebaseConfig);
 const loadAnalytics = () => {
@@ -562,7 +562,7 @@ function runInitStep(label, callback) {
 
 function scheduleChatbotInit() {
     const loadChatbot = () => {
-        import("./modules/chatbot.js?v=20")
+        import("./modules/chatbot.js?v=21")
             .then(({ initChatbot }) => initChatbot({ adminWorkspace: isAdminRoute }))
             .catch(error => console.error('Failed to load chatbot:', error));
     };

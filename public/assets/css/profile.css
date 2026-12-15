@@ -1134,7 +1134,8 @@ textarea.pf-input {
     .profile-account { grid-area: account; }
 }
 
-@container profile (max-width: 60rem) {
+/* Five tiles in a row need ~66rem, or dates like 09/12/2026 break onto two lines. */
+@container profile (max-width: 66rem) {
     .profile-quick-stats {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -1314,14 +1315,14 @@ textarea.pf-input {
     --profile-skeleton-highlight: rgb(255 255 255 / 32%);
 }
 
-.profile-loading-skeleton :is(.profile-skeleton-text, .pf-label, .pf-hint, .pf-btn),
+.profile-loading-skeleton :is(.profile-skeleton-text, .profile-stat-detail, .pf-label, .pf-hint, .pf-btn),
 .profile-admin-sidebar[hidden] a {
     position: relative;
     visibility: hidden;
 }
 
-.profile-loading-skeleton :is(.profile-avatar, .profile-stat-icon, .profile-form-header-icon, .profile-account-row__icon),
-.profile-loading-skeleton :is(.profile-skeleton-text, .pf-label, .pf-hint, .pf-btn, .pf-field)::after,
+.profile-loading-skeleton :is(.profile-avatar, .profile-stat-icon, .profile-form-header-icon, .profile-account-row__icon, .profile-eligibility-meter),
+.profile-loading-skeleton :is(.profile-skeleton-text, .profile-stat-detail, .pf-label, .pf-hint, .pf-btn, .pf-field)::after,
 .profile-admin-sidebar[hidden] a::before,
 .profile-admin-sidebar[hidden] a::after {
     background: linear-gradient(100deg,
@@ -1331,12 +1332,12 @@ textarea.pf-input {
     animation: var(--profile-skeleton-animation);
 }
 
-.profile-loading-skeleton :is(.profile-avatar, .profile-stat-icon, .profile-form-header-icon, .profile-account-row__icon) > *,
+.profile-loading-skeleton :is(.profile-avatar, .profile-stat-icon, .profile-form-header-icon, .profile-account-row__icon, .profile-eligibility-meter) > *,
 .profile-loading-skeleton :is(.pf-input, .pf-control-icon) {
     visibility: hidden;
 }
 
-.profile-loading-skeleton :is(.profile-skeleton-text, .pf-label, .pf-hint)::after {
+.profile-loading-skeleton :is(.profile-skeleton-text, .profile-stat-detail, .pf-label, .pf-hint)::after {
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: 0;
@@ -1350,8 +1351,10 @@ textarea.pf-input {
 
 .profile-loading-skeleton .profile-name { --profile-skeleton-line-width: 15rem; }
 .profile-loading-skeleton .profile-section-label { --profile-skeleton-line-width: 5rem; }
-.profile-loading-skeleton .profile-blood-chip { min-width: 2.2rem; }
-.profile-loading-skeleton :is(.profile-location, .profile-id-chip) { min-width: 6.5rem; }
+/* Chip widths match typical loaded values (A+, a hall name, BDC-1234, Member) so the row wraps the same way. */
+.profile-loading-skeleton .profile-blood-chip { min-width: 3.45rem; }
+.profile-loading-skeleton .profile-location { min-width: 9rem; }
+.profile-loading-skeleton .profile-id-chip { min-width: 9.25rem; }
 .profile-loading-skeleton :is(.profile-blood-chip, .profile-chip) { box-shadow: none; }
 .profile-loading-skeleton .profile-role-badge { min-width: 4.5rem; }
 .profile-loading-skeleton .profile-email { --profile-skeleton-line-width: 11rem; }
@@ -1365,12 +1368,45 @@ textarea.pf-input {
 }
 
 .profile-loading-skeleton .profile-stat-value { --profile-skeleton-line-width: 64%; }
+.profile-loading-skeleton .profile-stat-value { overflow: hidden; white-space: nowrap; } /* placeholder text is longer than a loaded date */
 .profile-loading-skeleton .profile-recent-label { --profile-skeleton-line-width: 75%; }
 .profile-loading-skeleton .profile-recent-value { --profile-skeleton-line-width: 50%; }
 .profile-loading-skeleton .pf-label { --profile-skeleton-line-width: 58%; }
 
-.profile-loading-skeleton :is(.profile-stat-detail, .profile-eligibility-meter, .profile-recent-empty, .profile-request-notifications) {
+.profile-loading-skeleton :is(.profile-recent-empty, .profile-request-notifications) {
     display: none;
+}
+
+/* A loaded profile with a donation date shows "Next eligible" and a progress meter; reserve both. */
+.profile-loading-skeleton :is(.profile-stat-detail, .profile-eligibility-meter) { display: block; }
+.profile-loading-skeleton .profile-stat-detail { --profile-skeleton-line-width: 8.5rem; }
+
+/* Donation locations are usually hospital names that wrap: 2 lines in the list, 3 in tiles. */
+.profile-loading-skeleton #profile-recent-location {
+    min-width: 60%;
+    min-height: 3em;
+    line-height: 1.5;
+}
+
+.profile-loading-skeleton #profile-recent-location::after {
+    inset-block: 0.4em 0;
+    inset-inline: auto 0;
+    width: 100%;
+    height: auto;
+    transform: none;
+    -webkit-mask: repeating-linear-gradient(#000 0 0.7em, transparent 0.7em 1.5em);
+    mask: repeating-linear-gradient(#000 0 0.7em, transparent 0.7em 1.5em);
+}
+
+@container (min-width: 44rem) {
+    .profile-loading-skeleton #profile-recent-location {
+        min-width: 85%;
+        min-height: 4.5em;
+    }
+
+    .profile-loading-skeleton #profile-recent-location::after {
+        inset-inline: 0 auto;
+    }
 }
 
 .profile-loading-skeleton .profile-recent-grid { display: grid; }

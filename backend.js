@@ -1,6 +1,7 @@
 const express = require('express');
 const compression = require('compression');
 const path = require('path');
+const crypto = require('crypto');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -149,8 +150,9 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
       expiresAt = Infinity;
       pending = Promise.resolve().then(async () => {
         const snapshot = await getDatabase(getAdminApp()).ref(databasePath).get();
-        const records = Object.values(snapshot.val() || {})
-          .filter(record => record && typeof record === 'object' && !Array.isArray(record)).map(project);
+        const records = Object.entries(snapshot.val() || {})
+          .filter(([, record]) => record && typeof record === 'object' && !Array.isArray(record))
+          .map(([key, record]) => project(record, key));
         expiresAt = Date.now() + 15000;
         return records;
       }).catch(error => {
@@ -159,7 +161,10 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
       });
     }
     try {
-      res.json(selectRecords(await pending, req));
+      const records = selectRecords(await pending, req);
+      // Pages poll this every 30 seconds: let the browser revalidate (ETag -> 304) instead of re-downloading.
+      res.setHeader('Cache-Control', 'no-cache');
+      res.json(records);
     } catch (error) {
       console.error('Public data unavailable:', databasePath, error.name, error.code || '');
       res.status(503).json({ error: 'Could not load data right now.' });
@@ -167,8 +172,42 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
   };
 }
 
-app.get('/api/public/donors', servePublicRecords('donors', donor => {
+const DONOR_KEY_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const PHOTO_DATA_URL = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
+
+// Photos are sent as links, not inline base64: the donor list stays small (it is
+// re-fetched every 30 seconds) and each photo is downloaded once, then cached.
+function getPublicPhotoUrl(photo, key) {
+  if (!DONOR_KEY_PATTERN.test(key) || !PHOTO_DATA_URL.test(String(photo || ''))) return photo;
+  const version = crypto.createHash('sha1').update(photo).digest('hex').slice(0, 12);
+  return `/api/public/donors/photos/${key}?v=${version}`;
+}
+
+app.get('/api/public/donors/photos/:key', async (req, res) => {
+  const { key } = req.params;
+  if (!DONOR_KEY_PATTERN.test(key)) {
+    res.sendStatus(404);
+    return;
+  }
+  try {
+    const snapshot = await getDatabase(getAdminApp()).ref(`donors/${key}/profilePhoto`).get();
+    const match = PHOTO_DATA_URL.exec(String(snapshot.val() || ''));
+    if (!match) {
+      res.sendStatus(404);
+      return;
+    }
+    // The list links with ?v=<content hash>, so a changed photo gets a new URL.
+    res.setHeader('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'no-cache');
+    res.type(`image/${match[1]}`).send(Buffer.from(match[2], 'base64'));
+  } catch (error) {
+    console.error('Donor photo unavailable:', error.name, error.code || '');
+    res.sendStatus(503);
+  }
+});
+
+app.get('/api/public/donors', servePublicRecords('donors', (donor, key) => {
   const record = pickPublicFields(donor, publicDonorFields);
+  if (record.profilePhoto) record.profilePhoto = getPublicPhotoUrl(record.profilePhoto, key);
   // Public leaderboard scoring needs recency, not an exact last-seen time.
   const lastActive = new Date(record.lastActiveAt ?? '').getTime();
   if (Number.isFinite(lastActive)) {

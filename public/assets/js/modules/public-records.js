@@ -35,15 +35,21 @@ async function getPublicResponse(dataset) {
     throw lastError;
 }
 
-function parsePublicRecords(data, dataset) {
+function parsePublicRecords(data, dataset, responseUrl) {
     const records = JSON.parse(data);
     if (!Array.isArray(records)) throw new Error(`Invalid public ${dataset} response.`);
+    // Donor photos arrive as server paths; resolve them against the server that sent the list.
+    records.forEach(record => {
+        if (typeof record?.profilePhoto === 'string' && record.profilePhoto.startsWith('/api/')) {
+            record.profilePhoto = new URL(record.profilePhoto, responseUrl || window.location.href).href;
+        }
+    });
     return records;
 }
 
 export async function readPublicRecords(dataset) {
     const response = await getPublicResponse(dataset);
-    return parsePublicRecords(await response.text(), dataset);
+    return parsePublicRecords(await response.text(), dataset, response.url);
 }
 
 export function watchPublicRecords(dataset, onRecords, onError) {
@@ -58,7 +64,7 @@ export function watchPublicRecords(dataset, onRecords, onError) {
             const response = await getPublicResponse(dataset);
             const data = await response.text();
             if (lastResponse === data) return;
-            onRecords(parsePublicRecords(data, dataset));
+            onRecords(parsePublicRecords(data, dataset, response.url));
             lastResponse = data;
         } catch (error) {
             if (lastResponse === undefined && !reportedError) {

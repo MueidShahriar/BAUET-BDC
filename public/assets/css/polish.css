@@ -1,0 +1,263 @@
+/*
+ * Site-wide polish layer. Loaded after every page stylesheet and card-textures.css
+ * (skeleton.css, where present, still comes last so loading states win).
+ *
+ * 1. Calmer surfaces: no repeating plus/ECG/cell patterns behind pages and cards.
+ * 2. Consistent page width, typography and headings.
+ * 3. Accessible focus rings and smooth, cheap motion.
+ * 4. Rendering cost: no backdrop blur on long card lists, lazy rendering off-screen.
+ */
+
+:root {
+    --bdc-ink: #241620;
+    --bdc-ink-soft: #4a3a44;
+    --bdc-muted: #6b5d66;
+    --bdc-brand: #be123c;
+    --bdc-brand-strong: #9f1239;
+    --bdc-line: #efe4e9;
+    --bdc-page: #faf7f8;
+    --bdc-focus: #e11d48;
+    --bdc-shadow-sm: 0 1px 2px rgb(36 22 32 / 4%), 0 2px 8px rgb(36 22 32 / 4%);
+    --bdc-shadow-md: 0 1px 2px rgb(36 22 32 / 4%), 0 8px 24px rgb(36 22 32 / 6%);
+    --bdc-content: 80rem;
+}
+
+/* ---------- Base ---------- */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-height, 4.5rem) + 1rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:is(h1, h2, h3, h4) {
+    text-wrap: balance;
+}
+
+p {
+    text-wrap: pretty;
+}
+
+/* Justified paragraphs leave uneven gaps between words; read left-aligned instead. */
+:is(.about-page, .leaderboard-page, #admin-panel) :is(p, li) {
+    text-align: start !important;
+}
+
+/* ---------- Page background: one quiet tone, no repeating pattern ---------- */
+
+html body:not(.home-page) {
+    background: var(--bdc-page) linear-gradient(180deg, #fff 0, rgb(255 255 255 / 0%) 28rem) no-repeat !important;
+    background-attachment: scroll !important;
+}
+
+/* ---------- Cards: keep each family's tint, drop the decorative pattern ---------- */
+
+:is(
+    .stat-card, .recent-card, .home-insight-card, .home-donor-card, .how-card, .static-card,
+    .search-card, .donor-card, .leaderboard-card, .admin-overview-card, .admin-panel-card,
+    .admin-member-card, .admin-event-card, .admin-request-card, .profile-hero-card,
+    .profile-form-card, .profile-account-card, .request-card, .request-section, .track-card,
+    .request-disclaimer, .tracking-result, .about-cta-card, .vs-card, .vs-info-card,
+    .donor-page-card, .donor-document__card, .pdf-card, .pdf-info-item, .dc-card-inner,
+    .success-detail
+) {
+    --card-texture-pattern: linear-gradient(transparent, transparent) !important;
+}
+
+/* Gold / silver / bronze read from the badge and top edge; the body stays light. */
+:is(.leaderboard-card, .home-donor-card) {
+    --card-texture-mesh: linear-gradient(transparent, transparent) !important;
+    background-color: #fff !important;
+}
+
+:is(.leaderboard-card--gold, .home-donor-card[data-badge-tier="gold"]) {
+    --card-texture-surface: linear-gradient(180deg, #fffbef 0, #fff 5.5rem) !important;
+}
+
+:is(.leaderboard-card--silver, .home-donor-card[data-badge-tier="silver"]) {
+    --card-texture-surface: linear-gradient(180deg, #f7f9fc 0, #fff 5.5rem) !important;
+}
+
+:is(.leaderboard-card--bronze, .home-donor-card[data-badge-tier="bronze"]) {
+    --card-texture-surface: linear-gradient(180deg, #fff8f3 0, #fff 5.5rem) !important;
+}
+
+/* Deep red feature panels: gradient only. */
+html body :is(.about-hero-card, .home-contact-card, .donation-guide-hero) {
+    background-image:
+        radial-gradient(circle at 12% 0%, rgb(251 113 133 / 18%), transparent 40%),
+        linear-gradient(135deg, #7f1734, #4b1328 78%) !important;
+    background-size: 100% 100%, 100% 100% !important;
+    background-repeat: no-repeat !important;
+}
+
+html body :is(.profile-hero-card .profile-hero-inner, .donor-document__card .donor-document__brand) {
+    background-image:
+        radial-gradient(circle at 100% 0%, rgb(251 113 133 / 16%), transparent 42%),
+        linear-gradient(115deg, #301b2c, #6d2342) !important;
+    background-size: 100% 100% !important;
+    background-repeat: no-repeat !important;
+}
+
+.site-footer::before {
+    background-image: none !important;
+}
+
+/* Home page: same idea for its own section styles. */
+html body.home-page #recent-donor #recentDonorCarousel .recent-card {
+    --recent-card-texture: linear-gradient(transparent, transparent);
+}
+
+html body.home-page #recent-donor #recentDonorCarousel .recent-card__stat {
+    --recent-stat-grid-line: transparent;
+}
+
+html body.home-page #community-stats .home-metrics {
+    background: #fff;
+    box-shadow: var(--bdc-shadow-md);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+html body.home-page #community-stats .home-metric::after,
+html body.home-page .home-main > .home-section::before,
+html body.home-page :is(.home-insight-card, .home-donor-card)::after,
+html body.home-page .home-contact-card::after {
+    content: none !important;
+    display: none !important;
+}
+
+html body.home-page .home-hero-art::after {
+    background-image: none;
+}
+
+html body.home-page :is(#recent-donor .recent-card, .home-insight-card, .home-donor-card) {
+    box-shadow: var(--bdc-shadow-sm) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ---------- Page width ---------- */
+
+/* Content used to stretch edge to edge on wide screens; keep lines readable. */
+@media (min-width: 1024px) {
+    html body:not(.admin-section-page):not(.admin-dashboard-page) > main:is(.max-w-5xl, .max-w-6xl, .about-page, .page-shell) {
+        width: 100%;
+        max-width: var(--bdc-content) !important;
+        margin-inline: auto;
+    }
+
+    html body > main.request-shell {
+        width: min(100% - 3rem, var(--bdc-content)) !important;
+        max-width: none !important;
+        margin-inline: auto;
+    }
+}
+
+/* Keep the footer below the fold while a page's data is still loading,
+   so it does not jump down when the content arrives. */
+html body > main:is(.max-w-5xl, .max-w-6xl, .about-page, .page-shell, .request-shell, .profile-main, .committee-main) {
+    min-height: calc(100vh - var(--header-height, 4.5rem));
+    min-height: calc(100svh - var(--header-height, 4.5rem));
+}
+
+/* ---------- Headings ---------- */
+
+/* Section titles in dark ink with a short brand rule; red stays for actions and accents. */
+main :is(h2.text-red-700, .about-section__title) {
+    color: var(--bdc-ink) !important;
+    letter-spacing: -0.02em;
+}
+
+main :is(h2.text-red-700.text-center, .about-section__title)::after {
+    content: '' !important;
+    display: block;
+    width: 2.5rem;
+    height: 3px;
+    margin: 0.7rem auto 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--bdc-brand), #f43f5e);
+}
+
+html body.home-page .home-section-title,
+.leaderboard-page #donor-leaderboard.leaderboard-section > div:first-child h2 {
+    color: var(--bdc-ink) !important;
+}
+
+main :is(h3, h4).text-red-700 {
+    color: var(--bdc-ink) !important;
+}
+
+.how-card p,
+.static-card p {
+    color: var(--bdc-muted);
+}
+
+/* ---------- Focus ---------- */
+
+:is(a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--bdc-focus) !important;
+    outline-offset: 2px;
+}
+
+:is(input, select, textarea):focus-visible {
+    outline: none;
+    border-color: #e11d48 !important;
+    box-shadow: 0 0 0 3px rgb(225 29 72 / 14%) !important;
+}
+
+/* ---------- Motion: smooth and cheap ---------- */
+
+/* Opaque cards gain nothing from a blur behind them, but every blur costs a repaint on scroll. */
+:is(
+    .stat-card, .recent-card, .home-insight-card, .home-donor-card, .how-card, .static-card,
+    .search-card, .donor-card, .leaderboard-card, .admin-overview-card, .admin-panel-card,
+    .admin-member-card, .admin-event-card, .profile-account-card, .request-card, .track-card,
+    .page-surface, .page-panel, .pf-btn--document
+) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Revealed cards no longer need their own compositor layer. */
+.float-in.float-done {
+    will-change: auto;
+}
+
+/* Long donor lists: let the browser skip rendering cards that are far off screen. */
+#leaderboard-list > .leaderboard-card,
+#search-results > .donor-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 13rem;
+}
+
+/* Hover lift only where a real pointer can hover. */
+@media (hover: hover) and (pointer: fine) {
+    :is(.how-card, .leaderboard-card, .donor-card, .home-donor-card, .search-card) {
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
