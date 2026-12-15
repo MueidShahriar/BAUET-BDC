@@ -1,19 +1,23 @@
 /* Low-contrast surface finishes. Pattern layers never change a card's tier or status colors. */
-:root {
-    --bdc-pin-dot: radial-gradient(circle, rgb(130 27 50 / 4.5%) 0.65px, transparent 1px);
-    --bdc-grid-row: linear-gradient(rgb(130 27 50 / 2.1%) 1px, transparent 1px);
-    --bdc-grid-column: linear-gradient(90deg, rgb(130 27 50 / 2.1%) 1px, transparent 1px);
-    --bdc-paper: var(--bdc-pin-dot) center top / 18px 18px;
+:root,
+body.home-page:not(.admin-mode) {
+    --bdc-pin-dot: radial-gradient(circle, rgb(130 27 50 / var(--bdc-dot-alpha, 4.5%)) 0.65px, transparent 1px);
+    --bdc-grid-row: linear-gradient(rgb(130 27 50 / var(--bdc-grid-alpha, 2.1%)) 1px, transparent 1px);
+    --bdc-grid-column: linear-gradient(90deg, rgb(130 27 50 / var(--bdc-grid-alpha, 2.1%)) 1px, transparent 1px);
     --bdc-pearl: var(--bdc-pin-dot) 0 0 / 26px 26px, var(--bdc-pin-dot) 13px 13px / 26px 26px;
     --bdc-graph: var(--bdc-grid-row) 0 0 / 22px 22px, var(--bdc-grid-column) 0 0 / 22px 22px;
+    --bdc-silk: repeating-linear-gradient(112deg, transparent 0 17px,
+        rgb(130 27 50 / var(--bdc-silk-alpha, 1.9%)) 28px 36px, transparent 49px 60px);
+}
+
+:root {
+    --bdc-paper: var(--bdc-pin-dot) center top / 18px 18px;
     --bdc-linen:
         repeating-linear-gradient(45deg, transparent 0 17px, rgb(130 27 50 / 2.2%) 17px 18px),
         repeating-linear-gradient(135deg, transparent 0 19px, rgb(130 27 50 / 1.8%) 19px 20px);
     --bdc-ribbed: repeating-linear-gradient(90deg, transparent 0 10px, rgb(130 27 50 / 2.5%) 10px 11px,
         transparent 11px 17px, rgb(130 27 50 / 1.6%) 17px 18px, transparent 18px 27px);
     --bdc-ruled: repeating-linear-gradient(0deg, transparent 0 22px, rgb(130 27 50 / 2.4%) 22px 23px);
-    --bdc-silk: repeating-linear-gradient(112deg, transparent 0 17px, rgb(130 27 50 / 1.9%) 28px 36px,
-        transparent 49px 60px);
     --bdc-diagonal: repeating-linear-gradient(125deg, transparent 0 14px, rgb(130 27 50 / 2.1%) 14px 15px,
         transparent 15px 21px);
     --bdc-contour: repeating-radial-gradient(ellipse at top right, transparent 0 22px,

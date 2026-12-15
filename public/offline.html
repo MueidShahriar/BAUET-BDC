@@ -85,6 +85,11 @@
         h1 { margin: 0.2rem 0 0; font-size: clamp(1.45rem, 5vw, 2.2rem); }
         h2 { margin: 0.3rem 0 0; font-size: clamp(1.25rem, 4vw, 1.55rem); }
         p, li { color: #475569; line-height: 1.65; }
+        p:not(.offline-eyebrow), .guide-list > li {
+            text-align: justify;
+            text-justify: inter-word;
+            hyphens: auto;
+        }
 
         .offline-alert {
             margin: 1.2rem 0 1rem;

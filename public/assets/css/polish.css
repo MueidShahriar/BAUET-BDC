@@ -51,9 +51,19 @@ p {
     text-wrap: pretty;
 }
 
-/* Justified paragraphs leave uneven gaps between words; read left-aligned instead. */
-:is(.about-page, .leaderboard-page, #admin-panel) :is(p, li) {
-    text-align: start !important;
+/* Justify reading copy without changing headings, labels, or navigation. */
+:where(main, #admin-panel, body[data-surface="not-found"], dialog, [role="dialog"], #delete-confirm-modal)
+    p:not(:where(
+        .sr-only, [role="status"], .footer-copy, .login-dialog-club, .home-club-name, .home-donor-hint,
+        .home-chart-empty, .recent-card__headline, .recent-card__date, .committee-hero__eyebrow,
+        .profile-stat-label, .profile-stat-value, .request-step, .admin-member-search-panel__label
+    )),
+:where(main, #admin-panel) :is(blockquote, li):not(:where(nav *, [role="menu"] *, .leaderboard-legend *, .committee-card)),
+.ai-score__rules dd,
+.site-footer .footer-brand p {
+    text-align: justify !important;
+    text-justify: inter-word;
+    hyphens: auto;
 }
 
 /* ---------- Textures ---------- */

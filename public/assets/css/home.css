@@ -14,11 +14,18 @@ html:has(> body.home-page) {
     --home-gutter: clamp(1.25rem, 4vw, 3rem);
     --home-width: 75rem;
     background:
-        var(--bdc-paper),
+        var(--bdc-pin-dot) center top / 18px 18px,
         radial-gradient(circle at 8% 7%, rgba(190, 24, 70, 0.08), transparent 23rem),
         radial-gradient(circle at 92% 28%, rgba(244, 63, 94, 0.065), transparent 28rem),
         linear-gradient(180deg, #fffaf9 0%, #ffffff 42%, #fff8f7 100%);
     color: var(--home-ink);
+}
+
+/* Lift the Home textures without changing their spacing or the shared donor-card finish. */
+body.home-page:not(.admin-mode) {
+    --bdc-dot-alpha: 7%;
+    --bdc-grid-alpha: 3.2%;
+    --bdc-silk-alpha: 3.5%;
 }
 
 /* Premium medical texture layer for the public homepage. */
@@ -47,7 +54,7 @@ body.home-page main#home-content > section#hero::before {
     pointer-events: none;
     opacity: 0.42;
     background-image:
-        radial-gradient(circle, rgba(159, 18, 57, 0.055) 0 0.65px, transparent 1px),
+        radial-gradient(circle, rgba(159, 18, 57, 0.085) 0 0.65px, transparent 1px),
         linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.58) 48%, transparent 67%);
     background-size: 16px 16px, 180% 100%;
     background-position: right -7rem top -3rem, 100% 0;
@@ -379,7 +386,7 @@ body.home-page .home-main > section#community-stats {
     overflow: hidden;
     background:
         radial-gradient(circle at 6% 25%, rgba(225, 29, 72, 0.085), transparent 25%),
-        radial-gradient(circle, rgba(190, 24, 70, 0.024) 0 0.65px, transparent 1px),
+        radial-gradient(circle, rgba(190, 24, 70, 0.04) 0 0.65px, transparent 1px),
         rgba(255, 255, 255, 0.88);
     background-size: auto, 16px 16px, auto;
     background-position: 0 0, right -1rem top -1rem, 0 0;
