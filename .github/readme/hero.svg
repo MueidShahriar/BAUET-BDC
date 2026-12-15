@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="title desc">
+  <title id="title">BAUET Blood Donation Club</title>
+  <desc id="desc">A beating blood drop circled by the eight blood groups, beside the club name and the line: Donate Blood. Save Lives. Build a Stronger Community.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#21131d"/>
+      <stop offset="0.55" stop-color="#3a1729"/>
+      <stop offset="1" stop-color="#6d2342"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.2" cy="0.48" r="0.42">
+      <stop offset="0" stop-color="#f43f5e" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#f43f5e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#fb7185"/>
+      <stop offset="0.45" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#9f1239"/>
+    </linearGradient>
+    <linearGradient id="ecg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fb7185" stop-opacity="0"/>
+      <stop offset="0.2" stop-color="#fb7185"/>
+      <stop offset="0.8" stop-color="#fda4af"/>
+      <stop offset="1" stop-color="#fda4af" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#ffffff" fill-opacity="0.07"/>
+    </pattern>
+    <clipPath id="frame">
+      <rect width="1200" height="400" rx="28"/>
+    </clipPath>
+    <style>
+      text { font-family: 'Segoe UI', Inter, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; }
+
+      .beat { transform-box: fill-box; transform-origin: center; animation: beat 1.6s ease-in-out infinite; }
+      @keyframes beat {
+        0%, 40%, 100% { transform: scale(1); }
+        12% { transform: scale(1.08); }
+        24% { transform: scale(0.98); }
+        32% { transform: scale(1.05); }
+      }
+
+      .ring { transform-box: fill-box; transform-origin: center; animation: ring 3.2s ease-out infinite; opacity: 0; }
+      .ring.r2 { animation-delay: 1.07s; }
+      .ring.r3 { animation-delay: 2.13s; }
+      @keyframes ring {
+        0% { transform: scale(0.7); opacity: 0.55; }
+        100% { transform: scale(1.65); opacity: 0; }
+      }
+
+      .orbit { transform-origin: 230px 200px; animation: spin 48s linear infinite; }
+      .chip { transform-box: fill-box; transform-origin: center; animation: spin 48s linear infinite reverse; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      .cell { animation: rise linear infinite; opacity: 0; }
+      @keyframes rise {
+        0% { transform: translateY(40px); opacity: 0; }
+        15% { opacity: 0.5; }
+        85% { opacity: 0.35; }
+        100% { transform: translateY(-420px); opacity: 0; }
+      }
+
+      .fade-up { opacity: 0; animation: fadeUp 0.9s cubic-bezier(.2,.7,.2,1) forwards; }
+      .d1 { animation-delay: 0.15s; }
+      .d2 { animation-delay: 0.35s; }
+      .d4 { animation-delay: 3.3s; }
+      .d5 { animation-delay: 3.5s; }
+      .d6 { animation-delay: 3.7s; }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: none; }
+      }
+
+      .type { clip-path: inset(0 100% 0 0); animation: type 2.4s steps(53, end) 0.8s forwards; }
+      @keyframes type { to { clip-path: inset(0 0 0 0); } }
+
+      .caret { opacity: 0; animation: caretIn 0s linear 3.2s forwards, blink 1s step-end 3.2s infinite; }
+      @keyframes caretIn { to { opacity: 1; } }
+      @keyframes blink { 50% { opacity: 0; } }
+
+      .trace { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: draw 4s ease-in-out infinite; }
+      @keyframes draw {
+        0% { stroke-dashoffset: 1200; opacity: 1; }
+        60% { stroke-dashoffset: 0; opacity: 1; }
+        85%, 100% { stroke-dashoffset: 0; opacity: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * { animation: none !important; }
+        .fade-up, .caret { opacity: 1; }
+        .type { clip-path: none; }
+        .trace { stroke-dashoffset: 0; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="400" fill="url(#bg)"/>
+    <rect width="1200" height="400" fill="url(#dots)"/>
+    <rect width="1200" height="400" fill="url(#glow)"/>
+
+    <!-- Blood cells drifting upward -->
+    <g fill="#fb7185">
+      <ellipse class="cell" cx="80" cy="400" rx="9" ry="6" style="animation-duration:11s"/>
+      <ellipse class="cell" cx="380" cy="410" rx="6" ry="4" style="animation-duration:14s;animation-delay:2s"/>
+      <ellipse class="cell" cx="560" cy="420" rx="8" ry="5" style="animation-duration:12s;animation-delay:5s"/>
+      <ellipse class="cell" cx="760" cy="400" rx="5" ry="3.5" style="animation-duration:15s;animation-delay:1s"/>
+      <ellipse class="cell" cx="930" cy="415" rx="9" ry="6" style="animation-duration:13s;animation-delay:7s"/>
+      <ellipse class="cell" cx="1110" cy="405" rx="7" ry="4.5" style="animation-duration:10s;animation-delay:3s"/>
+      <ellipse class="cell" cx="1010" cy="420" rx="4" ry="3" style="animation-duration:16s;animation-delay:9s"/>
+      <ellipse class="cell" cx="300" cy="420" rx="5" ry="3.5" style="animation-duration:12s;animation-delay:6s"/>
+    </g>
+
+    <!-- Pulse rings behind the drop -->
+    <g fill="none" stroke="#fb7185" stroke-width="2">
+      <circle class="ring" cx="230" cy="200" r="78"/>
+      <circle class="ring r2" cx="230" cy="200" r="78"/>
+      <circle class="ring r3" cx="230" cy="200" r="78"/>
+    </g>
+
+    <!-- The eight blood groups orbiting the drop -->
+    <g class="orbit" font-size="15" font-weight="700" text-anchor="middle">
+      <g class="chip"><rect x="207" y="31" width="46" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="230" y="49" fill="#ffe4e6">A+</text></g>
+      <g class="chip"><rect x="326" y="80" width="46" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="349" y="98" fill="#ffe4e6">B+</text></g>
+      <g class="chip"><rect x="373" y="187" width="50" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="398" y="205" fill="#ffe4e6">AB+</text></g>
+      <g class="chip"><rect x="326" y="294" width="46" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="349" y="312" fill="#ffe4e6">O+</text></g>
+      <g class="chip"><rect x="207" y="343" width="46" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="230" y="361" fill="#ffe4e6">A−</text></g>
+      <g class="chip"><rect x="88" y="294" width="46" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="111" y="312" fill="#ffe4e6">B−</text></g>
+      <g class="chip"><rect x="37" y="187" width="50" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="62" y="205" fill="#ffe4e6">AB−</text></g>
+      <g class="chip"><rect x="88" y="80" width="46" height="26" rx="13" fill="#ffffff" fill-opacity="0.1" stroke="#fda4af" stroke-opacity="0.45"/><text x="111" y="98" fill="#ffe4e6">O−</text></g>
+    </g>
+
+    <!-- Beating drop -->
+    <g class="beat">
+      <path d="M230 118 C230 118 176 184 176 224 a54 54 0 0 0 108 0 C284 184 230 118 230 118 Z" fill="url(#drop)"/>
+      <path d="M204 232 a28 28 0 0 0 22 26" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" stroke-linecap="round"/>
+    </g>
+
+    <!-- Words -->
+    <text class="fade-up" x="470" y="128" fill="#fda4af" font-size="14" font-weight="700" letter-spacing="3">BANGLADESH ARMY UNIVERSITY OF ENGINEERING &amp; TECHNOLOGY</text>
+    <text class="fade-up d1" x="468" y="186" fill="#ffffff" font-size="50" font-weight="800" textLength="660" lengthAdjust="spacingAndGlyphs">BAUET Blood Donation Club</text>
+
+    <g>
+      <text class="type" x="470" y="232" fill="#fbe4ec" font-size="22" font-weight="500" textLength="600" lengthAdjust="spacingAndGlyphs">Donate Blood. Save Lives. Build a Stronger Community.</text>
+      <rect class="caret" x="1076" y="214" width="3" height="24" rx="1.5" fill="#fb7185"/>
+    </g>
+
+    <g font-size="15" font-weight="700">
+      <g class="fade-up d4">
+        <rect x="470" y="262" width="150" height="38" rx="19" fill="#e11d48"/>
+        <text x="545" y="286" fill="#ffffff" text-anchor="middle">Find a donor</text>
+      </g>
+      <g class="fade-up d5">
+        <rect x="632" y="262" width="168" height="38" rx="19" fill="#ffffff" fill-opacity="0.08" stroke="#fda4af" stroke-opacity="0.55"/>
+        <text x="716" y="286" fill="#ffe4e6" text-anchor="middle">Become a donor</text>
+      </g>
+      <g class="fade-up d6">
+        <rect x="812" y="262" width="162" height="38" rx="19" fill="#ffffff" fill-opacity="0.08" stroke="#fda4af" stroke-opacity="0.55"/>
+        <text x="893" y="286" fill="#ffe4e6" text-anchor="middle">Request blood</text>
+      </g>
+    </g>
+
+    <!-- Heartbeat trace along the bottom -->
+    <path class="trace" d="M440 352 H448 l10 -22 l12 44 l14 -70 l14 82 l10 -34 l8 0 H760 l12 0 l8 -16 l10 30 l10 -50 l12 58 l8 -22 H1200" fill="none" stroke="url(#ecg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
