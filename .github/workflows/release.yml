@@ -1,0 +1,66 @@
+# Publishes a new version every time main is pushed, so the README version badge stays current.
+#
+# - The first release uses the version in package.json (for example v1.0.0).
+# - After that, each push bumps the patch number: v1.0.0 -> v1.0.1 -> v1.0.2 ...
+# - Put "#minor" in the commit message for v1.0.2 -> v1.1.0,
+#   or "#major" for v1.1.0 -> v2.0.0.
+# - Put "[skip release]" in the commit message to push without a new version.
+#
+# Only a tag and a GitHub Release are created. Nothing is committed back to main,
+# so you never have to pull after pushing.
+name: Release
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One release at a time, in push order.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message, '[skip release]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out the next version
+        id: version
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [ -n "$(git tag --points-at HEAD --list 'v*')" ]; then
+            echo "This commit already has a version tag; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          last=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -z "$last" ]; then
+            next="v$(node -p "require('./package.json').version")"
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            case "$MESSAGE" in
+              *"#major"*) next="v$((major + 1)).0.0" ;;
+              *"#minor"*) next="v${major}.$((minor + 1)).0" ;;
+              *)          next="v${major}.${minor}.$((patch + 1))" ;;
+            esac
+          fi
+
+          echo "Previous: ${last:-none}  Next: $next"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        if: steps.version.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes

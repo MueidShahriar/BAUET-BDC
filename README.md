@@ -11,7 +11,7 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Version-Unreleased-2563eb?style=flat-square" alt="Version: unreleased" />
+  <a href="https://github.com/MueidShahriar/BAUET-BDC/releases/latest"><img src="https://img.shields.io/github/v/release/MueidShahriar/BAUET-BDC?style=flat-square&label=Version&color=2563eb&display_name=tag" alt="Latest version" /></a>
   <img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue?style=flat-square" alt="License: MIT OR Apache-2.0" />
   <img src="https://img.shields.io/badge/Node.js-24.x-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24" />
   <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20RTDB%20%7C%20Storage-ffca28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase" />
@@ -303,7 +303,18 @@ Bug reports, ideas and pull requests are welcome.
 
 For bugs and ideas, open an [issue](https://github.com/MueidShahriar/BAUET-BDC/issues).
 
-Releases follow [Semantic Versioning](https://semver.org/). The project has no tagged release yet, so the version badge above says *Unreleased*.
+### 🏷️ Versions
+
+Every push to `main` publishes a new version automatically (see [`release.yml`](.github/workflows/release.yml)), and the version badge at the top always shows the latest one. Versions follow [Semantic Versioning](https://semver.org/):
+
+| Commit message contains | Example | Use it for |
+|:---|:---|:---|
+| *(nothing special)* | `v1.0.4` → `v1.0.5` | Fixes and small changes |
+| `#minor` | `v1.0.5` → `v1.1.0` | New features |
+| `#major` | `v1.1.0` → `v2.0.0` | Big or breaking changes |
+| `[skip release]` | no new version | Typos, README edits |
+
+Each version gets a [GitHub Release](https://github.com/MueidShahriar/BAUET-BDC/releases) with notes on what changed. Nothing is committed back to `main`, so there's nothing to pull after you push.
 
 ## 📬 Contact
 
