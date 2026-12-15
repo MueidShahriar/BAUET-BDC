@@ -281,7 +281,8 @@ body.home-page main#home-content > section#hero {
     pointer-events: none;
 }
 
-.home-blood-orbit::before {
+.home-blood-orbit::before,
+.home-blood-orbit::after {
     content: "";
     position: absolute;
     inset: 12% 8%;
@@ -289,8 +290,19 @@ body.home-page main#home-content > section#hero {
     border-radius: 50%;
 }
 
+/* Split the ring at its widest point so the drop sits between the two arcs. */
+.home-blood-orbit::before {
+    clip-path: inset(0 0 50%);
+}
+
+.home-blood-orbit::after {
+    z-index: 2;
+    clip-path: inset(50% 0 0);
+}
+
 .home-blood-orbit > span {
     position: absolute;
+    z-index: 0;
     top: var(--orbit-y);
     left: var(--orbit-x);
     padding: 0.18em 0.48em;
@@ -303,6 +315,10 @@ body.home-page main#home-content > section#hero {
     line-height: 1.2;
     white-space: nowrap;
     transform: translate(-50%, -50%);
+}
+
+.home-blood-orbit > :nth-child(-n + 5) {
+    z-index: 3;
 }
 
 .home-blood-orbit > :nth-child(1) { --orbit-step: 0; --orbit-x: 92%; --orbit-y: 50%; }
@@ -326,7 +342,9 @@ body.home-page main#home-content > section#hero {
 
     @media (prefers-reduced-motion: no-preference) {
         .home-blood-orbit > span {
-            animation: home-blood-orbit 36s linear infinite;
+            animation:
+                home-blood-orbit 36s linear infinite,
+                home-blood-orbit-depth 36s step-end infinite;
             animation-delay: calc(-4.5s * var(--orbit-step));
         }
     }
@@ -335,6 +353,12 @@ body.home-page main#home-content > section#hero {
 @keyframes home-blood-orbit {
     from { offset-distance: 0%; }
     to { offset-distance: 100%; }
+}
+
+/* The motion path starts at the right edge and traces the lower arc first. */
+@keyframes home-blood-orbit-depth {
+    from { z-index: 3; }
+    50%, to { z-index: 0; }
 }
 
 body.home-page .home-main > section#community-stats {

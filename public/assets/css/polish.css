@@ -56,23 +56,30 @@ p {
     text-align: start !important;
 }
 
-/* ---------- Page background: one quiet tone, no repeating pattern ---------- */
+/* ---------- Textures ---------- */
 
-html body:not(.home-page) {
-    background: var(--bdc-page) linear-gradient(180deg, #fff 0, rgb(255 255 255 / 0%) 28rem) no-repeat !important;
-    background-attachment: scroll !important;
+/* The Donation Guide's medical texture (crosses, a pulse line, a cell), used as the one
+   card texture across the site. The page background, red panels, footer and home page
+   keep their own textures. */
+:root {
+    --bdc-card-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='84' viewBox='0 0 104 84'%3E%3Cg fill='none' stroke='%23be123c' stroke-linecap='round'%3E%3Cpath d='M20 17v14M13 24h14M82 58v12M76 64h12' stroke-opacity='.08'/%3E%3Cpath d='M4 72l20-14 16 8 18-20 19 9 23-18' stroke-opacity='.055'/%3E%3Cellipse cx='79' cy='19' rx='12' ry='7' stroke-opacity='.05'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* ---------- Cards: keep each family's tint, drop the decorative pattern ---------- */
-
+/* Content cards: same texture as the Donation Guide. */
 :is(
-    .stat-card, .recent-card, .home-insight-card, .home-donor-card, .how-card, .static-card,
-    .search-card, .donor-card, .leaderboard-card, .admin-overview-card, .admin-panel-card,
-    .admin-member-card, .admin-event-card, .admin-request-card, .profile-hero-card,
-    .profile-form-card, .profile-account-card, .request-card, .request-section, .track-card,
-    .request-disclaimer, .tracking-result, .about-cta-card, .vs-card, .vs-info-card,
-    .donor-page-card, .donor-document__card, .pdf-card, .pdf-info-item, .dc-card-inner,
-    .success-detail
+    .stat-card, .recent-card, .home-insight-card, .how-card, .static-card, .search-card,
+    .admin-overview-card, .admin-panel-card, .profile-form-card, .profile-account-card,
+    .request-card, .track-card, .request-disclaimer, .tracking-result, .about-cta-card,
+    .vs-card, .vs-info-card, .donor-page-card, .pdf-card
+) {
+    --card-texture-pattern: var(--bdc-card-texture) !important;
+}
+
+/* Long lists of donor / member cards stay plain: a pattern repeated on every one of
+   100+ cards reads as noise. Small nested boxes inside forms stay plain too. */
+:is(
+    .donor-card, .leaderboard-card, .home-donor-card, .admin-member-card, .admin-event-card,
+    .admin-request-card, .request-section, .pdf-info-item, .success-detail
 ) {
     --card-texture-pattern: linear-gradient(transparent, transparent) !important;
 }
@@ -95,53 +102,28 @@ html body:not(.home-page) {
     --card-texture-surface: linear-gradient(180deg, #fff8f3 0, #fff 5.5rem) !important;
 }
 
-/* Deep red feature panels: gradient only. */
-html body :is(.about-hero-card, .home-contact-card, .donation-guide-hero) {
-    background-image:
-        radial-gradient(circle at 12% 0%, rgb(251 113 133 / 18%), transparent 40%),
-        linear-gradient(135deg, #7f1734, #4b1328 78%) !important;
-    background-size: 100% 100%, 100% 100% !important;
-    background-repeat: no-repeat !important;
+/* Keep the same quiet corner texture on Home and the full Leaderboard. */
+body:is(.home-page, .leaderboard-page) #donor-leaderboard .home-donor-card {
+    position: relative;
+    isolation: isolate;
 }
 
-html body :is(.profile-hero-card .profile-hero-inner, .donor-document__card .donor-document__brand) {
-    background-image:
-        radial-gradient(circle at 100% 0%, rgb(251 113 133 / 16%), transparent 42%),
-        linear-gradient(115deg, #301b2c, #6d2342) !important;
-    background-size: 100% 100% !important;
-    background-repeat: no-repeat !important;
+body:is(.home-page, .leaderboard-page) #donor-leaderboard .home-donor-card::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    background: repeating-linear-gradient(135deg, transparent 0 15px, rgb(130 27 50 / 7%) 15px 16px)
+        right top / min(100%, 12rem) min(100%, 8rem) no-repeat;
+    mask-image: linear-gradient(225deg, #000, transparent 8rem);
+    pointer-events: none;
 }
 
-.site-footer::before {
-    background-image: none !important;
-}
-
-/* Home page: same idea for its own section styles. */
-html body.home-page #recent-donor #recentDonorCarousel .recent-card {
-    --recent-card-texture: linear-gradient(transparent, transparent);
-}
-
-html body.home-page #recent-donor #recentDonorCarousel .recent-card__stat {
-    --recent-stat-grid-line: transparent;
-}
-
+/* Home page: no blur behind cards (a repaint on every scroll), softer shadows. */
 html body.home-page #community-stats .home-metrics {
-    background: #fff;
-    box-shadow: var(--bdc-shadow-md);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-}
-
-html body.home-page #community-stats .home-metric::after,
-html body.home-page .home-main > .home-section::before,
-html body.home-page :is(.home-insight-card, .home-donor-card)::after,
-html body.home-page .home-contact-card::after {
-    content: none !important;
-    display: none !important;
-}
-
-html body.home-page .home-hero-art::after {
-    background-image: none;
 }
 
 html body.home-page :is(#recent-donor .recent-card, .home-insight-card, .home-donor-card) {

@@ -170,26 +170,11 @@ body.home-page #recentDonorCarousel .carousel-inner {
     padding: 0;
 }
 
-body.home-page #recent-donor #recentDonorCarousel .recent-card {
-    --recent-card-texture:
-        radial-gradient(ellipse 13px 8px at 17px 13px, rgba(190, 18, 60, 0.045) 0 64%, transparent 72%,
-            rgba(190, 18, 60, 0.24) 80% 88%, transparent 97%) 0 0 / 62px 44px,
-        radial-gradient(ellipse 10px 6px at 46px 32px, transparent 68%,
-            rgba(190, 18, 60, 0.18) 78% 89%, transparent 99%) 0 0 / 62px 44px;
+body.home-page #recent-donor :is(#recentDonorCarousel, #recent-loading) .recent-card {
     background:
-        linear-gradient(90deg, rgba(255, 255, 255, 0.8), transparent 82%),
-        var(--recent-card-texture),
-        radial-gradient(ellipse at 100% 0%, #ffe7ee, transparent 68%),
-        #fff linear-gradient(145deg, #fff, #fff8fa) no-repeat !important;
-}
-
-body.home-page #recent-donor #recentDonorCarousel .recent-card__stat {
-    --recent-stat-grid-line: rgba(190, 18, 60, 0.085);
-    background:
-        linear-gradient(90deg, var(--recent-stat-surface) 16%, transparent 88%),
-        linear-gradient(90deg, var(--recent-stat-grid-line) 1px, transparent 1px) right bottom / 12px 12px,
-        linear-gradient(var(--recent-stat-grid-line) 1px, transparent 1px) right bottom / 12px 12px;
-    background-color: var(--recent-stat-surface);
+        radial-gradient(ellipse at top right, transparent, #fff 78%),
+        repeating-linear-gradient(135deg, transparent 0 15px, rgb(130 27 50 / 8%) 15px 16px),
+        linear-gradient(145deg, #fff, #fff3f5) !important;
 }
 
 body.home-page #recent-donor .recent-carousel-nav {
@@ -851,8 +836,7 @@ body.home-page .home-donor-card {
     -webkit-backdrop-filter: blur(12px);
 }
 
-body.home-page .home-insight-card::after,
-body.home-page .home-donor-card::after {
+body.home-page .home-insight-card::after {
     content: "";
     position: absolute;
     z-index: -1;
