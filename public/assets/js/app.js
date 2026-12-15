@@ -33,7 +33,7 @@ import {
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
-} from "./modules/carousel.js?v=7";
+} from "./modules/carousel.js?v=8";
 import {
     setSearchLoading, runSearch, initSearch
 } from "./modules/search.js?v=45";

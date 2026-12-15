@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v402';
+const CACHE_VERSION = 'v406';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -9,14 +9,13 @@ const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
   '/image/bauet-bdc-logo.webp',
-  '/assets/css/common.css?v=154',
-  '/assets/css/common.css?v=156',
+  '/assets/css/common.css?v=158',
   '/assets/css/index.css?v=132',
-  '/assets/css/admin-dashboard.css?v=83',
+  '/assets/css/admin-dashboard.css?v=84',
   '/assets/css/admin-toast.css?v=1',
-  '/assets/css/home.css?v=16',
-  '/assets/css/home-sections.css?v=14',
-  '/assets/css/footer.css?v=5',
+  '/assets/css/home.css?v=20',
+  '/assets/css/home-sections.css?v=17',
+  '/assets/css/footer.css?v=6',
   '/assets/css/site-navbar.css?v=17',
   '/assets/css/login.css?v=4',
   '/assets/js/modules/header.js?v=21',
@@ -26,13 +25,14 @@ const PRECACHE_URLS = [
   '/assets/js/modules/donor-activity.js',
   '/assets/js/pages/admin-progress.js?v=13',
   '/assets/css/tailwind.css?v=1',
-  '/assets/css/card-textures.css?v=4',
+  '/assets/css/card-textures.css?v=8',
+  '/assets/css/polish.css?v=6',
   '/assets/css/pdf-report.css?v=1',
   '/assets/css/leaderboard.css?v=3',
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=153',
+  '/assets/js/app.js?v=154',
   '/assets/js/modules/admin-toast.js?v=1',
   '/assets/js/modules/pdf-report.js?v=11',
   '/assets/js/modules/footer.js?v=5',
@@ -46,7 +46,7 @@ const PRECACHE_URLS = [
   '/assets/css/request-blood.css?v=8',
   '/assets/js/pages/static-page.js?v=34',
   '/assets/js/pages/blood-request.js?v=7',
-  '/assets/css/donationGuide.css?v=2'
+  '/assets/css/donationGuide.css?v=3'
 ];
 
 async function cleanupOldCaches() {

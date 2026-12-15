@@ -2,7 +2,7 @@
  * Site-wide polish layer. Loaded after every page stylesheet and card-textures.css
  * (skeleton.css, where present, still comes last so loading states win).
  *
- * 1. Calmer surfaces: no repeating plus/ECG/cell patterns behind pages and cards.
+ * 1. Calmer surfaces, with texture shared by the page styles.
  * 2. Consistent page width, typography and headings.
  * 3. Accessible focus rings and smooth, cheap motion.
  * 4. Rendering cost: no backdrop blur on long card lists, lazy rendering off-screen.
@@ -58,29 +58,8 @@ p {
 
 /* ---------- Textures ---------- */
 
-/* The Donation Guide's medical texture (crosses, a pulse line, a cell), used as the one
-   card texture across the site. The page background, red panels, footer and home page
-   keep their own textures. */
-:root {
-    --bdc-card-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='84' viewBox='0 0 104 84'%3E%3Cg fill='none' stroke='%23be123c' stroke-linecap='round'%3E%3Cpath d='M20 17v14M13 24h14M82 58v12M76 64h12' stroke-opacity='.08'/%3E%3Cpath d='M4 72l20-14 16 8 18-20 19 9 23-18' stroke-opacity='.055'/%3E%3Cellipse cx='79' cy='19' rx='12' ry='7' stroke-opacity='.05'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-/* Content cards: same texture as the Donation Guide. */
-:is(
-    .stat-card, .recent-card, .home-insight-card, .how-card, .static-card, .search-card,
-    .admin-overview-card, .admin-panel-card, .profile-form-card, .profile-account-card,
-    .request-card, .track-card, .request-disclaimer, .tracking-result, .about-cta-card,
-    .vs-card, .vs-info-card, .donor-page-card, .pdf-card
-) {
-    --card-texture-pattern: var(--bdc-card-texture) !important;
-}
-
-/* Long lists of donor / member cards stay plain: a pattern repeated on every one of
-   100+ cards reads as noise. Small nested boxes inside forms stay plain too. */
-:is(
-    .donor-card, .leaderboard-card, .home-donor-card, .admin-member-card, .admin-event-card,
-    .admin-request-card, .request-section, .pdf-info-item, .success-detail
-) {
+/* The shared grain supplies the texture; these cards use their own corner accent. */
+.home-donor-card {
     --card-texture-pattern: linear-gradient(transparent, transparent) !important;
 }
 
@@ -102,7 +81,7 @@ p {
     --card-texture-surface: linear-gradient(180deg, #fff8f3 0, #fff 5.5rem) !important;
 }
 
-/* Keep the same quiet corner texture on Home and the full Leaderboard. */
+/* Keep the same paper finish on Home and the full Leaderboard. */
 body:is(.home-page, .leaderboard-page) #donor-leaderboard .home-donor-card {
     position: relative;
     isolation: isolate;
@@ -114,9 +93,8 @@ body:is(.home-page, .leaderboard-page) #donor-leaderboard .home-donor-card::afte
     z-index: -1;
     inset: 0;
     border-radius: inherit;
-    background: repeating-linear-gradient(135deg, transparent 0 15px, rgb(130 27 50 / 7%) 15px 16px)
-        right top / min(100%, 12rem) min(100%, 8rem) no-repeat;
-    mask-image: linear-gradient(225deg, #000, transparent 8rem);
+    background: var(--bdc-paper);
+    opacity: 0.65;
     pointer-events: none;
 }
 

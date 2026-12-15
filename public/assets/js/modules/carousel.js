@@ -218,17 +218,6 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
                         </span>
                     </div>
 
-                    <div class="recent-card__stat recent-card__stat--department">
-                        <span class="recent-card__stat-label">
-                            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
-                            Department
-                        </span>
-
-                        <span class="recent-card__stat-value">
-                            ${escapeHtml(department)}
-                        </span>
-                    </div>
-
                     <div class="recent-card__stat recent-card__stat--weight">
                         <span class="recent-card__stat-label">
                             <i class="fa-solid fa-weight-scale" aria-hidden="true"></i>
@@ -237,6 +226,17 @@ function getRecentDonationSlide(entry, index, animationDirection = '') {
 
                         <span class="recent-card__stat-value">
                             ${escapeHtml(weight)}
+                        </span>
+                    </div>
+
+                    <div class="recent-card__stat recent-card__stat--department">
+                        <span class="recent-card__stat-label">
+                            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+                            Department
+                        </span>
+
+                        <span class="recent-card__stat-value">
+                            ${escapeHtml(department)}
                         </span>
                     </div>
 

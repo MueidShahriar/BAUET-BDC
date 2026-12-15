@@ -164,17 +164,44 @@ body.home-page #recent-donor .recent-card__stat-value {
     line-height: 1.3;
 }
 
+@media (max-width: 768px) {
+    /* Fit a full-width center, two upper details, and three lower details on the same grid. */
+    body.home-page #recent-donor .recent-card__stats {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    }
+
+    body.home-page #recent-donor .recent-card__stat--donation-center {
+        grid-column: 1 / -1 !important;
+    }
+
+    body.home-page #recent-donor :is(.recent-card__stat--blood, .recent-card__stat--batch) {
+        grid-column: span 3 !important;
+    }
+
+    body.home-page #recent-donor :is(.recent-card__stat--age, .recent-card__stat--weight, .recent-card__stat--department) {
+        grid-column: span 2 !important;
+        padding-inline: clamp(0.35rem, 1.5vw, 0.65rem);
+    }
+}
+
+@media (max-width: 360px) {
+    body.home-page #recent-donor :is(.recent-card__stat--age, .recent-card__stat--weight, .recent-card__stat--department)
+        .recent-card__stat-label {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
 body.home-page #recentDonorCarousel,
 body.home-page #recentDonorCarousel .carousel-inner {
     margin: 0;
     padding: 0;
 }
 
-body.home-page #recent-donor :is(#recentDonorCarousel, #recent-loading) .recent-card {
+body.home-page #recent-donor #recentDonorCarousel .recent-card {
     background:
-        radial-gradient(ellipse at top right, transparent, #fff 78%),
-        repeating-linear-gradient(135deg, transparent 0 15px, rgb(130 27 50 / 8%) 15px 16px),
-        linear-gradient(145deg, #fff, #fff3f5) !important;
+        var(--bdc-silk),
+        #fff linear-gradient(145deg, #fff, #fff3f5) !important;
 }
 
 body.home-page #recent-donor .recent-carousel-nav {
@@ -836,23 +863,6 @@ body.home-page .home-donor-card {
     -webkit-backdrop-filter: blur(12px);
 }
 
-body.home-page .home-insight-card::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    right: -1.25rem;
-    bottom: -1.25rem;
-    width: 7rem;
-    height: 7rem;
-    border-radius: 50%;
-    opacity: 0.55;
-    background:
-        radial-gradient(circle, rgba(190, 24, 70, 0.14) 0 1.05px, transparent 1.2px),
-        radial-gradient(circle at center, rgba(251, 113, 133, 0.09), transparent 68%);
-    background-size: 11px 11px, auto;
-    pointer-events: none;
-}
-
 body.home-page .home-insight-card {
     transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 }
@@ -887,8 +897,8 @@ body.home-page #dashboard-insights {
     border: 1px solid rgba(190, 24, 70, 0.075);
     border-radius: clamp(1rem, 2.5vw, 1.65rem);
     background:
-        linear-gradient(90deg, rgba(255, 255, 255, 0.62), rgba(255, 243, 245, 0.72)),
-        repeating-linear-gradient(125deg, transparent 0 34px, rgba(190, 24, 70, 0.035) 35px 36px);
+        var(--bdc-diagonal),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.62), rgba(255, 243, 245, 0.72));
 }
 
 body.home-page .home-contact-card {
@@ -900,16 +910,6 @@ body.home-page .home-contact-card {
         radial-gradient(circle at 92% 86%, rgba(244, 63, 94, 0.16), transparent 34%),
         linear-gradient(135deg, #68172c, #3f1425 76%);
     box-shadow: 0 1.2rem 3rem rgba(57, 12, 31, 0.2);
-}
-
-body.home-page .home-contact-card::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    opacity: 0.42;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='72' viewBox='0 0 96 72'%3E%3Cpath d='M18 25v14M11 32h14M73 8v10M68 13h10' stroke='%23ffffff' stroke-opacity='.18' stroke-width='1' stroke-linecap='round'/%3E%3Ccircle cx='73' cy='52' r='9' fill='none' stroke='%23ffffff' stroke-opacity='.12'/%3E%3C/svg%3E");
-    background-size: 96px 72px;
 }
 
 @media (max-width: 599px) {

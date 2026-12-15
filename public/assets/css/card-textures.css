@@ -1,9 +1,62 @@
-/* Shared card texture system. Loaded after page styles so every route stays consistent. */
+/* Low-contrast surface finishes. Pattern layers never change a card's tier or status colors. */
 :root {
-    --card-texture-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='72' viewBox='0 0 88 72'%3E%3Cg fill='%23be123c' fill-opacity='.045'%3E%3Ccircle cx='11' cy='12' r='1'/%3E%3Ccircle cx='35' cy='20' r='.9'/%3E%3Ccircle cx='74' cy='10' r='1'/%3E%3Ccircle cx='61' cy='56' r='.9'/%3E%3C/g%3E%3Cpath d='M20 43v12M14 49h12M72 31v9M67.5 35.5h9' stroke='%23be123c' stroke-opacity='.05' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
-    --card-texture-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='76' viewBox='0 0 96 76'%3E%3Cpath d='M3 61l18-13 14 7 16-17 19 9 22-16' fill='none' stroke='%23be123c' stroke-opacity='.045' stroke-width='1'/%3E%3Cpath d='M22 17v12M16 23h12M75 58v10M70 63h10' stroke='%23be123c' stroke-opacity='.045' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
-    --card-texture-cells: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='92' height='74' viewBox='0 0 92 74'%3E%3Cellipse cx='23' cy='23' rx='13' ry='8' fill='none' stroke='%23be123c' stroke-opacity='.045' stroke-width='1'/%3E%3Cellipse cx='70' cy='54' rx='11' ry='7' fill='none' stroke='%23be123c' stroke-opacity='.04' stroke-width='1'/%3E%3Cpath d='M67 13v11M61.5 18.5h11' stroke='%23be123c' stroke-opacity='.045' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+    --bdc-pin-dot: radial-gradient(circle, rgb(130 27 50 / 4.5%) 0.65px, transparent 1px);
+    --bdc-grid-row: linear-gradient(rgb(130 27 50 / 2.1%) 1px, transparent 1px);
+    --bdc-grid-column: linear-gradient(90deg, rgb(130 27 50 / 2.1%) 1px, transparent 1px);
+    --bdc-paper: var(--bdc-pin-dot) center top / 18px 18px;
+    --bdc-pearl: var(--bdc-pin-dot) 0 0 / 26px 26px, var(--bdc-pin-dot) 13px 13px / 26px 26px;
+    --bdc-graph: var(--bdc-grid-row) 0 0 / 22px 22px, var(--bdc-grid-column) 0 0 / 22px 22px;
+    --bdc-linen:
+        repeating-linear-gradient(45deg, transparent 0 17px, rgb(130 27 50 / 2.2%) 17px 18px),
+        repeating-linear-gradient(135deg, transparent 0 19px, rgb(130 27 50 / 1.8%) 19px 20px);
+    --bdc-ribbed: repeating-linear-gradient(90deg, transparent 0 10px, rgb(130 27 50 / 2.5%) 10px 11px,
+        transparent 11px 17px, rgb(130 27 50 / 1.6%) 17px 18px, transparent 18px 27px);
+    --bdc-ruled: repeating-linear-gradient(0deg, transparent 0 22px, rgb(130 27 50 / 2.4%) 22px 23px);
+    --bdc-silk: repeating-linear-gradient(112deg, transparent 0 17px, rgb(130 27 50 / 1.9%) 28px 36px,
+        transparent 49px 60px);
+    --bdc-diagonal: repeating-linear-gradient(125deg, transparent 0 14px, rgb(130 27 50 / 2.1%) 14px 15px,
+        transparent 15px 21px);
+    --bdc-contour: repeating-radial-gradient(ellipse at top right, transparent 0 22px,
+        rgb(130 27 50 / 2.2%) 22px 23px, transparent 23px 33px);
+    --bdc-diamond: repeating-conic-gradient(from 45deg, rgb(130 27 50 / 1.5%) 0 90deg,
+        transparent 90deg 180deg) 0 0 / 24px 24px;
+    --bdc-inverse-grain: radial-gradient(ellipse 17rem 10rem at top right, transparent 38%,
+        rgb(255 255 255 / 4%) 38.5%, transparent 39% 53%, rgb(255 255 255 / 2.7%) 53.5%, transparent 54%);
 }
+
+/* Keep the surrounding pages distinct, even where they share a card component. */
+[data-surface="about"] { --bdc-page-texture: var(--bdc-linen); }
+[data-surface="committee"] { --bdc-page-texture: var(--bdc-diamond); }
+[data-surface="guide"] { --bdc-page-texture: var(--bdc-ruled); }
+[data-surface="events"] { --bdc-page-texture: var(--bdc-silk); }
+[data-surface="join"] { --bdc-page-texture: var(--bdc-pearl); }
+[data-surface="search"] { --bdc-page-texture: var(--bdc-graph); }
+[data-surface="leaderboard"] { --bdc-page-texture: var(--bdc-ribbed); }
+[data-surface="request"] { --bdc-page-texture: var(--bdc-contour); }
+[data-surface="profile"] { --bdc-page-texture: var(--bdc-diagonal); }
+[data-surface="donor"] { --bdc-page-texture: var(--bdc-pin-dot) 0 0 / 17px 25px; }
+[data-surface="donor-card"] {
+    --bdc-page-texture: var(--bdc-grid-row) 0 0 / 18px 27px, var(--bdc-grid-column) 0 0 / 18px 27px;
+}
+[data-surface="certificate"] {
+    --bdc-page-texture: repeating-radial-gradient(circle at center top, transparent 0 32px,
+        rgb(130 27 50 / 2.1%) 32px 33px, transparent 33px 48px);
+}
+[data-surface="pdf"] { --bdc-page-texture: var(--bdc-grid-row) 0 0 / 100% 27px; }
+[data-surface="stats"] { --bdc-page-texture: var(--bdc-pin-dot) 0 0 / 16px 16px; }
+[data-surface="not-found"] { --bdc-page-texture: var(--bdc-pin-dot) 0 0 / 30px 30px; }
+
+.admin-dashboard-page {
+    --bdc-page-texture: var(--bdc-grid-row) 0 0 / 30px 30px, var(--bdc-grid-column) 0 0 / 30px 30px;
+}
+[data-admin-section="committee"] { --bdc-page-texture: var(--bdc-pin-dot) 0 0 / 20px 20px; }
+[data-admin-section="events"] { --bdc-page-texture: var(--bdc-grid-column) 0 0 / 28px 100%; }
+[data-admin-section="feedback"] { --bdc-page-texture: var(--bdc-grid-row) 0 0 / 100% 25px; }
+[data-admin-section="members"] { --bdc-page-texture: var(--bdc-pin-dot) 0 0 / 27px 18px; }
+[data-admin-section="recent"] {
+    --bdc-page-texture: var(--bdc-grid-row) 0 0 / 27px 17px, var(--bdc-grid-column) 0 0 / 27px 17px;
+}
+[data-admin-section="search"] { --bdc-page-texture: var(--bdc-pin-dot) 0 0 / 23px 23px; }
 
 :where(
     .stat-card,
@@ -35,66 +88,62 @@
     .donor-document__card,
     .pdf-card,
     .pdf-info-item,
-    .dc-card-inner
+    .dc-card-inner,
+    .success-detail
 ) {
-    --card-texture-pattern: var(--card-texture-dots);
+    --card-texture-pattern: var(--bdc-paper);
     --card-texture-mesh: radial-gradient(circle at 100% 0%, rgba(225, 29, 72, 0.055), transparent 42%);
     --card-texture-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.985), rgba(255, 248, 249, 0.96));
-    background-color: #fff;
-    background-image:
-        var(--card-texture-pattern),
-        var(--card-texture-mesh),
-        var(--card-texture-surface) !important;
-    background-position: right top, center, center !important;
-    background-repeat: repeat, no-repeat, no-repeat !important;
-    background-size: 104px 84px, 100% 100%, 100% 100% !important;
+    background: var(--card-texture-pattern), var(--card-texture-mesh), #fff var(--card-texture-surface) !important;
 }
 
 /* Match legacy high-specificity card rules that use important backgrounds. */
 body.home-page #recent-donor .recent-card,
 body.home-page #dashboard-insights .home-insight-card,
 body.home-page #donor-leaderboard .home-donor-card,
-body.admin-mode #admin-panel .admin-overview-card {
-    background-image:
-        var(--card-texture-pattern),
-        var(--card-texture-mesh),
-        var(--card-texture-surface) !important;
-    background-position: right top, center, center !important;
-    background-repeat: repeat, no-repeat, no-repeat !important;
-    background-size: 104px 84px, 100% 100%, 100% 100% !important;
+.events-page #public-events-list .how-card,
+#search .search-card,
+body:is(.admin-mode, .admin-loading-layout) #admin-panel :is(.admin-overview-card, .admin-panel-card, .search-card) {
+    background: var(--card-texture-pattern), var(--card-texture-mesh), #fff var(--card-texture-surface) !important;
 }
 
-/* Rotate restrained patterns through repeated card collections. */
-:where(
-    .stat-card,
-    .home-insight-card,
-    .home-donor-card,
-    .how-card,
-    .donor-card,
-    .leaderboard-card,
-    .admin-overview-card,
-    .admin-member-card,
-    .admin-event-card,
-    .vs-card
-):nth-child(3n + 2) {
-    --card-texture-pattern: var(--card-texture-lines);
-    --card-texture-mesh: radial-gradient(circle at 0% 100%, rgba(244, 63, 94, 0.065), transparent 46%);
+/* Give different card families distinct silhouettes at the same low contrast. */
+:where(.search-card, .home-insight-card, .vs-card, .admin-overview-card[data-admin-action="search"]) {
+    --card-texture-pattern: var(--bdc-graph);
 }
 
-:where(
-    .stat-card,
-    .home-insight-card,
-    .home-donor-card,
-    .how-card,
-    .donor-card,
-    .leaderboard-card,
-    .admin-overview-card,
-    .admin-member-card,
-    .admin-event-card,
-    .vs-card
-):nth-child(3n + 3) {
-    --card-texture-pattern: var(--card-texture-cells);
-    --card-texture-mesh: radial-gradient(circle at 86% 86%, rgba(190, 24, 70, 0.065), transparent 44%);
+:where(.events-page .how-card, .admin-event-card, .admin-overview-card[data-admin-action="events"], .dc-card-inner) {
+    --card-texture-pattern: var(--bdc-diagonal);
+}
+
+:where(.profile-form-card, .pdf-card, .admin-overview-card[data-admin-action="feedback"]) {
+    --card-texture-pattern: var(--bdc-ruled);
+}
+
+:where(.request-card, .donor-page-card, .about-page .how-card) {
+    --card-texture-pattern: var(--bdc-linen);
+}
+
+:where(.track-card, .tracking-result, .admin-overview-card[data-admin-action="recent"]) {
+    --card-texture-pattern: var(--bdc-contour);
+}
+
+:where(.profile-account-card, .vs-info-card, .donor-document__card, .admin-overview-card[data-admin-action="members"]) {
+    --card-texture-pattern: var(--bdc-ribbed);
+}
+
+:where(.admin-request-card, .admin-overview-card[data-admin-action="requests"]) {
+    --card-texture-pattern: var(--bdc-diamond);
+}
+
+:where(.about-page .how-card, .donation-guide-page .how-card, .events-page .how-card,
+    .home-insight-card, .vs-card):nth-of-type(3n + 2) {
+    --card-texture-pattern: var(--bdc-pearl);
+}
+
+:where(.about-page .how-card, .donation-guide-page .how-card, .events-page .how-card,
+    .home-insight-card, .vs-card):nth-of-type(3n + 3) {
+    --card-texture-pattern: var(--bdc-silk);
 }
 
 /* Preserve the established tinted card families. */
@@ -147,63 +196,28 @@ body.admin-mode #admin-panel .admin-overview-card {
 :where(.about-hero-card, .home-contact-card, .donation-guide-hero) {
     background-color: #65152d;
     background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='76' viewBox='0 0 96 76'%3E%3Cpath d='M22 17v14M15 24h14M74 51v12M68 57h12' stroke='%23ffffff' stroke-opacity='.12' stroke-width='1' stroke-linecap='round'/%3E%3Cellipse cx='69' cy='19' rx='11' ry='7' fill='none' stroke='%23ffffff' stroke-opacity='.08'/%3E%3Cpath d='M3 67l18-13 14 7 16-17 19 9 22-16' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E"),
+        var(--bdc-inverse-grain),
         radial-gradient(circle at 12% 12%, rgba(251, 113, 133, 0.2), transparent 34%),
         linear-gradient(135deg, #7f1734, #4b1328 76%) !important;
     background-position: center, center, center !important;
-    background-repeat: repeat, no-repeat, no-repeat !important;
-    background-size: 96px 76px, 100% 100%, 100% 100% !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
 }
 
 .profile-hero-card .profile-hero-inner,
 .donor-document__card .donor-document__brand {
     background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='68' viewBox='0 0 88 68'%3E%3Cpath d='M19 17v12M13 23h12M69 46v10M64 51h10' stroke='%23ffffff' stroke-opacity='.11' stroke-width='1' stroke-linecap='round'/%3E%3Cellipse cx='63' cy='17' rx='10' ry='6' fill='none' stroke='%23ffffff' stroke-opacity='.07'/%3E%3C/svg%3E"),
+        var(--bdc-inverse-grain),
         radial-gradient(circle at 100% 0%, rgba(251, 113, 133, 0.18), transparent 42%),
         linear-gradient(115deg, #301b2c, #6d2342) !important;
     background-position: center, center, center !important;
-    background-repeat: repeat, no-repeat, no-repeat !important;
-    background-size: 88px 68px, 100% 100%, 100% 100% !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
 }
 
-/* Nested form/detail cards get a quieter pattern than primary cards. */
+/* Keep nested form details quiet so textures do not stack behind inputs. */
 :where(.request-section, .pdf-info-item, .success-detail) {
-    --card-texture-pattern: var(--card-texture-dots);
+    --card-texture-pattern: linear-gradient(transparent, transparent);
     --card-texture-mesh: radial-gradient(circle at 100% 0%, rgba(225, 29, 72, 0.045), transparent 44%);
     --card-texture-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.985), rgba(255, 250, 250, 0.96));
-    background-image:
-        var(--card-texture-pattern),
-        var(--card-texture-mesh),
-        var(--card-texture-surface) !important;
-    background-position: right top, center, center !important;
-    background-repeat: repeat, no-repeat, no-repeat !important;
-    background-size: 104px 85px, 100% 100%, 100% 100% !important;
-}
-
-@media (max-width: 640px) {
-    :where(
-        .stat-card,
-        .recent-card,
-        .home-insight-card,
-        .home-donor-card,
-        .how-card,
-        .search-card,
-        .donor-card,
-        .leaderboard-card,
-        .admin-overview-card,
-        .admin-panel-card,
-        .admin-member-card,
-        .admin-event-card,
-        .profile-hero-card,
-        .profile-form-card,
-        .profile-account-card,
-        .request-card,
-        .track-card,
-        .about-cta-card,
-        .vs-card,
-        .vs-info-card,
-        .pdf-card
-    ) {
-        background-size: 90px 74px, 100% 100%, 100% 100% !important;
-    }
 }

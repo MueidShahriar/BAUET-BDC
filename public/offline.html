@@ -38,22 +38,21 @@
             inset: 0;
             z-index: -1;
             border-radius: inherit;
-            background-image: var(--card-texture);
-            background-size: var(--card-texture-size, auto);
-            mask-image: linear-gradient(225deg, #000 3%, transparent 68%);
+            background: radial-gradient(circle, rgb(130 27 50 / 4.5%) 0.65px, transparent 1px) center / 18px 18px;
             pointer-events: none;
             content: "";
         }
 
         .offline-card--emergency {
-            --card-texture: radial-gradient(circle, rgba(169, 35, 70, 0.23) 1px, transparent 1.5px);
-            --card-texture-size: 12px 12px;
             background: linear-gradient(135deg, #fff 36%, #fff2f5);
         }
 
         .offline-card--guide {
-            --card-texture: repeating-linear-gradient(135deg, rgba(169, 35, 70, 0.12) 0 1px, transparent 1px 12px);
             background: linear-gradient(150deg, #fff 45%, #fff8f9);
+        }
+
+        .offline-card--guide::before {
+            background: repeating-linear-gradient(0deg, transparent 0 22px, rgb(130 27 50 / 2.4%) 22px 23px);
         }
 
         .offline-head {
