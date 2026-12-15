@@ -19,7 +19,7 @@ import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
 import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=9";
 import { initVisitorTracker } from "../modules/visitor-tracker.js";
-import { renderPublicEvents, initEventControls } from "../modules/events-render.js?v=1";
+import { renderPublicEvents, initEventControls } from "../modules/events-render.js?v=2";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -37,8 +37,13 @@ onValue(eventsRef, (snapshot) => {
             }
         }
     }
+    state.eventsLoaded = true;
     renderPublicEvents();
-}, err => console.error("Failed to load events:", err));
+}, err => {
+    console.error("Failed to load events:", err);
+    state.eventsLoaded = true;
+    renderPublicEvents();
+});
 
 function callUpdateLogin() {
     updateLoginButtonState(database, ref, onValue);

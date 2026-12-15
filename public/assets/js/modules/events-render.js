@@ -36,6 +36,9 @@ export function renderPublicEvents() {
     if (!state.publicEventsListEl) state.publicEventsListEl = document.getElementById('public-events-list');
     if (!state.eventsEmptyStateEl) state.eventsEmptyStateEl = document.getElementById('events-empty');
     if (!state.publicEventsListEl) return;
+    // Keep the loading skeleton until the events have arrived, instead of flashing "no events".
+    if (!state.eventsLoaded && state.publicEventsListEl.querySelector('[data-events-skeleton]')) return;
+    state.publicEventsListEl.removeAttribute('aria-busy');
     const filteredEvents = getFilteredPublicEvents();
     if (state.eventsEmptyStateEl) {
         state.eventsEmptyStateEl.classList.toggle('hidden', filteredEvents.length > 0);

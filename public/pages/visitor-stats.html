@@ -127,6 +127,7 @@
     <script type="module" src="../assets/js/modules/header.js?v=21"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
+    <link rel="stylesheet" href="../assets/css/skeleton.css?v=1">
 </head>
 
 <body class="bg-gray-50 text-gray-900 loading" style="font-family:'Inter',sans-serif;">
@@ -255,9 +256,7 @@
                     <i class="fa-solid fa-eye"></i>
                 </div>
                 <div class="flex-1">
-                    <div id="vs-total-views" class="vs-number" style="background: linear-gradient(135deg,#6366f1,#818cf8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">
-                        0
-                    </div>
+                    <div id="vs-total-views" class="vs-number" style="background: linear-gradient(135deg,#6366f1,#818cf8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;"><span class="skeleton-block" aria-hidden="true"></span></div>
                     <div class="vs-label">Total Page Views</div>
                     <p class="text-xs text-gray-400 mt-2 leading-relaxed">
                         Website-wide views counted once per page and browser session each day. Page refreshes don't increase the count.
@@ -272,9 +271,7 @@
                 </div>
                 <div class="flex-1">
                     <div class="flex items-center gap-3">
-                        <div id="vs-online-count" class="vs-number" style="background: linear-gradient(135deg,#10b981,#34d399);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">
-                            0
-                        </div>
+                        <div id="vs-online-count" class="vs-number" style="background: linear-gradient(135deg,#10b981,#34d399);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;"><span class="skeleton-block" aria-hidden="true"></span></div>
                         <span class="live-dot" title="Live"></span>
                     </div>
                     <div class="vs-label">Online Right Now</div>

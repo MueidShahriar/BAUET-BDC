@@ -27,6 +27,7 @@
     <script type="module" src="../assets/js/modules/header.js?v=21"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=4">
+    <link rel="stylesheet" href="../assets/css/skeleton.css?v=1">
 </head>
 
 <body class="events-page bg-white text-gray-900 loading" style="font-family:'Inter',sans-serif;">
@@ -135,7 +136,7 @@
     </header>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/pages/events.js?v=33"></script>
+    <script type="module" src="../assets/js/pages/events.js?v=34"></script>
 
     <main class="max-w-6xl mx-auto px-4 sm:px-4 lg:px-6 pt-24 pb-12">
 
@@ -164,7 +165,24 @@
             <div id="events-empty" class="hidden mt-6 text-sm text-center text-gray-600 bg-red-50/60 border border-dashed border-red-200 rounded-lg px-4 py-6" data-i18n="eventsEmpty">
                 No events match your filters right now. Try adjusting your search or check back soon.
             </div>
-            <div id="public-events-list" class="mt-6 grid md:grid-cols-2 gap-6">
+            <div id="public-events-list" class="mt-6 grid md:grid-cols-2 gap-6" aria-busy="true">
+                <span class="sr-only" data-events-skeleton>Loading events…</span>
+                <article class="event-skeleton" data-events-skeleton aria-hidden="true">
+                    <div class="event-skeleton__date"><i></i><b></b><i></i></div>
+                    <div class="event-skeleton__body"><b></b><i></i><i></i><i></i><span></span></div>
+                </article>
+                <article class="event-skeleton" data-events-skeleton aria-hidden="true">
+                    <div class="event-skeleton__date"><i></i><b></b><i></i></div>
+                    <div class="event-skeleton__body"><b></b><i></i><i></i><i></i><span></span></div>
+                </article>
+                <article class="event-skeleton" data-events-skeleton aria-hidden="true">
+                    <div class="event-skeleton__date"><i></i><b></b><i></i></div>
+                    <div class="event-skeleton__body"><b></b><i></i><i></i><i></i><span></span></div>
+                </article>
+                <article class="event-skeleton" data-events-skeleton aria-hidden="true">
+                    <div class="event-skeleton__date"><i></i><b></b><i></i></div>
+                    <div class="event-skeleton__body"><b></b><i></i><i></i><i></i><span></span></div>
+                </article>
             </div>
         </section>
 

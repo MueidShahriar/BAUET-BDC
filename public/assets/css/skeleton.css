@@ -178,6 +178,10 @@ body.home-page .home-chart-skeleton__plot {
     border-color: var(--skeleton-line);
 }
 
+.profile-loading-skeleton :is(.profile-form-header, .profile-account-row) {
+    background: #fff;
+}
+
 
 /* ---------- Admin ---------- */
 body.admin-loading-layout #admin-panel[data-admin-loading],
@@ -190,8 +194,6 @@ body.admin-loading-layout #admin-panel[data-admin-loading] :is(
     .admin-dashboard-header,
     .admin-overview-card,
     .admin-tabs,
-    .admin-tab,
-    .admin-sidebar-link,
     .admin-panel-card,
     .admin-event-card,
     .admin-member-card,
@@ -201,7 +203,9 @@ body.admin-loading-layout #admin-panel[data-admin-loading] :is(
     .admin-roster,
     .admin-list-message,
     .search-card,
-    .donor-card
+    .donor-card,
+    #admin-member-form,
+    #admin-recent-donor-form
 ) {
     border-color: var(--skeleton-line) !important;
     background: #fff !important;
@@ -213,13 +217,33 @@ body.admin-loading-layout #admin-panel[data-admin-loading] .admin-dashboard-head
     border: 1px solid var(--skeleton-line);
 }
 
+/* Sidebar links: no box or tint of their own, the active one included. */
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.admin-tab, .admin-sidebar-link) {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
 body.admin-loading-layout #admin-panel[data-admin-loading] :is(
     .admin-dashboard-header,
     .admin-overview-card,
     .admin-panel-card,
     .admin-tab,
-    .admin-sidebar-link
-)::before {
+    .admin-sidebar-link,
+    .admin-member-search-panel,
+    #admin-member-form,
+    #admin-recent-donor-form
+)::before,
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(
+    .admin-dashboard-header,
+    .admin-overview-card,
+    .admin-panel-card,
+    .admin-tab,
+    .admin-sidebar-link,
+    .admin-member-search-panel,
+    #admin-member-form,
+    #admin-recent-donor-form
+)::after {
     display: none !important;
 }
 
@@ -231,7 +255,8 @@ body.admin-loading-layout #admin-panel[data-admin-loading] .admin-dashboard-icon
     border-color: transparent;
 }
 
-body.admin-loading-layout #admin-panel[data-admin-loading] .admin-tabpanel :is(input:not([type="hidden"]), select, textarea, button) {
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(#admin-member-form, #admin-recent-donor-form, .admin-tabpanel, .admin-panel-card)
+    :is(input:not([type="hidden"]), select, textarea, button) {
     border-color: var(--skeleton-line) !important;
     box-shadow: none !important;
 }
@@ -259,4 +284,156 @@ body.admin-loading-layout #admin-panel[data-admin-loading] :is(
 .admin-skeleton-card {
     border-color: var(--skeleton-line);
     box-shadow: none;
+}
+
+/* Admin committee page: its summary icons, counters and stats box */
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.committee-admin-summary__icon, .committee-admin-chip) {
+    border-color: transparent !important;
+    background: var(--skeleton-bar) !important;
+    box-shadow: none !important;
+    color: transparent !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.committee-admin-summary__icon, .committee-admin-chip) > * {
+    visibility: hidden;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.committee-admin-summary__bar, .committee-admin-summary__bar > *) {
+    background: var(--skeleton-bar) !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] .committee-admin-stats {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.committee-admin-summary__item, .committee-admin-check) {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+/* Every field, filter and loading banner in the admin skeleton */
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(input:not([type="hidden"]), select, textarea) {
+    border-color: var(--skeleton-line) !important;
+    box-shadow: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] .admin-dashboard-report :is(button, select, #admin-monthly-report-btn) {
+    border-color: var(--skeleton-line) !important;
+    box-shadow: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.loading-banner, .search-loading) {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.search-card, .loading-banner, .search-loading)::before,
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(.search-card, .loading-banner, .search-loading)::after {
+    display: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(hr, .admin-form-divider) {
+    border-color: var(--skeleton-line) !important;
+}
+
+
+/* ---------- Events ---------- */
+.event-skeleton {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 9.5rem;
+    padding: 1rem;
+    border: 1px solid var(--skeleton-line);
+    border-radius: 0.75rem;
+    background: #fff;
+}
+
+.event-skeleton__date,
+.event-skeleton__body {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.event-skeleton__date {
+    flex: 0 0 5rem;
+    justify-items: center;
+}
+
+.event-skeleton__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.event-skeleton :is(i, b, span) {
+    display: block;
+    height: 0.7rem;
+    border-radius: 999px;
+    background: var(--skeleton-fill);
+    background-size: 220% 100%;
+    animation: skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+.event-skeleton__date i { width: 2.4rem; }
+.event-skeleton__date b { width: 2rem; height: 1.6rem; border-radius: 0.4rem; }
+.event-skeleton__body b { width: 60%; height: 0.95rem; }
+.event-skeleton__body i:nth-of-type(1) { width: 45%; }
+.event-skeleton__body i:nth-of-type(2) { width: 92%; }
+.event-skeleton__body i:nth-of-type(3) { width: 70%; }
+.event-skeleton__body span { width: 6.5rem; height: 2.2rem; margin-top: 0.3rem; border-radius: 0.4rem; }
+
+@media (max-width: 639px) {
+    .event-skeleton { flex-direction: column; text-align: center; }
+    .event-skeleton__date { flex-basis: auto; }
+    .event-skeleton__body { width: 100%; justify-items: center; }
+}
+
+
+@keyframes skeleton-shimmer {
+    to { background-position: -220% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .event-skeleton :is(i, b, span),
+    .skeleton-block {
+        animation: none;
+    }
+}
+
+
+/* ---------- Donor card / certificate preview ---------- */
+/* Before the first image renders, the preview is a grey block instead of a spinner on a tinted panel. */
+.donor-document__preview.is-loading:not(:has(img:not([hidden]))) {
+    border-color: var(--skeleton-line);
+    background: var(--skeleton-fill);
+    background-size: 220% 100%;
+    box-shadow: none;
+    animation: skeleton-shimmer 1.35s ease-in-out infinite;
+}
+
+.donor-document__preview.is-loading:not(:has(img:not([hidden]))) .donor-document__spinner {
+    display: none;
+}
+
+
+/* ---------- Generic placeholders (numbers and short text) ---------- */
+.skeleton-block {
+    display: inline-block;
+    width: 3.5em;
+    height: 0.8em;
+    vertical-align: middle;
+    border-radius: 0.35rem;
+    background: var(--skeleton-fill);
+    background-size: 220% 100%;
+    animation: skeleton-shimmer 1.35s ease-in-out infinite;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .donor-document__preview.is-loading {
+        animation: none;
+    }
 }

@@ -2,6 +2,7 @@ const state = {
     donorsList: [],
     donorsByGroup: new Map(),
     eventsList: [],
+    eventsLoaded: false,
     feedbackList: [],
     memberSearchName: '',
     memberSearchPhone: '',
