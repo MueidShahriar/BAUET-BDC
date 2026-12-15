@@ -282,7 +282,7 @@ The platform handles personal donor information, so:
 - Keep `.env` files, API keys and service-account credentials out of Git.
 - Use HTTPS, and review access whenever admins or maintainers change.
 
-Found a vulnerability? Please email the maintainer at [mdmueidshahriar16@gmail.com](mailto:mdmueidshahriar16@gmail.com) instead of opening a public issue.
+Found a vulnerability? Please don't open a public issue. Email the maintainer as described in [SECURITY.md](SECURITY.md), which also covers what's in scope and how to test safely.
 
 ## 🏥 Medical and emergency disclaimer
 
