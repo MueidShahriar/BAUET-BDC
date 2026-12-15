@@ -160,7 +160,8 @@ body.home-page .home-chart-skeleton__plot {
 
 .profile-loading-skeleton .profile-hero-inner {
     border-bottom: 1px solid var(--skeleton-line);
-    background: #fff;
+    background: #fff !important; /* beats the hero texture in card-textures.css */
+    background-image: none !important;
     color: transparent;
 }
 
@@ -180,6 +181,23 @@ body.home-page .home-chart-skeleton__plot {
 
 .profile-loading-skeleton :is(.profile-form-header, .profile-account-row) {
     background: #fff;
+}
+
+/* Recent donation tiles: all white, each with a label bar and a value bar. */
+.profile-loading-skeleton .profile-recent-item {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+}
+
+.profile-loading-skeleton .profile-recent-item .profile-recent-value {
+    min-width: 5rem;
+}
+
+/* Every icon tile is the same grey, whatever colour it gets later. */
+.profile-loading-skeleton :is(.profile-avatar, .profile-stat-icon, .profile-form-header-icon, .profile-account-row__icon) {
+    border-color: transparent;
+    background: var(--skeleton-fill) 0 / 220% 100% !important;
+    box-shadow: none !important;
 }
 
 
@@ -422,8 +440,8 @@ body.admin-loading-layout #admin-panel[data-admin-loading] :is(hr, .admin-form-d
 /* ---------- Generic placeholders (numbers and short text) ---------- */
 .skeleton-block {
     display: inline-block;
-    width: 3.5em;
-    height: 0.8em;
+    width: 2.2em;
+    height: 0.7em;
     vertical-align: middle;
     border-radius: 0.35rem;
     background: var(--skeleton-fill);
@@ -436,4 +454,18 @@ body.admin-loading-layout #admin-panel[data-admin-loading] :is(hr, .admin-form-d
     .donor-document__preview.is-loading {
         animation: none;
     }
+}
+
+
+/* Profile opened from the admin area: its sidebar placeholder */
+.profile-admin-sidebar[hidden] {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.profile-admin-sidebar[hidden] a::before,
+.profile-admin-sidebar[hidden] a::after {
+    background: var(--skeleton-fill) 0 / 220% 100%;
 }
