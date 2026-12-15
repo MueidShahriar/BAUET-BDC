@@ -1,0 +1,262 @@
+/* One loading look for every page: while a skeleton shows, it is plain white with
+   neutral grey bars. No brand colours, tints, textures or text until the data arrives.
+   Loaded after every other stylesheet, so it wins over page styles and card textures. */
+:root {
+    --skeleton-bar: #ececee;
+    --skeleton-shine: #f7f7f8;
+    --skeleton-line: #ededef;
+    --skeleton-fill: linear-gradient(100deg, var(--skeleton-bar) 20%, var(--skeleton-shine) 42%, var(--skeleton-bar) 64%);
+}
+
+/* Whole-page skeletons: the page behind them is plain white too. */
+body:is(.admin-loading-layout, :has(.profile-loading-skeleton), :has(#leaderboard-list .leaderboard-skeleton)) {
+    background: #fff !important;
+}
+
+body:is(.admin-loading-layout, :has(.profile-loading-skeleton), :has(#leaderboard-list .leaderboard-skeleton))::before,
+body:is(.admin-loading-layout, :has(.profile-loading-skeleton), :has(#leaderboard-list .leaderboard-skeleton))::after {
+    display: none;
+}
+
+
+/* ---------- Home ---------- */
+/* The impact strip is white, without its dots and tint, until the counts arrive. */
+.home-page #community-stats .home-metrics:has(.home-metric-skeleton) {
+    border-color: var(--skeleton-line);
+    background: #fff;
+    box-shadow: none;
+}
+
+.home-page #community-stats .home-metrics:has(.home-metric-skeleton) .home-metric::after {
+    display: none;
+}
+
+body.home-page #recent-loading .recent-card__date span {
+    border-color: var(--skeleton-line);
+    background: #fff;
+}
+
+.home-metric-skeleton,
+.home-donor-skeleton :is(.home-donor-skeleton__heading > span, i),
+body.home-page .home-chart-skeleton :is(i, span) {
+    background: var(--skeleton-bar);
+}
+
+.home-donor-skeleton {
+    border-color: var(--skeleton-line);
+    background: #fff;
+}
+
+.home-donor-skeleton__footer {
+    border-top-color: var(--skeleton-line);
+}
+
+body.home-page #recent-loading .recent-card--skeleton,
+body.home-page #recent-loading .recent-card--skeleton .recent-card__stat {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+body.home-page #recent-loading .recent-card--skeleton::before,
+body.home-page #recent-loading .recent-card--skeleton::after {
+    display: none !important;
+}
+
+body.home-page #recent-loading .recent-card--skeleton .recent-card__avatar {
+    border-color: var(--skeleton-line);
+    background: #fff;
+    box-shadow: none;
+}
+
+body.home-page #recent-loading .recent-card--skeleton .recent-card__divider {
+    background: var(--skeleton-line);
+}
+
+.recent-card--skeleton .recent-card__avatar::before,
+.recent-card--skeleton .recent-card__headline span::before,
+.recent-card--skeleton .recent-card__date::before,
+.recent-card--skeleton .recent-card__date span::before,
+.recent-card--skeleton .recent-card__stat-label::before,
+.recent-card--skeleton .recent-card__stat-label::after,
+.recent-card--skeleton .recent-card__stat-value::before,
+#recent-loading .recent-carousel-nav > span::before {
+    background: var(--skeleton-bar);
+}
+
+body.home-page #recent-loading .recent-carousel-nav > span {
+    border-color: var(--skeleton-line);
+    background: #fff;
+    box-shadow: none;
+}
+
+/* Chart cards stay white until their charts draw. */
+body.home-page #dashboard-insights[aria-busy="true"] .home-insight-card {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+body.home-page #dashboard-insights[aria-busy="true"] .home-insight-card::before,
+body.home-page #dashboard-insights[aria-busy="true"] .home-insight-card::after {
+    display: none !important;
+}
+
+body.home-page .home-chart-skeleton__plot {
+    background: #fff;
+}
+
+
+/* ---------- Leaderboard ---------- */
+.leaderboard-page #leaderboard-list .leaderboard-skeleton {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.leaderboard-page #leaderboard-list .leaderboard-skeleton::before,
+.leaderboard-page #leaderboard-list .leaderboard-skeleton::after {
+    display: none !important;
+}
+
+.leaderboard-page #leaderboard-list .leaderboard-skeleton span {
+    border: 0;
+    background: var(--skeleton-bar);
+    box-shadow: none;
+}
+
+.leaderboard-page #leaderboard-list .leaderboard-skeleton .home-donor-metrics {
+    border-color: var(--skeleton-line);
+}
+
+
+/* ---------- Search ---------- */
+.search-page .search-skeleton-card {
+    border-color: var(--skeleton-line);
+    background: #fff;
+}
+
+.search-page .search-skeleton-card :is(span, i, b) {
+    background: var(--skeleton-bar);
+}
+
+
+/* ---------- Profile ---------- */
+.profile-main,
+.profile-loading-skeleton .profile-hero-inner {
+    --profile-skeleton-base: var(--skeleton-bar);
+    --profile-skeleton-highlight: var(--skeleton-shine);
+}
+
+.profile-loading-skeleton :is(.profile-hero-card, .profile-form-card, .profile-account-card, .profile-recent-item--lead) {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+.profile-loading-skeleton .profile-hero-inner {
+    border-bottom: 1px solid var(--skeleton-line);
+    background: #fff;
+    color: transparent;
+}
+
+.profile-loading-skeleton .profile-hero-inner::before,
+.profile-loading-skeleton .profile-hero-inner::after {
+    display: none;
+}
+
+.profile-loading-skeleton .profile-avatar {
+    border-color: #fff;
+    box-shadow: none;
+}
+
+.profile-loading-skeleton :is(.profile-recent-item, .profile-form-header, .profile-stat-item) {
+    border-color: var(--skeleton-line);
+}
+
+
+/* ---------- Admin ---------- */
+body.admin-loading-layout #admin-panel[data-admin-loading],
+body.admin-loading-layout #admin-panel[data-admin-loading] .admin-dashboard-heading :is(h1, h2, p) {
+    --admin-skeleton-bar: linear-gradient(var(--skeleton-bar), var(--skeleton-bar));
+    --admin-skeleton-fill: var(--skeleton-fill);
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(
+    .admin-dashboard-header,
+    .admin-overview-card,
+    .admin-tabs,
+    .admin-tab,
+    .admin-sidebar-link,
+    .admin-panel-card,
+    .admin-event-card,
+    .admin-member-card,
+    .admin-request-card,
+    .admin-skeleton-card,
+    .admin-member-search-panel,
+    .admin-roster,
+    .admin-list-message,
+    .search-card,
+    .donor-card
+) {
+    border-color: var(--skeleton-line) !important;
+    background: #fff !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] .admin-dashboard-header {
+    border: 1px solid var(--skeleton-line);
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(
+    .admin-dashboard-header,
+    .admin-overview-card,
+    .admin-panel-card,
+    .admin-tab,
+    .admin-sidebar-link
+)::before {
+    display: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] .admin-overview-card::after {
+    display: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] .admin-dashboard-icon {
+    border-color: transparent;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] .admin-tabpanel :is(input:not([type="hidden"]), select, textarea, button) {
+    border-color: var(--skeleton-line) !important;
+    box-shadow: none !important;
+}
+
+body.admin-loading-layout #admin-panel[data-admin-loading] :is(
+    .admin-skeleton-avatar,
+    .admin-skeleton-line,
+    .admin-skeleton-action,
+    .admin-skeleton-pill,
+    .admin-skeleton-copy,
+    .admin-skeleton-dot
+),
+.admin-skeleton-list :is(
+    .admin-skeleton-avatar,
+    .admin-skeleton-line,
+    .admin-skeleton-action,
+    .admin-skeleton-pill,
+    .admin-skeleton-copy,
+    .admin-skeleton-dot
+) {
+    background: var(--skeleton-fill);
+    background-size: 220% 100%;
+}
+
+.admin-skeleton-card {
+    border-color: var(--skeleton-line);
+    box-shadow: none;
+}
