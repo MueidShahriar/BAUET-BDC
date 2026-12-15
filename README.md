@@ -16,7 +16,6 @@
   <img src="https://img.shields.io/badge/Node.js-24.x-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24" />
   <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20RTDB%20%7C%20Storage-ffca28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase" />
   <img src="https://img.shields.io/badge/PWA-Installable-6d28d9?style=flat-square&logo=pwa&logoColor=white" alt="Installable PWA" />
-  <img src="https://img.shields.io/badge/Language-English%20%7C%20বাংলা-e11d48?style=flat-square" alt="English and Bangla" />
 </p>
 
 <p>
