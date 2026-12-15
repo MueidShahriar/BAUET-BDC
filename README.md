@@ -304,7 +304,9 @@ For bugs and ideas, open an [issue](https://github.com/MueidShahriar/BAUET-BDC/i
 
 ### 🏷️ Versions
 
-Every push to `main` publishes a new version automatically (see [`release.yml`](.github/workflows/release.yml)), and the version badge at the top always shows the latest one. Versions follow [Semantic Versioning](https://semver.org/):
+<!-- version:start -->**Current version:** [`v1.0.2`](https://github.com/MueidShahriar/BAUET-BDC/releases/tag/v1.0.2), released 15 Dec 2026<!-- version:end -->
+
+Every push to `main` publishes a new version automatically (see [`release.yml`](.github/workflows/release.yml)). The line above, the version in `package.json` and the badge at the top all update on their own. Versions follow [Semantic Versioning](https://semver.org/):
 
 | Commit message contains | Example | Use it for |
 |:---|:---|:---|
@@ -313,7 +315,10 @@ Every push to `main` publishes a new version automatically (see [`release.yml`](
 | `#major` | `v1.1.0` → `v2.0.0` | Big or breaking changes |
 | `[skip release]` | no new version | Typos, README edits |
 
-Each version gets a [GitHub Release](https://github.com/MueidShahriar/BAUET-BDC/releases) with notes on what changed. Nothing is committed back to `main`, so there's nothing to pull after you push.
+Each version gets a [GitHub Release](https://github.com/MueidShahriar/BAUET-BDC/releases) with notes on what changed.
+
+> [!NOTE]
+> After each release a bot commits the new version number to `main`. Run `git pull` before you push again (VS Code's **Sync** button does this for you).
 
 ## 📬 Contact
 

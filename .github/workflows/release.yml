@@ -1,4 +1,4 @@
-# Publishes a new version every time main is pushed, so the README version badge stays current.
+# Publishes a new version every time main is pushed.
 #
 # - The first release uses the version in package.json (for example v1.0.0).
 # - After that, each push bumps the patch number: v1.0.0 -> v1.0.1 -> v1.0.2 ...
@@ -6,8 +6,13 @@
 #   or "#major" for v1.1.0 -> v2.0.0.
 # - Put "[skip release]" in the commit message to push without a new version.
 #
-# Only a tag and a GitHub Release are created. Nothing is committed back to main,
-# so you never have to pull after pushing.
+# For each version the workflow:
+#   1. writes the version into README.md (between the version:start/end
+#      markers) and into package.json / package-lock.json,
+#   2. commits that to main as github-actions[bot] ("Release vX.Y.Z [skip ci]"),
+#   3. tags that commit and publishes a GitHub Release.
+#
+# Because of the bot commit, run "git pull" before your next push.
 name: Release
 
 on:
@@ -30,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Work out the next version
@@ -38,7 +44,7 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           if [ -n "$(git tag --points-at HEAD --list 'v*')" ]; then
-            echo "This commit already has a version tag; nothing to do."
+            echo "The latest commit on main already has a version; nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -58,9 +64,44 @@ jobs:
           echo "Previous: ${last:-none}  Next: $next"
           echo "tag=$next" >> "$GITHUB_OUTPUT"
 
+      - name: Write the version into README.md and package.json
+        if: steps.version.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          date=$(date -u +'%d %b %Y')
+          line="**Current version:** [\`$TAG\`](https://github.com/$REPO/releases/tag/$TAG), released $date"
+          LINE="$line" perl -0pi -e 's/(<!-- version:start -->).*?(<!-- version:end -->)/$1$ENV{LINE}$2/s' README.md
+
+          npm version "${TAG#v}" --no-git-tag-version --allow-same-version > /dev/null
+
+          git diff --stat
+
+      - name: Commit the version to main
+        if: steps.version.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Release $TAG [skip ci]"
+          fi
+
+          # If someone pushed in the meantime, rebase onto their commit and try again.
+          for attempt in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            echo "Push rejected; rebasing onto the latest main (attempt $attempt)."
+            git pull --rebase origin main
+          done
+          echo "Could not push the version commit." >&2
+          exit 1
+
       - name: Publish the release
         if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
-        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+        run: gh release create "$TAG" --target "$(git rev-parse HEAD)" --title "$TAG" --generate-notes
