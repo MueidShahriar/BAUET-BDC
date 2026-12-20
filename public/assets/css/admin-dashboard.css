@@ -860,7 +860,7 @@ body.admin-section-page:is(.admin-mode, .admin-loading-layout) #admin-panel [dat
 }
 
 #admin-panel .admin-event-field :is(input, textarea) {
-    min-height: 2.75rem;
+    min-height: 44px;
     width: 100%;
     padding: 0.6rem 0.75rem;
     border: 1px solid #ded3dc;
