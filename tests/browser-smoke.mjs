@@ -12,6 +12,10 @@ const donor = { uid: 'fixture', email: 'fixture@example.test', fullName: 'Fixtur
 const history = Array.from({ length: 10 }, (_, i) => ({ donorId: donor.donorId, date: `2024-${String(i + 1).padStart(2, '0')}-01`, location: 'Campus', bloodGroup: 'A+' }));
 const donors = Array.from({ length: 45 }, (_, i) => ({ ...donor, donorId: `BDC-${301 + i}`, fullName: `Fixture Donor ${i + 1}`, availableForDonation: i !== 0 }));
 const documentId = 'a'.repeat(36);
+donor.lastDonationInfo = {
+    date: donor.lastDonateDate, bloodGroup: donor.bloodGroup, location: 'Rajshahi Medical College Hospital, Rajshahi',
+    department: 'Computer Science and Engineering', batch: '16th', age: 25, weight: 78
+};
 const stubs = {
     'firebase-app.js': `const app={};export const initializeApp=()=>app,getApps=()=>[app],getApp=()=>app;`,
     'firebase-auth.js': `
@@ -111,6 +115,18 @@ try {
     // Horizontal overflow checks miss sticky cards covering the next row on scroll.
     for (const width of [320, 390, 430, 640, 767, 768, 1024, 1280, 1440, 1920]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+        if (width <= 640) {
+            const fits = await evaluate(`(() => {
+                const grid = document.querySelector('#profile-recent-grid');
+                const cards = [...grid.children];
+                const location = document.querySelector('#profile-recent-location').parentElement;
+                return grid.clientWidth > 0 && location.offsetWidth === grid.clientWidth &&
+                    cards.every(card => card.scrollWidth <= card.clientWidth + 1) &&
+                    [0, 3, 5].every(i => cards[i].offsetTop === cards[i + 1].offsetTop &&
+                        cards[i].getBoundingClientRect().right < cards[i + 1].getBoundingClientRect().left);
+            })()`);
+            assert.ok(fits, `Recent donation cards misaligned or overflowing at ${width}px`);
+        }
         const fields = await evaluate(`[...document.querySelectorAll('.profile-editor select')].map(select => {
             const style = getComputedStyle(select);
             const box = select.getBoundingClientRect();
@@ -197,7 +213,10 @@ try {
     await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     await waitFor('navigator.onLine && !document.documentElement.classList.contains("is-offline")');
     await evaluate('navigator.serviceWorker.controller.postMessage({type:"REFRESH_PUBLIC_SHELL"})');
-    await waitFor('(async()=>!!(await(await caches.open("bdc-runtime-v409")).match("/offline.html")))()');
+    await waitFor(`(async () => {
+        const cacheName = (await caches.keys()).find(name => name.startsWith('bdc-runtime-'));
+        return !!cacheName && !!(await caches.match('/offline.html', { cacheName }));
+    })()`);
     await navigate(`/pages/verify.html?id=${documentId}`, 'document.querySelector("#verify-result").dataset.state === "valid"');
     await viewports('Verification');
     assert.ok(await evaluate('document.querySelector("#verify-result").textContent.includes("Fixture Donor")'));

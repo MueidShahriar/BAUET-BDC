@@ -921,146 +921,78 @@ textarea.pf-input {
 
 /* ---------- Recent donation ---------- */
 
-.profile-recent-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 0.7rem;
-}
-
-.profile-recent-item {
-    display: flex;
-    min-width: 0;
-    grid-column: 1 / -1;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.62rem 0.15rem;
-    border-bottom: 1px dashed #eee1e8;
-}
-
-.profile-recent-item:last-child {
-    border-bottom: 0;
-    padding-bottom: 0.1rem;
-}
-
-.profile-recent-label {
-    flex: none;
-    color: var(--profile-muted);
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.profile-recent-value {
-    min-width: 0;
-    color: var(--profile-ink);
-    font-size: 0.84rem;
-    font-weight: 750;
-    text-align: right;
-    overflow-wrap: anywhere;
-}
-
-.profile-recent-item--lead {
-    grid-column: auto;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
-    margin-bottom: 0.45rem;
-    padding: 0.75rem 0.85rem;
-    border: 1px solid #f2d6e0;
-    border-radius: 0.85rem;
-    background: linear-gradient(140deg, #fff4f7, #fde8ef);
-}
-
-.profile-recent-item--lead .profile-recent-label {
-    color: #8c3a58;
-    font-size: 0.66rem;
-    font-weight: 750;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-}
-
-.profile-recent-item--lead .profile-recent-value {
-    color: #7a1a37;
-    font-size: 1.05rem;
-    font-weight: 800;
-    text-align: left;
-    font-variant-numeric: tabular-nums;
-}
-
 .profile-recent-card {
     container-type: inline-size;
 }
 
-.profile-recent-item .profile-recent-icon {
-    display: none;
+/* Pair related details, leaving the whole row for hospital names on phones. */
+.profile-recent-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.5rem, 2.6cqi, 0.75rem);
 }
 
-/* Narrow cards: pair related details, leaving the whole row for hospital names. */
+.profile-recent-item {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-content: start;
+    gap: 0.25rem 0.35rem;
+    padding: 0.7rem clamp(0.55rem, 3.5cqi, 1rem);
+    border: 1px solid var(--profile-border);
+    border-radius: 0.8rem;
+    background: #fff;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.profile-recent-item--location {
+    grid-column: 1 / -1;
+}
+
+.profile-recent-icon {
+    color: var(--profile-accent);
+    font-size: 0.75rem;
+}
+
+.profile-loading-skeleton .profile-recent-icon {
+    visibility: hidden;
+}
+
+.profile-recent-label {
+    color: var(--profile-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.profile-recent-value {
+    grid-column: 1 / -1;
+    min-width: 0;
+    color: var(--profile-ink);
+    font-size: 0.92rem;
+    font-weight: 750;
+}
+
+.profile-recent-item--lead {
+    border-color: transparent;
+    background: linear-gradient(125deg, #b52a4f, #8c1d3c) border-box;
+}
+
+.profile-recent-item--lead :is(.profile-recent-icon, .profile-recent-label) {
+    color: #ffe8ef;
+}
+
+.profile-recent-item--lead .profile-recent-value {
+    color: #fff;
+    font-size: clamp(1rem, 5.3cqi, 1.25rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
 @container (width < 44rem) {
     .profile-recent-card .profile-form-body {
         padding: clamp(0.7rem, 4cqi, 1rem);
-    }
-
-    .profile-recent-grid {
-        gap: clamp(0.5rem, 2.6cqi, 0.75rem);
-    }
-
-    .profile-recent-item,
-    .profile-recent-item:last-child {
-        display: grid;
-        grid-column: auto;
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
-        align-content: start;
-        gap: 0.25rem 0.35rem;
-        margin: 0;
-        padding: 0.7rem clamp(0.55rem, 3.5cqi, 1rem);
-        border: 1px solid var(--profile-border);
-        border-radius: 0.8rem;
-        background: #fff;
-        line-height: 1.4;
-    }
-
-    .profile-recent-item--location {
-        grid-column: 1 / -1;
-    }
-
-    .profile-recent-item .profile-recent-icon {
-        display: block;
-        color: var(--profile-accent);
-        font-size: 0.75rem;
-    }
-
-    .profile-recent-item .profile-recent-label {
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: normal;
-        text-transform: none;
-        overflow-wrap: anywhere;
-    }
-
-    .profile-recent-item .profile-recent-value {
-        grid-column: 1 / -1;
-        font-size: 0.92rem;
-        text-align: start;
-    }
-
-    .profile-recent-item--lead {
-        border-color: transparent;
-        background: linear-gradient(125deg, #b52a4f, #8c1d3c) border-box;
-    }
-
-    .profile-recent-item--lead :is(.profile-recent-icon, .profile-recent-label) {
-        color: #ffe8ef;
-    }
-
-    .profile-recent-item--lead .profile-recent-value {
-        color: #fff;
-        font-size: clamp(1rem, 5.3cqi, 1.25rem);
-    }
-
-    .profile-loading-skeleton .profile-recent-icon {
-        visibility: hidden;
     }
 }
 
@@ -1071,36 +1003,47 @@ textarea.pf-input {
         gap: 0.65rem;
     }
 
-    .profile-recent-item,
-    .profile-recent-item:last-child {
+    .profile-recent-item {
+        display: flex;
         grid-column: auto;
         flex-direction: column;
         align-items: flex-start;
-        justify-content: flex-start;
         gap: 0.2rem;
-        margin: 0;
         padding: 0.7rem 0.85rem;
-        border: 1px solid #efe3ea;
+        border-color: #efe3ea;
         border-radius: 0.85rem;
         background: #fcf9fb;
+        line-height: inherit;
     }
 
-    .profile-recent-item:not(.profile-recent-item--lead) .profile-recent-label {
+    .profile-recent-item .profile-recent-icon {
+        display: none;
+    }
+
+    .profile-recent-label {
         font-size: 0.66rem;
         font-weight: 750;
         letter-spacing: 0.07em;
         text-transform: uppercase;
     }
 
-    .profile-recent-item:not(.profile-recent-item--lead) .profile-recent-value {
+    .profile-recent-value {
         font-size: 0.95rem;
         font-weight: 800;
-        text-align: left;
     }
 
     .profile-recent-item--lead {
         border-color: #f2d6e0;
         background: linear-gradient(140deg, #fff4f7, #fde8ef);
+    }
+
+    .profile-recent-item--lead .profile-recent-label {
+        color: #8c3a58;
+    }
+
+    .profile-recent-item--lead .profile-recent-value {
+        color: #7a1a37;
+        font-size: 1.05rem;
     }
 }
 
@@ -1499,7 +1442,7 @@ textarea.pf-input {
 .profile-loading-skeleton :is(.profile-stat-detail, .profile-eligibility-meter) { display: block; }
 .profile-loading-skeleton .profile-stat-detail { --profile-skeleton-line-width: 8.5rem; }
 
-/* Donation locations are usually hospital names that wrap: 2 lines in the list, 3 in tiles. */
+/* Donation locations are usually hospital names that wrap: 2 lines on mobile, 3 in desktop tiles. */
 .profile-loading-skeleton #profile-recent-location {
     min-width: 60%;
     min-height: 3em;
