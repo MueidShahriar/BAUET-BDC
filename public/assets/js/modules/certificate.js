@@ -702,7 +702,7 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     dropPath(ctx, footerCenter - mottoWidth / 2 - 16, footerTop + 29, 20);
     ctx.fill();
     drawText(ctx, donorCardMotto, footerCenter + 8, footerTop + 30, { font: mottoFont, color: accent, align: 'center', baseline: 'middle' });
-    drawVerificationBadge(ctx, card.badge, badgeLeft, height - 120, badgeWidth);
+    drawVerificationBadge(ctx, card.badge, badgeLeft, height - 134, badgeWidth);
     ctx.restore();
 
     ctx.strokeStyle = '#ead7e0';
