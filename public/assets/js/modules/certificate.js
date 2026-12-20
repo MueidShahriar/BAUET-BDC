@@ -667,6 +667,9 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     const footerCenter = (28 + badgeLeft - gap) / 2;
     const detailsTop = statsTop + 98 + 16;
     const columnWidth = (width - 56 - gap) / 2;
+    const detailHeight = 60;
+    const cardBorder = 2;
+    let rightColumnBottom = detailsTop;
     card.details.forEach(([label, value], index) => {
         const full = index === card.details.length - 1;
         const left = full ? 28 : 28 + (index % 2) * (columnWidth + gap);
@@ -676,7 +679,8 @@ function drawDonorCard(ctx, card, { logo, photo }) {
         ctx.strokeStyle = '#efe2e9';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(left, top, boxWidth2, 60, 14);
+        ctx.roundRect(left, top, boxWidth2, detailHeight, 14);
+        if (!full && index % 2 === 1) rightColumnBottom = top + detailHeight + ctx.lineWidth / 2;
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#c2416a';
@@ -702,13 +706,16 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     dropPath(ctx, footerCenter - mottoWidth / 2 - 16, footerTop + 29, 20);
     ctx.fill();
     drawText(ctx, donorCardMotto, footerCenter + 8, footerTop + 30, { font: mottoFont, color: accent, align: 'center', baseline: 'middle' });
-    drawVerificationBadge(ctx, card.badge, badgeLeft, height - 134, badgeWidth);
+    // Split the space between the last right-hand detail and the card's inner edge.
+    const badgeHeight = badgeWidth * card.badge.height / card.badge.width;
+    const badgeTop = (rightColumnBottom + height - cardBorder - badgeHeight) / 2;
+    drawVerificationBadge(ctx, card.badge, badgeLeft, badgeTop, badgeWidth);
     ctx.restore();
 
     ctx.strokeStyle = '#ead7e0';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = cardBorder;
     ctx.beginPath();
-    ctx.roundRect(1, 1, width - 2, height - 2, 29);
+    ctx.roundRect(cardBorder / 2, cardBorder / 2, width - cardBorder, height - cardBorder, 29);
     ctx.stroke();
 }
 
