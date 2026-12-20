@@ -3109,6 +3109,23 @@ img,
     line-height: 1.25 !important;
 }
 
+@media (min-width: 769px) {
+    .search-page #search-blood,
+    .home-page #admin-panel .field-icon-left select {
+        -webkit-appearance: none;
+        appearance: none;
+        padding-right: 2rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23344154' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.65rem center;
+        background-size: 1rem;
+    }
+
+    .field-icon-left:has(> #search-blood) > .fi {
+        top: 50% !important;
+    }
+}
+
 .desktop-only,
 .admin-desktop-only {
     display: none !important;

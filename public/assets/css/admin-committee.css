@@ -211,7 +211,7 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
 /* Position form */
 .committee-admin-position-form {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 2fr) minmax(12.5rem, 1fr) auto auto;
     align-items: end;
     gap: 0.9rem;
     padding-bottom: 1.1rem;
@@ -711,6 +711,21 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
     text-align: center;
 }
 
+/* Leave room for the full section name and the extra Cancel button when editing. */
+@media (min-width: 901px) and (max-width: 1199px) {
+    .committee-admin-position-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .committee-admin-position-form .committee-admin-check {
+        justify-self: start;
+    }
+
+    .committee-admin-position-form .committee-admin-form-actions {
+        justify-content: flex-end;
+    }
+}
+
 @media (max-width: 900px) {
     .committee-admin-meta {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -786,6 +801,19 @@ body[data-admin-section="committee"] #admin-panel .admin-section-header .admin-d
     box-sizing: border-box;
     width: 100%;
     padding-left: 2.3rem;
+}
+
+/* Desktop WebKit's native menu can ignore both the icon inset and minimum height. */
+@media (min-width: 769px) {
+    #admin-panel .committee-admin .committee-admin-input > select {
+        -webkit-appearance: none;
+        appearance: none;
+        padding-right: 2rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%239b1f42' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.65rem center;
+        background-size: 1rem;
+    }
 }
 
 #admin-panel .committee-admin .committee-admin-input:focus-within > i {

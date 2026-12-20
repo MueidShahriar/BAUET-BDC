@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v410';
+const CACHE_VERSION = 'v411';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -10,7 +10,7 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/image/bauet-bdc-logo.webp',
   '/assets/css/common.css?v=159',
-  '/assets/css/index.css?v=132',
+  '/assets/css/index.css?v=133',
   '/assets/css/admin-dashboard.css?v=84',
   '/assets/css/admin-toast.css?v=1',
   '/assets/css/home.css?v=21',
