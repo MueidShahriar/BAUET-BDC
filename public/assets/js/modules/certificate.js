@@ -282,7 +282,6 @@ function drawCertificate(canvas, donorData, { logo, badge, signature, total }) {
     [[42, 42, 1, 1], [width - 42, 42, -1, 1], [42, height - 42, 1, -1], [width - 42, height - 42, -1, -1]]
         .forEach(([x, y, sx, sy]) => drawCorner(ctx, x, y, sx, sy, gold));
 
-    drawVerificationBadge(ctx, badge, 934, 86, 172);
     if (logo) ctx.drawImage(logo, center - 44, 60, 88, 88);
     ctx.fillStyle = gold;
     ctx.fillRect(center - 236, 103, 160, 1.5);
@@ -344,11 +343,12 @@ function drawCertificate(canvas, donorData, { logo, badge, signature, total }) {
     }
     ctx.fillStyle = gold;
     ctx.fillRect(180, 752, 220, 1.5);
-    ctx.fillRect(800, 752, 220, 1.5);
-    drawText(ctx, formatDocumentDate(donorData.verificationIssuedAt || new Date()), 910, 738, { font: 'bold 22px Georgia, serif', color: ink, align: 'center' });
+    ctx.fillRect(700, 752, 220, 1.5);
+    drawText(ctx, formatDocumentDate(donorData.verificationIssuedAt || new Date()), 810, 738, { font: 'bold 22px Georgia, serif', color: ink, align: 'center' });
     drawText(ctx, 'Authorized Signature', 290, 776, { font: `600 15px ${SANS}`, color: muted, align: 'center' });
-    drawText(ctx, 'Date Issued', 910, 776, { font: `600 15px ${SANS}`, color: muted, align: 'center' });
-    drawText(ctx, `Certificate ID: ${donorData.verificationId || generateCertificateId(donorData)}`, 910, 797, { font: '12px monospace', color: muted, align: 'center', maxWidth: 300 });
+    drawText(ctx, 'Date Issued', 810, 776, { font: `600 15px ${SANS}`, color: muted, align: 'center' });
+    drawText(ctx, `Certificate ID: ${donorData.verificationId || generateCertificateId(donorData)}`, 810, 797, { font: '12px monospace', color: muted, align: 'center', maxWidth: 264 });
+    drawVerificationBadge(ctx, badge, width - 250, height - 280, 168);
 }
 
 function generateCertificateId(donorData) {
@@ -565,8 +565,6 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     dropPath(ctx, width - 46, 57, 30);
     ctx.fill();
 
-    drawVerificationBadge(ctx, card.badge, width - 148, 98, 120);
-
     // Photo (or initials) in a white ring.
     const photoX = center;
     const photoY = 254;
@@ -663,14 +661,17 @@ function drawDonorCard(ctx, card, { logo, photo }) {
         drawText(ctx, value, middle, statsTop + 66, { font: `800 18px ${SANS}`, color: good ? '#15803d' : ink, align: 'center', maxWidth: boxWidth - 16 });
     });
 
-    // Details: two columns, email across the full width.
+    // Reserve the lower-right corner beside the email and motto for verification.
+    const badgeWidth = 112;
+    const badgeLeft = width - 28 - badgeWidth;
+    const footerCenter = (28 + badgeLeft - gap) / 2;
     const detailsTop = statsTop + 98 + 16;
     const columnWidth = (width - 56 - gap) / 2;
     card.details.forEach(([label, value], index) => {
         const full = index === card.details.length - 1;
         const left = full ? 28 : 28 + (index % 2) * (columnWidth + gap);
         const top = detailsTop + Math.floor(index / 2) * 70;
-        const boxWidth2 = full ? width - 56 : columnWidth;
+        const boxWidth2 = full ? badgeLeft - gap - left : columnWidth;
         ctx.fillStyle = '#fff';
         ctx.strokeStyle = '#efe2e9';
         ctx.lineWidth = 1.5;
@@ -698,10 +699,10 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     const mottoFont = `800 17px ${SANS}`;
     const mottoWidth = textWidth(ctx, donorCardMotto, mottoFont);
     ctx.fillStyle = '#d7263d';
-    dropPath(ctx, center - mottoWidth / 2 - 16, footerTop + 19, 20);
+    dropPath(ctx, footerCenter - mottoWidth / 2 - 16, footerTop + 29, 20);
     ctx.fill();
-    drawText(ctx, donorCardMotto, center + 8, footerTop + 20, { font: mottoFont, color: accent, align: 'center', baseline: 'middle' });
-    drawText(ctx, `ID: ${card.verificationId}`, center, footerTop + 45, { font: '12px monospace', color: muted, align: 'center', maxWidth: width - 56 });
+    drawText(ctx, donorCardMotto, footerCenter + 8, footerTop + 30, { font: mottoFont, color: accent, align: 'center', baseline: 'middle' });
+    drawVerificationBadge(ctx, card.badge, badgeLeft, height - 138, badgeWidth);
     ctx.restore();
 
     ctx.strokeStyle = '#ead7e0';
@@ -728,7 +729,6 @@ export async function showDonorCardModal(donorData, containerEl, { recentDonatio
     donorData = verificationData(donorData, verification);
     const card = getDonorDocument(donorData);
     card.badge = await createVerificationBadge(verification.id);
-    card.verificationId = verification.id;
     const markup = `
         <div class="donor-document">
             <button type="button" id="donor-card-photo-area" class="donor-document__preview is-loading" aria-label="${t('profileUploadPhoto')}">

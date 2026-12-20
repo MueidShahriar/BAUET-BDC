@@ -199,7 +199,7 @@ try {
     assert.equal(await evaluate('document.querySelectorAll(".donor-chart-column").length'), 12);
     if (process.env.TEST_QR_CDN === '1') {
         const documents = await evaluate(`(async () => {
-            const module = await import('/assets/js/modules/certificate.js?v=11');
+            const module = await import('/assets/js/modules/certificate.js?v=12');
             const donor = ${JSON.stringify(donor)};
             const certificate = await module.generateCertificate(donor);
             await module.showDonorCardModal(donor);
@@ -221,7 +221,7 @@ try {
                 return [image.naturalWidth || image.width, image.naturalHeight || image.height,
                     black > size * size / 4 && white > size * size / 4];
             }
-            return [inspect(certificate, 952, 104, 136), inspect(card, 808, 220, 192)];
+            return [inspect(certificate, 968, 588, 132), inspect(card, 824, 1508, 176)];
         })()`);
         assert.deepEqual(documents, [[1200, 850, true], [1080, 1760, true]]);
     }

@@ -52,7 +52,7 @@
             position: relative;
             width: 100%;
             min-height: 100%;
-            padding-bottom: 84px;
+            padding-bottom: 136px;
             overflow: hidden;
         }
         .dc-geo-bg {
@@ -143,11 +143,11 @@
             text-align: center;
             padding: 20px 16px 12px;
         }
-        .dc-header .dc-verification {
+        .dc-footer .dc-verification {
             position: absolute;
-            top: 12px;
+            bottom: 12px;
             right: 3%;
-            width: 22%;
+            width: 23%;
             height: auto;
         }
         .dc-header .dc-logo {
@@ -303,7 +303,7 @@
             bottom: 0; left: 0; right: 0;
             z-index: 4;
             background: linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #ef4444 100%);
-            padding: 10px 16px;
+            padding: 10px 28% 10px 3%;
             text-align: center;
         }
         .dc-footer-logo {
@@ -343,7 +343,8 @@
             .dc-photo-inner .dc-initials { font-size: 2.8rem; }
             .dc-ribbon { font-size: 0.95rem; padding: 7px 30px; }
             .dc-blood-badge { font-size: 1.1rem; }
-            .dc-header .dc-title { font-size: min(4.8vw, 1.2rem); }
+            .dc-header .dc-title { font-size: 1.2rem; }
+            .dc-footer-text { letter-spacing: 0.08em; }
         }
     </style>
     <link rel="stylesheet" href="../assets/css/donor-documents.css?v=2">
@@ -551,7 +552,7 @@
     <script type="module" src="../assets/js/modules/footer.js?v=5"></script>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/pages/donor-card.js?v=1"></script>
+    <script type="module" src="../assets/js/pages/donor-card.js?v=2"></script>
 </body>
 
 </html>

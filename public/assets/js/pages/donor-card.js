@@ -145,7 +145,6 @@ function renderDonorCardCanvas(donorData, photoSrc, badge) {
         ctx.fillStyle = '#b91c1c'; ctx.font = '900 22px Arial';
         ctx.fillText('DONOR CARD', W/2, 82);
 
-        drawVerificationBadge(ctx, badge, W - 108, 12, 96);
         const photoS = 180;
         const photoCX = W/2, photoCY = 185;
         const photoR = photoS/2;
@@ -289,14 +288,10 @@ function renderDonorCardCanvas(donorData, photoSrc, badge) {
             cx += chipWidths[2] + chipGap;
             drawChip(chips[3], cx, chipY + chipH + chipGap, chipWidths[3]);
 
-            ctx.fillStyle = '#6b5560';
-            ctx.font = '10px monospace';
-            ctx.textAlign = 'center';
-            ctx.letterSpacing = '0px';
-            ctx.fillText(`ID: ${donorData.verificationId}`, W / 2, H - 64, W - 40);
-
             // ── Footer band ──
             const footH = 44;
+            const footerCenter = (W - 108) / 2;
+            ctx.letterSpacing = '0px';
             const footY = H - footH;
             const fGrad = ctx.createLinearGradient(0, footY, W, footY);
             fGrad.addColorStop(0, '#b91c1c'); fGrad.addColorStop(0.5, '#dc2626'); fGrad.addColorStop(1, '#ef4444');
@@ -305,14 +300,16 @@ function renderDonorCardCanvas(donorData, photoSrc, badge) {
 
             // "+" in a small circle
             ctx.fillStyle = 'rgba(255,255,255,0.2)';
-            ctx.beginPath(); ctx.arc(W/2, footY + 14, 8, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(footerCenter, footY + 14, 8, 0, Math.PI*2); ctx.fill();
             ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(W/2 - 4, footY + 14); ctx.lineTo(W/2 + 4, footY + 14); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(W/2, footY + 10); ctx.lineTo(W/2, footY + 18); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(footerCenter - 4, footY + 14); ctx.lineTo(footerCenter + 4, footY + 14); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(footerCenter, footY + 10); ctx.lineTo(footerCenter, footY + 18); ctx.stroke();
 
             // Footer text
             ctx.fillStyle = '#fff'; ctx.font = '800 10px Arial'; ctx.textAlign = 'center';
-            ctx.fillText('Donate Blood, Save Lives', W/2, footY + 34);
+            ctx.fillText('Donate Blood, Save Lives', footerCenter, footY + 34);
+
+            drawVerificationBadge(ctx, badge, W - 108, H - 120, 96);
 
             // ── Border ──
             ctx.strokeStyle = 'rgba(220,38,38,0.08)'; ctx.lineWidth = 2;
@@ -371,7 +368,7 @@ onAuthStateChanged(auth, (user) => {
             verificationBadge.className = 'dc-verification';
             verificationBadge.setAttribute('role', 'img');
             verificationBadge.setAttribute('aria-label', 'Scan to verify donor card');
-            document.querySelector('.dc-header').append(verificationBadge);
+            document.querySelector('.dc-footer').append(verificationBadge);
             populateCard(currentDonorData);
         } catch (error) {
             const message = document.createElement('p');
