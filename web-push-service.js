@@ -1,11 +1,13 @@
 const { createHash } = require('node:crypto');
 const webpush = require('web-push');
-const { createRemoteJWKSet, jwtVerify } = require('jose');
+
+// jose v6 is ESM-only. Keep this CommonJS service compatible with Vercel's
+// Node 24 runtime by loading it dynamically instead of requiring it at startup.
+const joseModule = import('jose');
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const DAY = 86400;
 const issuer = 'https://token.actions.githubusercontent.com';
-const githubKeys = createRemoteJWKSet(new URL(issuer + '/.well-known/jwks'));
 const repository = 'MueidShahriar/BAUET-BDC';
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const keyPromises = new WeakMap();
@@ -153,6 +155,8 @@ async function broadcastRelease(db, sha) {
 async function notifyRelease(req, getDb) {
     const token = /^Bearer (.+)$/.exec(req.headers.authorization || '')?.[1];
     if (!token) throw fail(401, 'Missing workflow token.');
+    const { createRemoteJWKSet, jwtVerify } = await joseModule;
+    const githubKeys = createRemoteJWKSet(new URL(issuer + '/.well-known/jwks'));
     const { payload } = await jwtVerify(token, githubKeys, {
         algorithms: ['RS256'], issuer, audience: 'bauet-bdc-release', requiredClaims: ['exp', 'iat']
     }).catch(() => { throw fail(401, 'Invalid workflow token.'); });
