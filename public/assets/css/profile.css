@@ -735,6 +735,26 @@ body:has(.profile-main) {
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
+.pf-control select.pf-input {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    padding-right: 2rem;
+}
+
+.pf-control:has(> select.pf-input)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0.9rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid #9b1f42;
+    border-bottom: 2px solid #9b1f42;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+}
+
 .pf-input:hover {
     border-color: #d6c2cf;
 }
@@ -1462,7 +1482,7 @@ textarea.pf-input {
     .profile-main { --profile-skeleton-animation: none; }
 }
 
-#profile-upgrades { display: grid; gap: 18px; }
+#profile-upgrades { display: grid; gap: 18px; margin-top: var(--profile-gap); }
 #profile-upgrades[hidden] { display: none; }
 .donor-preferences { display: grid; gap: 0; }
 .donor-preference-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #f1e6e6; margin: 0; }
@@ -1497,8 +1517,6 @@ textarea.pf-input {
 @media (max-width: 420px) { .donor-preference-row { gap: 8px; } .donor-preference-row select { max-width: 132px; } .donor-chart-column { font-size: .58rem; } .donor-month-chart { gap: 2px; } .donor-achievements { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 
 @container profile (min-width: 52rem) {
-  .profile-workspace:has(> #profile-upgrades:not([hidden])) { grid-template-areas: "recent recent" "editor account" "upgrades upgrades"; }
-  .profile-workspace:has(> #profile-upgrades:not([hidden])):has(> .profile-request-notifications:not([hidden])) { grid-template-areas: "notice notice" "recent recent" "editor account" "upgrades upgrades"; }
-  #profile-upgrades { grid-area: upgrades; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  #profile-upgrades { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
   #profile-upgrades > section:last-child { grid-column: 1 / -1; }
 }

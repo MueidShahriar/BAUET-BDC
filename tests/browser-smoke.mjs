@@ -81,6 +81,35 @@ try {
     }
     await navigate('/pages/profile.html', 'document.querySelector("#donation-timeline")?.children.length === 8 && !document.querySelector("#profile-upgrades").hidden');
     await viewports('Profile');
+    // Horizontal overflow checks miss sticky cards covering the next row on scroll.
+    for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) {
+        await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+        const fields = await evaluate(`[...document.querySelectorAll('.profile-editor select')].map(select => {
+            const style = getComputedStyle(select);
+            const box = select.getBoundingClientRect();
+            const icon = select.parentElement.querySelector('.pf-control-icon').getBoundingClientRect();
+            const textStart = box.left + parseFloat(style.paddingLeft);
+            return {
+                id: select.id,
+                clear: style.appearance === 'none' && textStart > icon.right,
+                height: box.height,
+                inputHeight: document.querySelector('#profile-age').getBoundingClientRect().height
+            };
+        })`);
+        assert.equal(fields.length, 2);
+        for (const field of fields) {
+            assert.ok(field.clear && field.height >= field.inputHeight - 1, `${field.id} alignment at ${width}px: ${JSON.stringify(field)}`);
+        }
+        const gap = await evaluate(`(async () => {
+            const settings = document.querySelector('.profile-account');
+            const notifications = document.querySelector('[aria-labelledby="donor-alerts-title"]');
+            notifications.scrollIntoView({ block: 'start', behavior: 'instant' });
+            await new Promise(requestAnimationFrame);
+            return notifications.getBoundingClientRect().top - settings.getBoundingClientRect().bottom;
+        })()`);
+        assert.ok(gap > 0, `Account Settings overlaps notifications at ${width}px (gap: ${gap}px)`);
+    }
+    await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
     await evaluate('document.querySelector("#donor-available").click()');
     await waitFor('window.__fixtureUpdates?.availableForDonation === false');
     await evaluate('document.querySelector("#donor-reminder").click()');
