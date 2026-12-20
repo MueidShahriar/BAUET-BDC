@@ -1,4 +1,4 @@
-import { issueVerifiedDocument, verificationData, appendVerification } from "./document-verification.js";
+import { issueVerifiedDocument, verificationData, createVerificationBadge, drawVerificationBadge } from "./document-verification.js?v=2";
 import { loadJsPdf } from './pdf-report.js?v=2';
 
 import { t } from './language-ui.js?v=9';
@@ -144,13 +144,14 @@ export async function generateCertificate(donorData, recentDonations) {
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
     canvas.height = 850;
-    const [logo, signature] = await Promise.all([
+    const [logo, signature, badge] = await Promise.all([
         loadArtwork(certificateLogoUrl).then(image => image || loadArtwork(logoUrl)),
         loadArtwork(signatureUrl),
+        createVerificationBadge(verification.id),
         loadDocumentFonts(),
     ]);
-    drawCertificate(canvas, donorData, { logo, signature: signature ? prepareSignature(signature) : null, total: String(verification.total) });
-    return appendVerification(canvas, verification);
+    drawCertificate(canvas, donorData, { logo, badge, signature: signature ? prepareSignature(signature) : null, total: String(verification.total) });
+    return canvas;
 }
 
 function drawCorner(ctx, x, y, sx, sy, color) {
@@ -243,7 +244,7 @@ function drawSeal(ctx, x, y) {
     drawText(ctx, 'HERO', x, y + 27, { font: `800 10px ${SANS}`, color: '#f6e2a8', align: 'center', spacing: 3 });
 }
 
-function drawCertificate(canvas, donorData, { logo, signature, total }) {
+function drawCertificate(canvas, donorData, { logo, badge, signature, total }) {
     const ctx = canvas.getContext('2d');
     const { width, height } = canvas;
     const center = width / 2;
@@ -281,6 +282,7 @@ function drawCertificate(canvas, donorData, { logo, signature, total }) {
     [[42, 42, 1, 1], [width - 42, 42, -1, 1], [42, height - 42, 1, -1], [width - 42, height - 42, -1, -1]]
         .forEach(([x, y, sx, sy]) => drawCorner(ctx, x, y, sx, sy, gold));
 
+    drawVerificationBadge(ctx, badge, 934, 86, 172);
     if (logo) ctx.drawImage(logo, center - 44, 60, 88, 88);
     ctx.fillStyle = gold;
     ctx.fillRect(center - 236, 103, 160, 1.5);
@@ -563,6 +565,8 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     dropPath(ctx, width - 46, 57, 30);
     ctx.fill();
 
+    drawVerificationBadge(ctx, card.badge, width - 148, 98, 120);
+
     // Photo (or initials) in a white ring.
     const photoX = center;
     const photoY = 254;
@@ -694,9 +698,10 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     const mottoFont = `800 17px ${SANS}`;
     const mottoWidth = textWidth(ctx, donorCardMotto, mottoFont);
     ctx.fillStyle = '#d7263d';
-    dropPath(ctx, center - mottoWidth / 2 - 16, footerTop + 29, 20);
+    dropPath(ctx, center - mottoWidth / 2 - 16, footerTop + 19, 20);
     ctx.fill();
-    drawText(ctx, donorCardMotto, center + 8, footerTop + 30, { font: mottoFont, color: accent, align: 'center', baseline: 'middle' });
+    drawText(ctx, donorCardMotto, center + 8, footerTop + 20, { font: mottoFont, color: accent, align: 'center', baseline: 'middle' });
+    drawText(ctx, `ID: ${card.verificationId}`, center, footerTop + 45, { font: '12px monospace', color: muted, align: 'center', maxWidth: width - 56 });
     ctx.restore();
 
     ctx.strokeStyle = '#ead7e0';
@@ -722,10 +727,12 @@ export async function showDonorCardModal(donorData, containerEl, { recentDonatio
     const verification = await issueVerifiedDocument('card');
     donorData = verificationData(donorData, verification);
     const card = getDonorDocument(donorData);
+    card.badge = await createVerificationBadge(verification.id);
+    card.verificationId = verification.id;
     const markup = `
         <div class="donor-document">
             <button type="button" id="donor-card-photo-area" class="donor-document__preview is-loading" aria-label="${t('profileUploadPhoto')}">
-                <img id="donor-card-image" alt="${escapeMarkup(`${t('profileDonorCard')}: ${card.name}`)}" width="${CARD_WIDTH}" height="${CARD_HEIGHT + Math.round(CARD_WIDTH * .24)}" hidden>
+                <img id="donor-card-image" alt="${escapeMarkup(`${t('profileDonorCard')}: ${card.name}`)}" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" hidden>
                 <span class="donor-document__spinner" aria-hidden="true"></span>
             </button>
             <div class="document-actions">
@@ -759,7 +766,7 @@ export async function showDonorCardModal(donorData, containerEl, { recentDonatio
         const id = ++renderId;
         preview.classList.add('is-loading');
         try {
-            const canvas = await appendVerification(await renderDonorCardCanvas(card, photo, 2), verification);
+            const canvas = await renderDonorCardCanvas(card, photo, 2);
             if (id !== renderId) return;
             previewImage.src = canvas.toDataURL('image/png');
             previewImage.hidden = false;
@@ -799,7 +806,7 @@ export async function showDonorCardModal(donorData, containerEl, { recentDonatio
     download.addEventListener('click', async () => {
         download.disabled = true;
         try {
-            const canvas = await appendVerification(await renderDonorCardCanvas(card, photo, 3), verification);
+            const canvas = await renderDonorCardCanvas(card, photo, 3);
             const link = document.createElement('a');
             link.download = `Donor_Card_${card.name.replace(/\s+/g, '_')}.png`;
             link.href = canvas.toDataURL('image/png');

@@ -25,7 +25,7 @@ onAuthStateChanged(auth, (user) => {
         document.getElementById('donor-card-container')?.classList.remove('hidden');
 
         try {
-            const { showDonorCardModal } = await import('../modules/certificate.js?v=10');
+            const { showDonorCardModal } = await import('../modules/certificate.js?v=11');
             const donorData = {
                 ...data,
                 email: user.email,

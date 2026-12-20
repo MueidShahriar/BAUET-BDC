@@ -27,35 +27,37 @@ export function verificationData(donor, document) {
     return { ...donor, fullName: document.name, donorId: document.donorId, bloodGroup: document.bloodGroup, lastDonateDate: document.lastDonation, totalDonations: document.total, verificationId: document.id, verificationIssuedAt: document.issuedAt, ...(contactHidden ? { phone: '', email: '' } : {}) };
 }
 
-export async function appendVerification(canvas, document) {
+export async function createVerificationBadge(documentId) {
     const QRCode = await loadQrLibrary();
     const url = new URL('../../../pages/verify.html', import.meta.url);
-    url.searchParams.set('id', document.id);
+    url.searchParams.set('id', documentId);
     const target = window.document.createElement('div');
-    new QRCode(target, { text: url.href, width: 256, height: 256, correctLevel: QRCode.CorrectLevel.M });
+    new QRCode(target, { text: url.href, width: 384, height: 384, correctLevel: QRCode.CorrectLevel.M });
     const qr = target.querySelector('canvas');
     if (!qr) throw new Error('Could not create verification QR.');
-    const result = window.document.createElement('canvas');
-    result.width = canvas.width;
-    const strip = Math.round(canvas.width * .24);
-    result.height = canvas.height + strip;
-    const ctx = result.getContext('2d');
-    ctx.drawImage(canvas, 0, 0);
+    // Keep a white quiet zone around the code even over a dark or textured header.
+    const badge = document.createElement('canvas');
+    badge.width = 480;
+    badge.height = 540;
+    const ctx = badge.getContext('2d');
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, canvas.height, result.width, strip);
-    ctx.fillStyle = '#f1ccd4';
-    ctx.fillRect(0, canvas.height, result.width, 2);
-    const pad = Math.round(strip * .11);
-    const size = strip - pad * 2;
+    ctx.strokeStyle = '#e4d0c7';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(2, 2, 476, 536, 32);
+    ctx.fill();
+    ctx.stroke();
+    ctx.drawImage(qr, 48, 48);
+    ctx.fillStyle = '#7a1f3d';
+    ctx.font = 'bold 42px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Scan to verify', 240, 505);
+    return badge;
+}
+
+export function drawVerificationBadge(ctx, badge, x, y, width) {
+    ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(qr, pad, canvas.height + pad, size, size);
-    ctx.imageSmoothingEnabled = true;
-    ctx.fillStyle = '#8c1d3c';
-    ctx.font = `bold ${Math.round(strip * .135)}px Arial`;
-    ctx.fillText('Scan to verify', size + pad * 3, canvas.height + strip * .34);
-    ctx.fillStyle = '#63434c';
-    ctx.font = `${Math.round(strip * .087)}px Arial`;
-    ctx.fillText('BAUET Blood Donation Club', size + pad * 3, canvas.height + strip * .52);
-    ctx.fillText(`ID: ${document.id}`, size + pad * 3, canvas.height + strip * .71, result.width - size - pad * 4);
-    return result;
+    ctx.drawImage(badge, x, y, width, width * badge.height / badge.width);
+    ctx.restore();
 }

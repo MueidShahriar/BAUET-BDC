@@ -198,13 +198,36 @@ try {
     assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.earned").length'), 3);
     assert.equal(await evaluate('document.querySelectorAll(".donor-chart-column").length'), 12);
     if (process.env.TEST_QR_CDN === '1') {
-        const dimensions = await evaluate(`(async () => { const module = await import('/assets/js/modules/certificate.js?v=10'); const canvas = await module.generateCertificate(${JSON.stringify(donor)}); return [canvas.width, canvas.height]; })()`);
-        assert.deepEqual(dimensions, [1200, 1138]);
-        await evaluate(`(async () => { const module = await import('/assets/js/modules/certificate.js?v=10'); await module.showDonorCardModal(${JSON.stringify(donor)}); })()`);
-        await waitFor('document.querySelector("#donor-card-image")?.naturalHeight > 1900');
+        const documents = await evaluate(`(async () => {
+            const module = await import('/assets/js/modules/certificate.js?v=11');
+            const donor = ${JSON.stringify(donor)};
+            const certificate = await module.generateCertificate(donor);
+            await module.showDonorCardModal(donor);
+            const card = document.querySelector('#donor-card-image');
+            if (card.hidden) await new Promise((resolve, reject) => { card.onload = resolve; card.onerror = reject; });
+            await card.decode();
+            // Both original document frames must contain a QR, not a separate strip below.
+            function inspect(image, x, y, size) {
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(image, -x, -y);
+                const pixels = ctx.getImageData(0, 0, size, size).data;
+                let black = 0, white = 0;
+                for (let i = 0; i < pixels.length; i += 4) {
+                    if (pixels[i] < 10 && pixels[i + 3] === 255) black++;
+                    if (pixels[i] > 245) white++;
+                }
+                return [image.naturalWidth || image.width, image.naturalHeight || image.height,
+                    black > size * size / 4 && white > size * size / 4];
+            }
+            return [inspect(certificate, 952, 104, 136), inspect(card, 808, 220, 192)];
+        })()`);
+        assert.deepEqual(documents, [[1200, 850, true], [1080, 1760, true]]);
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
     await viewports('Search');
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("#search-blood")).appearance'), 'none');
     await evaluate('document.querySelector(".record-pagination button:last-child").click()');
     await waitFor('document.querySelector(".record-pagination span").textContent.includes("Page 2")');
     await waitFor('!!navigator.serviceWorker.controller');
@@ -220,6 +243,38 @@ try {
     await navigate(`/pages/verify.html?id=${documentId}`, 'document.querySelector("#verify-result").dataset.state === "valid"');
     await viewports('Verification');
     assert.ok(await evaluate('document.querySelector("#verify-result").textContent.includes("Fixture Donor")'));
+    // Render the committee form without running admin authentication or loading any live data.
+    await cdp('Network.setBypassServiceWorker', { bypass: true });
+    await cdp('Network.setBlockedURLs', { urls: ['*/assets/js/*', 'https://fonts.googleapis.com/*'] });
+    await navigate('/pages/admin-committee.html', '!!document.querySelector("#committee-position-group") && document.readyState === "complete"');
+    await evaluate(`{
+        const panel = document.querySelector('#admin-panel');
+        document.body.classList.add('admin-mode', 'admin-section-view');
+        panel.hidden = false;
+        panel.classList.remove('hidden');
+        document.querySelector('#committee-position-group').add(new Option('Executive Body', 'executive'));
+    }`);
+    for (const width of [901, 1024, 1200, 1440, 1920]) {
+        await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+        const aligned = await evaluate(`(async () => {
+            await document.fonts.ready;
+            await new Promise(requestAnimationFrame);
+            const select = document.querySelector('#committee-position-group');
+            const style = getComputedStyle(select);
+            const box = select.getBoundingClientRect();
+            const icon = select.previousElementSibling.getBoundingClientRect();
+            const title = document.querySelector('#committee-position-title').getBoundingClientRect();
+            return {
+                appearance: style.appearance, arrow: style.backgroundImage !== 'none',
+                gap: box.left + parseFloat(style.paddingLeft) - icon.right,
+                height: box.height, titleHeight: title.height,
+                space: box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+            };
+        })()`);
+        assert.ok(aligned.appearance === 'none' && aligned.arrow && aligned.gap > 4 && aligned.height >= 44 &&
+            Math.abs(aligned.height - aligned.titleHeight) < 1 && aligned.space >= 110,
+            `Section select misaligned at ${width}px: ${JSON.stringify(aligned)}`);
+    }
     console.log('Passed responsive checks, card and control alignment, verified email changes, preferences, timeline, achievements, analytics, pagination, network recovery and document verification.');
 } finally {
     socket?.close();
