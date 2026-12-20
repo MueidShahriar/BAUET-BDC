@@ -562,7 +562,7 @@ function runInitStep(label, callback) {
 
 function scheduleChatbotInit() {
     const loadChatbot = () => {
-        import("./modules/chatbot.js?v=21")
+        import("./modules/chatbot.js?v=22")
             .then(({ initChatbot }) => initChatbot({ adminWorkspace: isAdminRoute }))
             .catch(error => console.error('Failed to load chatbot:', error));
     };

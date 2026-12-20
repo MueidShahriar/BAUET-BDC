@@ -1125,6 +1125,31 @@ textarea.pf-input {
     overscroll-behavior: contain;
 }
 
+#email-change-modal {
+    margin: auto;
+    max-width: 26rem;
+    --profile-ink: #301622;
+    --profile-border: #e3d6df;
+}
+
+#email-change-modal::backdrop {
+    background: rgb(30 14 22 / 45%);
+    backdrop-filter: blur(3px);
+}
+
+#email-change-modal .profile-dialog-actions {
+    flex-wrap: wrap;
+}
+
+#email-change-modal button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+#profile-email-status {
+    overflow-wrap: anywhere;
+}
+
 /* ---------- Layout ---------- */
 
 @container profile (min-width: 52rem) {

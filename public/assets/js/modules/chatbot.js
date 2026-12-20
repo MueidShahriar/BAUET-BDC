@@ -879,7 +879,6 @@ export function initChatbot({ adminWorkspace = false } = {}) {
     fab.innerHTML = `<button id="chatbot-toggle" aria-label="Blood Donation Assistant" aria-controls="chatbot-window" aria-expanded="false" title="Blood Donation Assistant" style="width:72px;height:72px;border-radius:0;background:transparent;color:#fff;border:none;cursor:pointer;box-shadow:none;display:flex;align-items:center;justify-content:center;transition:all 0.3s;position:relative">
         <span class="chatbot-robot" aria-hidden="true"><span class="chatbot-robot__antenna"></span><span class="chatbot-robot__ear chatbot-robot__ear--left"></span><span class="chatbot-robot__face"><span class="chatbot-robot__eyes"><span></span><span></span></span><span class="chatbot-robot__mouth"></span></span><span class="chatbot-robot__ear chatbot-robot__ear--right"></span></span>
     </button>`;
-    fab.style.cssText = 'position:fixed;bottom:80px;right:24px;z-index:45;transition:bottom 0.3s ease;';
 
     
     const chatWindow = document.createElement('div');
@@ -1305,7 +1304,21 @@ export function initChatbot({ adminWorkspace = false } = {}) {
         .chatbot-streaming::after { content:"";display:inline-block;width:2px;height:0.95em;margin-inline-start:2px;vertical-align:-0.1em;background:#dc2626;animation:chatbot-cursor-blink 1s step-end infinite; }
         @keyframes chatbot-cursor-blink { 50% { opacity: 0; } }
         #chatbot-toggle:hover { transform: translateY(-2px); box-shadow:none !important; }
-        #chatbot-toggle { overflow: visible !important; }
+        /* Center the full robot hit target over the Back to Top column. */
+        #chatbot-fab {
+            position: fixed;
+            bottom: 80px;
+            right: max(1rem, env(safe-area-inset-right));
+            width: 3rem;
+            display: flex;
+            justify-content: center;
+            z-index: 45;
+            transition: bottom 0.3s ease;
+        }
+        #chatbot-toggle { flex: none; max-width: none; overflow: visible !important; }
+        @media (max-width: 767px) {
+            #chatbot-fab { width: 48px; }
+        }
         #chatbot-close {
             display:grid;place-items:center;flex:0 0 auto;width:30px;height:30px;
             border:0;border-radius:50%;background:rgba(255,255,255,0.15);
@@ -1343,7 +1356,7 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             .chatbot-composer { padding-bottom:max(0.42rem, env(safe-area-inset-bottom, 0px)); }
             #chatbot-window .chatbot-input { font-size:1rem; }
             #chatbot-close { width:44px;height:44px;font-size:1.5rem; }
-            #chatbot-fab { right: 16px !important; bottom: 76px !important; }
+            #chatbot-fab { bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 60px); }
             #chatbot-fab button { width: 52px !important; height: 52px !important; font-size: 1.2rem !important; }
         }
         @media (pointer:coarse) {
@@ -1353,7 +1366,7 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             .chatbot-robot__eyes span, .chatbot-streaming::after, .chatbot-typing-dots i { animation:none; }
         }
         @media (max-width: 400px) {
-            #chatbot-fab { right: 12px !important; bottom: 72px !important; }
+            #chatbot-fab { bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 56px); }
             #chatbot-fab button { width: 48px !important; height: 48px !important; font-size: 1.1rem !important; }
         }
     `;

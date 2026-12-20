@@ -6,6 +6,7 @@ import {
   signOut,
   deleteUser,
   updatePassword,
+  verifyBeforeUpdateEmail,
   reauthenticateWithCredential,
   EmailAuthProvider,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -29,7 +30,7 @@ import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js
 import { watchAccountRole } from "./modules/auth.js?v=26";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
-import { initChatbot } from "./modules/chatbot.js?v=21";
+import { initChatbot } from "./modules/chatbot.js?v=22";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=7";
 import {
   getDonationCountForDonor,
@@ -144,6 +145,24 @@ const PROFILE_TEXT = {
     profileRecentDesc: "Your last recorded donation",
     profileAccountTitle: "Account Settings",
     profileAccountDesc: "Password and account controls",
+    loginEmailTitle: "Login Email",
+    changeEmail: "Change Email",
+    newEmail: "New email",
+    currentPassword: "Current password",
+    cancelEmail: "Cancel",
+    sendLink: "Send verification link",
+    sending: "Sending…",
+    emailHint: "Use Gmail or your BAUET student email.",
+    emailInstructions: "Verify the new address before using it to sign in.",
+    sameEmail: "Enter a different email address.",
+    emailSent: "Check your new inbox for a verification link. After verification, sign in again with your new email if prompted.",
+    emailUpdated: "Your login email has been updated.",
+    emailSyncError: "Could not refresh your login email. Reload the page or sign in again.",
+    emailFailed: "Could not send the verification link. Please try again.",
+    passwordError: "The current password is incorrect.",
+    emailInUse: "That email is already in use.",
+    tooManyAttempts: "Too many attempts. Try again later.",
+    partialSave: "Verification requested, but your other edits were not saved. Retry Save Changes.",
   },
   bn: {
     profileSectionPersonal: "ব্যক্তিগত ও যোগাযোগ",
@@ -152,6 +171,24 @@ const PROFILE_TEXT = {
     profileRecentDesc: "আপনার সর্বশেষ রক্তদানের তথ্য",
     profileAccountTitle: "অ্যাকাউন্ট সেটিংস",
     profileAccountDesc: "পাসওয়ার্ড ও অ্যাকাউন্ট নিয়ন্ত্রণ",
+    loginEmailTitle: "লগইন ইমেইল",
+    changeEmail: "ইমেইল পরিবর্তন",
+    newEmail: "নতুন ইমেইল",
+    currentPassword: "বর্তমান পাসওয়ার্ড",
+    cancelEmail: "বাতিল",
+    sendLink: "যাচাইয়ের লিংক পাঠান",
+    sending: "পাঠানো হচ্ছে…",
+    emailHint: "Gmail বা BAUET শিক্ষার্থী ইমেইল ব্যবহার করুন।",
+    emailInstructions: "নতুন ইমেইল দিয়ে লগইন করার আগে ঠিকানাটি যাচাই করুন।",
+    sameEmail: "অন্য একটি ইমেইল ঠিকানা দিন।",
+    emailSent: "নতুন ইমেইলের ইনবক্সে পাঠানো লিংক দিয়ে ঠিকানা যাচাই করুন। প্রয়োজনে নতুন ইমেইল দিয়ে আবার লগইন করুন।",
+    emailUpdated: "লগইন ইমেইল পরিবর্তন হয়েছে।",
+    emailSyncError: "লগইন ইমেইল হালনাগাদ করা যায়নি। পেজ রিলোড করুন বা আবার লগইন করুন।",
+    emailFailed: "যাচাইয়ের লিংক পাঠানো যায়নি। আবার চেষ্টা করুন।",
+    passwordError: "বর্তমান পাসওয়ার্ড সঠিক নয়।",
+    emailInUse: "এই ইমেইলটি ইতোমধ্যে ব্যবহৃত হচ্ছে।",
+    tooManyAttempts: "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+    partialSave: "যাচাইয়ের অনুরোধ পাঠানো হয়েছে, তবে অন্য পরিবর্তনগুলো সংরক্ষিত হয়নি। আবার সংরক্ষণ করুন।",
   },
 };
 
@@ -480,6 +517,12 @@ const authTimeout = window.setTimeout(showProfileLoadError, 4500);
 onAuthStateChanged(auth, (user) => {
   window.clearTimeout(authTimeout);
   stopProfileLoad?.();
+  if (user !== currentUser) {
+    emailChangeModal.close();
+    emailChangeForm.reset();
+    pendingProfileUpdate = null;
+    setEmailStatus("emailInstructions");
+  }
   currentUser = user;
   state.currentUser = user;
   state.currentUserRole = "member";
@@ -542,6 +585,9 @@ onAuthStateChanged(auth, (user) => {
       updateBirthdayWish(state.currentUserProfile);
       currentDonorData = { ...data, uid: user.uid };
       populateProfile(data, user.email);
+      if (data.email !== user.email || sessionStorage.getItem("bdc-email-change") === user.uid) {
+        refreshLoginEmail(user);
+      }
       profileUpgrades.show(user, data);
       refreshDonationCount();
       profileReady = true;
@@ -558,21 +604,137 @@ onAuthStateChanged(auth, (user) => {
   };
 });
 
-const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
-
+const allowedEmail = /^[a-z0-9._%+-]+@(?:gmail\.com|std\.bauet\.ac\.bd)$/i;
 const emailChangeModal = document.getElementById("email-change-modal");
 const emailChangeForm = document.getElementById("email-change-form");
-const ecNewEmailDisplay = document.getElementById("ec-new-email");
+const emailStatus = document.getElementById("profile-email-status");
+const ecNewEmail = document.getElementById("ec-new-email");
 const ecPassword = document.getElementById("ec-password");
 const ecError = document.getElementById("ec-error");
 const ecCancel = document.getElementById("ec-cancel");
-
+const ecSubmit = document.getElementById("ec-submit");
 let pendingProfileUpdate = null;
 
-ecCancel?.addEventListener("click", () => closeModal(emailChangeModal));
-emailChangeModal
-  ?.querySelector(".absolute.inset-0")
-  ?.addEventListener("click", () => closeModal(emailChangeModal));
+function profileText(key) {
+  return (PROFILE_TEXT[getCurrentLanguage()] || PROFILE_TEXT.en)[key];
+}
+
+function setEmailStatus(key) {
+  emailStatus.dataset.profileI18n = key;
+  emailStatus.textContent = profileText(key);
+}
+
+// Only Firebase Auth can confirm the new address. Never copy a proposed email
+// into the donor record or a document before the verification link is used.
+async function refreshLoginEmail(user) {
+  const previous = user.email;
+  try {
+    await user.reload();
+    if (user !== currentUser || !user.email) return;
+    const pending = sessionStorage.getItem("bdc-email-change") === user.uid;
+    if (pending && user.email === previous && user.email === currentDonorData.email) {
+      setEmailStatus("emailSent");
+      return;
+    }
+    if (!user.emailVerified) return;
+    if (user.email !== currentDonorData.email) {
+      await user.getIdToken(true);
+      if (user !== currentUser) return;
+      await update(ref(database, "donors/" + user.uid), { email: user.email });
+      if (user !== currentUser) return;
+      currentDonorData.email = user.email;
+      state.currentUserProfile.email = user.email;
+    }
+    displayEmail.textContent = user.email;
+    if (fEmail.value === previous) fEmail.value = user.email;
+    if (pending) {
+      sessionStorage.removeItem("bdc-email-change");
+      setEmailStatus("emailUpdated");
+      showToast(profileText("emailUpdated"));
+    }
+  } catch {
+    if (currentUser === user) setEmailStatus("emailSyncError");
+  }
+}
+
+window.addEventListener("focus", () => {
+  if (currentUser && sessionStorage.getItem("bdc-email-change") === currentUser.uid) {
+    refreshLoginEmail(currentUser);
+  }
+});
+
+function openEmailChange(email, changes = null) {
+  pendingProfileUpdate = changes;
+  emailChangeForm.reset();
+  ecError.hidden = true;
+  ecNewEmail.value = email;
+  emailChangeModal.showModal();
+  if (email) ecPassword.focus();
+}
+
+document.getElementById("pf-change-email").addEventListener("click", () => {
+  const draft = fEmail.value.trim();
+  openEmailChange(draft === currentUser.email ? "" : draft);
+});
+ecCancel.addEventListener("click", () => emailChangeModal.close());
+emailChangeModal.addEventListener("cancel", event => {
+  if (ecSubmit.disabled) event.preventDefault();
+});
+emailChangeModal.addEventListener("close", () => {
+  // A queued close event can arrive after the form has already reopened.
+  if (emailChangeModal.open) return;
+  emailChangeForm.reset();
+  pendingProfileUpdate = null;
+});
+
+function showEmailError(key) {
+  ecError.textContent = profileText(key);
+  ecError.hidden = false;
+}
+
+emailChangeForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const user = currentUser;
+  if (!user || ecSubmit.disabled) return;
+  const address = ecNewEmail.value.trim().toLowerCase();
+  if (!allowedEmail.test(address)) return showEmailError("emailHint");
+  if (address === user.email.toLowerCase()) return showEmailError("sameEmail");
+
+  const changes = pendingProfileUpdate;
+  ecError.hidden = true;
+  ecSubmit.disabled = ecCancel.disabled = true;
+  ecNewEmail.readOnly = ecPassword.readOnly = true;
+  ecSubmit.textContent = profileText("sending");
+  try {
+    const credential = EmailAuthProvider.credential(user.email, ecPassword.value);
+    await reauthenticateWithCredential(user, credential);
+    if (currentUser !== user) return;
+    await verifyBeforeUpdateEmail(user, address);
+    if (currentUser !== user) return;
+    sessionStorage.setItem("bdc-email-change", user.uid);
+    setEmailStatus("emailSent");
+    fEmail.value = user.email;
+    emailChangeModal.close();
+    showToast(profileText("emailSent"));
+    if (changes) await saveProfile(user, changes, true);
+  } catch (error) {
+    if (currentUser !== user) return;
+    const errors = {
+      "auth/wrong-password": "passwordError",
+      "auth/invalid-credential": "passwordError",
+      "auth/invalid-email": "emailHint",
+      "auth/email-already-in-use": "emailInUse",
+      "auth/too-many-requests": "tooManyAttempts",
+      "auth/requires-recent-login": "emailSyncError",
+    };
+    showEmailError(errors[error.code] || "emailFailed");
+  } finally {
+    ecPassword.value = "";
+    ecNewEmail.readOnly = ecPassword.readOnly = false;
+    ecSubmit.disabled = ecCancel.disabled = false;
+    ecSubmit.textContent = profileText("sendLink");
+  }
+});
 
 profileForm?.querySelectorAll(".pf-clear-date").forEach(button => {
   const dateField = document.getElementById(button.getAttribute("aria-controls"));
@@ -586,10 +748,11 @@ profileForm?.addEventListener("submit", (e) => {
   const fd = new FormData(profileForm);
 
   const newEmail = fd.get("email")?.toString().trim() || "";
-  const emailChanged = newEmail && newEmail !== currentUser.email;
+  const emailChanged = newEmail.toLowerCase() !== user.email.toLowerCase();
 
-  if (emailChanged && !gmailRegex.test(newEmail)) {
-    showToast("Only @gmail.com email addresses are accepted.", "error");
+  if (emailChanged && !allowedEmail.test(newEmail)) {
+    fEmail.focus();
+    showToast(profileText("emailHint"), "error");
     return;
   }
 
@@ -609,7 +772,6 @@ profileForm?.addEventListener("submit", (e) => {
     gender: fd.get("gender")?.toString() || currentDonorData.gender || "",
     age: Number.isNaN(fAge.valueAsNumber) ? null : fAge.valueAsNumber,
     weight: Number.isNaN(fWeight.valueAsNumber) ? null : fWeight.valueAsNumber,
-    email: emailChanged ? newEmail : currentUser.email,
   };
 
   if (!profileChanges.dateOfBirth && (currentDonorData.birthDate || currentDonorData.dob)) {
@@ -619,22 +781,33 @@ profileForm?.addEventListener("submit", (e) => {
   }
   profileChanges.isPhoneHidden = profileChanges.gender === "Female" || Boolean(currentDonorData.isPhoneHidden);
 
-  const userRef = ref(database, "donors/" + user.uid);
-  update(userRef, profileChanges)
-    .then(() => {
-      if (currentUser !== user) return;
-      currentDonorData = { ...currentDonorData, ...profileChanges };
-      state.currentUserProfile = currentDonorData;
-      showToast("Profile updated successfully!", "success");
-      updateBirthdayWish(currentDonorData);
-      populateProfile(currentDonorData, currentDonorData.email || user.email);
-      profileUpgrades.show(user, currentDonorData);
-    })
-    .catch((err) => {
-      console.error("Update failed:", err);
-      showToast("Failed to update profile.", "error");
-    });
+  if (emailChanged) {
+    openEmailChange(newEmail, profileChanges);
+    return;
+  }
+  saveProfile(user, profileChanges);
 });
+
+async function saveProfile(user, changes, verificationSent = false) {
+  const saveButton = profileForm.querySelector('button[type="submit"]');
+  saveButton.disabled = true;
+  try {
+    await update(ref(database, "donors/" + user.uid), changes);
+    if (currentUser !== user) return;
+    currentDonorData = { ...currentDonorData, ...changes, email: user.email };
+    state.currentUserProfile = currentDonorData;
+    if (!verificationSent) showToast("Profile updated successfully!");
+    updateBirthdayWish(currentDonorData);
+    populateProfile(currentDonorData, user.email);
+    profileUpgrades.show(user, currentDonorData);
+  } catch {
+    if (currentUser === user) {
+      showToast(verificationSent ? profileText("partialSave") : "Failed to update profile.", "error");
+    }
+  } finally {
+    saveButton.disabled = false;
+  }
+}
 
 profilePhotoInput?.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
@@ -758,7 +931,7 @@ certBtn?.addEventListener("click", async () => {
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
-      email: fEmail?.value || "",
+      email: currentUser.email,
       bloodGroup: fBloodGroup?.value || "",
       location: fLocation?.value || "",
       lastDonateDate: fLastDonate?.value || "",
@@ -781,7 +954,7 @@ donorCardBtn?.addEventListener("click", async () => {
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
-      email: fEmail?.value || "",
+      email: currentUser.email,
       bloodGroup: fBloodGroup?.value || "",
       location: fLocation?.value || "",
       lastDonateDate: fLastDonate?.value || "",
@@ -843,7 +1016,6 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") {
     closeModal(deleteModal);
     closeModal(changePasswordModal);
-    closeModal(emailChangeModal);
   }
 });
 

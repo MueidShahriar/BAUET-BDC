@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=159">
-    <link rel="stylesheet" href="../assets/css/profile.css?v=19">
+    <link rel="stylesheet" href="../assets/css/profile.css?v=20">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
     <meta name="description" content="Manage your donor profile at BAUET BDC.">
     <link rel="stylesheet" href="../assets/css/footer.css?v=6">
@@ -347,7 +347,7 @@
                                         <input name="email" id="profile-email" type="email" required class="pf-input" autocomplete="email"
                                             placeholder="Enter your email" aria-describedby="profile-email-hint" />
                                     </div>
-                                    <span id="profile-email-hint" class="pf-hint">Only @gmail.com addresses are accepted</span>
+                                    <span id="profile-email-hint" class="pf-hint" data-profile-i18n="emailHint">Use Gmail or your BAUET student email.</span>
                                 </div>
                                 <div class="pf-field pf-field--mobile-wide">
                                     <label for="profile-phone" class="pf-label" data-i18n="profilePhone">Phone Number</label>
@@ -500,6 +500,17 @@
                                 <span data-i18n="profileChangePassword">Change Password</span>
                             </button>
                         </div>
+                        <div class="profile-account-row">
+                            <span class="profile-account-row__icon" aria-hidden="true"><i class="fa-solid fa-envelope"></i></span>
+                            <div class="profile-account-row__text">
+                                <h3 id="profile-login-email-title" data-profile-i18n="loginEmailTitle">Login Email</h3>
+                                <p id="profile-email-status" role="status" data-profile-i18n="emailInstructions">Verify the new address before using it to sign in.</p>
+                            </div>
+                            <button id="pf-change-email" type="button" class="pf-btn" aria-haspopup="dialog" aria-controls="email-change-modal">
+                                <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                                <span data-profile-i18n="changeEmail">Change Email</span>
+                            </button>
+                        </div>
                         <div class="profile-account-row profile-account-row--danger">
                             <span class="profile-account-row__icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation"></i></span>
                             <div class="profile-account-row__text">
@@ -621,42 +632,32 @@
     </div>
 
 
-    <div id="email-change-modal" class="fixed inset-0 hidden items-center justify-center z-50">
-        <div class="absolute inset-0 bg-black/40 backdrop-blur-sm"></div>
-        <div class="profile-dialog-panel bg-white rounded-2xl shadow-2xl p-6 max-w-sm mx-4 z-10">
-            <div class="flex items-center gap-3 mb-5">
-                <div class="w-11 h-11 rounded-full bg-blue-100 flex items-center justify-center">
-                    <i class="fa-solid fa-envelope text-blue-600"></i>
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold text-gray-900">Confirm Email Change</h3>
-                    <p class="text-xs text-gray-500">Enter your password to update email</p>
-                </div>
+    <dialog id="email-change-modal" class="profile-dialog-panel bg-white rounded-2xl shadow-2xl p-6" aria-labelledby="ec-title">
+        <h3 id="ec-title" class="text-lg font-bold text-gray-900" data-profile-i18n="changeEmail">Change Email</h3>
+        <p class="text-sm text-gray-600 mb-5" data-profile-i18n="emailInstructions">Verify the new address before using it to sign in.</p>
+        <form id="email-change-form" class="grid gap-4">
+            <label class="pf-field">
+                <span class="pf-label" data-profile-i18n="newEmail">New email</span>
+                <span class="pf-control">
+                    <i class="fa-solid fa-envelope pf-control-icon" aria-hidden="true"></i>
+                    <input id="ec-new-email" type="email" required class="pf-input" autocomplete="off" aria-describedby="ec-hint">
+                </span>
+                <span id="ec-hint" class="pf-hint" data-profile-i18n="emailHint">Use Gmail or your BAUET student email.</span>
+            </label>
+            <label class="pf-field">
+                <span class="pf-label" data-profile-i18n="currentPassword">Current password</span>
+                <span class="pf-control">
+                    <i class="fa-solid fa-key pf-control-icon" aria-hidden="true"></i>
+                    <input id="ec-password" type="password" required class="pf-input" autocomplete="current-password">
+                </span>
+            </label>
+            <p id="ec-error" role="alert" class="text-sm text-red-600" hidden></p>
+            <div class="profile-dialog-actions flex justify-end gap-3 mt-1">
+                <button type="button" id="ec-cancel" class="pf-btn" data-profile-i18n="cancelEmail">Cancel</button>
+                <button type="submit" id="ec-submit" class="pf-btn pf-btn--primary" data-profile-i18n="sendLink">Send verification link</button>
             </div>
-            <form id="email-change-form" class="grid gap-4">
-                <div>
-                    <p class="text-sm text-gray-600 mb-2">New email: <strong id="ec-new-email"
-                            class="text-gray-900"></strong></p>
-                </div>
-                <div>
-                    <label for="ec-password" class="block text-sm font-medium text-gray-700 mb-1">
-                        <i class="fa-solid fa-key text-xs text-gray-400"></i> Current Password
-                    </label>
-                    <input id="ec-password" type="password" required autocomplete="current-password"
-                        class="w-full rounded-lg border-2 border-gray-100 bg-white p-2.5 text-sm shadow-sm focus:border-blue-300 focus:outline-none" />
-                </div>
-                <p id="ec-error" class="text-xs text-red-600 hidden"></p>
-                <div class="profile-dialog-actions flex justify-end gap-3 mt-1">
-                    <button type="button" id="ec-cancel"
-                        class="px-5 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 transition">Cancel</button>
-                    <button type="submit" id="ec-submit"
-                        class="px-5 py-2.5 text-white rounded-xl text-sm font-semibold transition shadow"
-                        style="background:linear-gradient(135deg,#3b82f6,#2563eb);">Update Email</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
+        </form>
+    </dialog>
 
     <div class="visitor-stats-bar" aria-live="polite">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center gap-6 sm:gap-10 flex-wrap">
@@ -683,7 +684,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/profile.js?v=61"></script>
+    <script type="module" src="../assets/js/profile.js?v=62"></script>
 </body>
 
 </html>

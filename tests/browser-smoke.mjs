@@ -8,13 +8,40 @@ import { spawn } from 'node:child_process';
 
 // All Firebase traffic is replaced with a local deterministic fixture; tests never
 // sign into, write to or require credentials for the production Firebase project.
-const donor = { uid: 'fixture', fullName: 'Fixture Donor', donorId: 'BDC-301', role: 'member', gender: 'Male', bloodGroup: 'A+', phone: '01700000000', location: 'Campus', lastDonateDate: '2024-06-01', totalDonations: 10 };
+const donor = { uid: 'fixture', email: 'fixture@example.test', fullName: 'Fixture Donor', donorId: 'BDC-301', role: 'member', gender: 'Male', bloodGroup: 'A+', phone: '01700000000', location: 'Campus', lastDonateDate: '2024-06-01', totalDonations: 10 };
 const history = Array.from({ length: 10 }, (_, i) => ({ donorId: donor.donorId, date: `2024-${String(i + 1).padStart(2, '0')}-01`, location: 'Campus', bloodGroup: 'A+' }));
 const donors = Array.from({ length: 45 }, (_, i) => ({ ...donor, donorId: `BDC-${301 + i}`, fullName: `Fixture Donor ${i + 1}`, availableForDonation: i !== 0 }));
 const documentId = 'a'.repeat(36);
 const stubs = {
     'firebase-app.js': `const app={};export const initializeApp=()=>app,getApps=()=>[app],getApp=()=>app;`,
-    'firebase-auth.js': `const user={uid:'fixture',email:'fixture@example.test',metadata:{},getIdToken:async()=> 'fixture',getIdTokenResult:async()=>({authTime:'fixture'})};const auth={currentUser:user};export const getAuth=()=>auth,onAuthStateChanged=(a,fn)=>{queueMicrotask(()=>fn(user));return ()=>{};},signOut=async()=>{},deleteUser=async()=>{},updatePassword=async()=>{},reauthenticateWithCredential=async()=>{},EmailAuthProvider={credential:()=>({})},signInWithEmailAndPassword=async()=>({user}),sendPasswordResetEmail=async()=>{},createUserWithEmailAndPassword=async()=>({user}),updateEmail=async()=>{},verifyBeforeUpdateEmail=async()=>{};`,
+    'firebase-auth.js': `
+        const user = {
+            uid: 'fixture', email: 'fixture@example.test', metadata: {},
+            getIdToken: async () => 'fixture',
+            getIdTokenResult: async () => ({authTime:'fixture'}),
+            async reload() {
+                if (!window.__verifiedEmail) return;
+                this.email = window.__verifiedEmail;
+                this.emailVerified = true;
+            }
+        };
+        const auth = {currentUser: user};
+        export const getAuth = () => auth;
+        export const onAuthStateChanged = (a, fn) => {queueMicrotask(() => fn(user)); return () => {};};
+        export const EmailAuthProvider = {credential: (email, password) => ({email, password})};
+        export async function reauthenticateWithCredential(account, credential) {
+            if (credential.email !== account.email || credential.password !== 'fixture-password') {
+                throw {code: 'auth/invalid-credential'};
+            }
+            window.__reauthenticated = true;
+        }
+        export async function verifyBeforeUpdateEmail(account, email) {
+            if (!window.__reauthenticated || account !== user) throw Error('Reauthentication required');
+            window.__verificationTarget = email;
+        }
+        export const signOut=async()=>{},deleteUser=async()=>{},updatePassword=async()=>{},
+            signInWithEmailAndPassword=async()=>({user}),sendPasswordResetEmail=async()=>{},
+            createUserWithEmailAndPassword=async()=>({user});`,
     'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':false,'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}}}; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
     'firebase-app-check.js': `export const initializeAppCheck=()=>({}),ReCaptchaV3Provider=class{},getToken=async()=>({token:'fixture'});`,
     'firebase-analytics.js': `export const getAnalytics=()=>({}),isSupported=async()=>false;`
@@ -82,7 +109,7 @@ try {
     await navigate('/pages/profile.html', 'document.querySelector("#donation-timeline")?.children.length === 8 && !document.querySelector("#profile-upgrades").hidden');
     await viewports('Profile');
     // Horizontal overflow checks miss sticky cards covering the next row on scroll.
-    for (const width of [320, 390, 768, 1024, 1280, 1440, 1920]) {
+    for (const width of [320, 390, 430, 640, 767, 768, 1024, 1280, 1440, 1920]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
         const fields = await evaluate(`[...document.querySelectorAll('.profile-editor select')].map(select => {
             const style = getComputedStyle(select);
@@ -107,9 +134,43 @@ try {
             await new Promise(requestAnimationFrame);
             return notifications.getBoundingClientRect().top - settings.getBoundingClientRect().bottom;
         })()`);
+        const offset = await evaluate(`(() => {
+            const robot = document.querySelector('#chatbot-toggle .chatbot-robot').getBoundingClientRect();
+            const top = document.querySelector('#back-to-top').getBoundingClientRect();
+            return Math.abs(robot.x + robot.width / 2 - top.x - top.width / 2);
+        })()`);
+        assert.ok(offset < 1, `Floating controls misaligned by ${offset}px at ${width}px`);
         assert.ok(gap > 0, `Account Settings overlaps notifications at ${width}px (gap: ${gap}px)`);
     }
     await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
+    await evaluate('document.querySelector("#pf-change-email").click()');
+    await waitFor('document.querySelector("#email-change-modal").open');
+    for (const width of [320, 390, 1440]) {
+        await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+        const fits = await evaluate(`(() => {
+            const dialog = document.querySelector('#email-change-modal');
+            const box = dialog.getBoundingClientRect();
+            const buttons = [...dialog.querySelectorAll('button')].map(button => button.getBoundingClientRect());
+            return box.left >= 0 && box.right <= innerWidth && dialog.scrollWidth <= dialog.clientWidth &&
+                buttons.every(button => button.width > 0 && button.left >= box.left && button.right <= box.right);
+        })()`);
+        assert.ok(fits, `Email dialog controls overflow at ${width}px`);
+    }
+    await evaluate('document.querySelector("#ec-cancel").click()');
+    await waitFor('!document.querySelector("#email-change-modal").open');
+    await evaluate(`document.querySelector('#profile-email').value = 'new@std.bauet.ac.bd';
+        document.querySelector('#profile-notes').value = 'Updated notes';
+        document.querySelector('#profile-form').requestSubmit();`);
+    await waitFor('document.querySelector("#email-change-modal").open && document.querySelector("#ec-new-email").value === "new@std.bauet.ac.bd"');
+    await evaluate('document.querySelector("#ec-password").value = "wrong"; document.querySelector("#email-change-form").requestSubmit()');
+    await waitFor('!document.querySelector("#ec-error").hidden');
+    assert.ok(await evaluate('!window.__verificationTarget && !window.__fixtureUpdates?.email'));
+    await evaluate('document.querySelector("#ec-password").value = "fixture-password"; document.querySelector("#email-change-form").requestSubmit()');
+    await waitFor('window.__verificationTarget === "new@std.bauet.ac.bd" && window.__fixtureUpdates?.notes === "Updated notes"');
+    assert.equal(await evaluate('document.querySelector("#profile-display-email").textContent'), donor.email);
+    assert.ok(await evaluate('!window.__fixtureUpdates.email'));
+    await evaluate('window.__verifiedEmail = window.__verificationTarget; window.dispatchEvent(new Event("focus"))');
+    await waitFor('window.__fixtureUpdates.email === "new@std.bauet.ac.bd" && document.querySelector("#profile-display-email").textContent === window.__verifiedEmail');
     await evaluate('document.querySelector("#donor-available").click()');
     await waitFor('window.__fixtureUpdates?.availableForDonation === false');
     await evaluate('document.querySelector("#donor-reminder").click()');
@@ -136,11 +197,11 @@ try {
     await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     await waitFor('navigator.onLine && !document.documentElement.classList.contains("is-offline")');
     await evaluate('navigator.serviceWorker.controller.postMessage({type:"REFRESH_PUBLIC_SHELL"})');
-    await waitFor('(async()=>!!(await(await caches.open("bdc-runtime-v408")).match("/offline.html")))()');
+    await waitFor('(async()=>!!(await(await caches.open("bdc-runtime-v409")).match("/offline.html")))()');
     await navigate(`/pages/verify.html?id=${documentId}`, 'document.querySelector("#verify-result").dataset.state === "valid"');
     await viewports('Verification');
     assert.ok(await evaluate('document.querySelector("#verify-result").textContent.includes("Fixture Donor")'));
-    console.log('Passed 12 responsive viewport checks, preferences, timeline, achievements, analytics, pagination, network recovery and document verification.');
+    console.log('Passed responsive checks, card and control alignment, verified email changes, preferences, timeline, achievements, analytics, pagination, network recovery and document verification.');
 } finally {
     socket?.close();
     chrome?.kill();
