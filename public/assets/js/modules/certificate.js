@@ -1,10 +1,9 @@
+import { issueVerifiedDocument, verificationData, appendVerification } from "./document-verification.js";
 import { loadJsPdf } from './pdf-report.js?v=2';
 
 import { t } from './language-ui.js?v=9';
-import { readPublicRecords } from './public-records.js?v=5';
 import {
     formatPhoneForDisplay,
-    getDonationCountForDonor,
     getDonorEligibilityStatus,
     getInitials,
     normalizeDonorId,
@@ -82,12 +81,6 @@ function prepareSignature(image) {
 }
 
 /** Total donations: the larger of the saved total and the logged donations. */
-async function resolveDonationTotal(donorData, recentDonations) {
-    const records = recentDonations ?? await readPublicRecords('recent-donations').catch(() => null);
-    const savedTotal = getDonationCountForDonor(donorData);
-    const loggedTotal = getDonationCountForDonor(donorData, records ?? []);
-    return records || donorData.totalDonations != null ? String(Math.max(savedTotal, loggedTotal)) : '—';
-}
 
 /* ---------- drawing helpers ---------- */
 
@@ -146,17 +139,18 @@ function drawImageCover(ctx, image, x, y, width, height) {
 /* ---------- certificate ---------- */
 
 export async function generateCertificate(donorData, recentDonations) {
+    const verification = await issueVerifiedDocument('certificate');
+    donorData = verificationData(donorData, verification);
     const canvas = document.createElement('canvas');
     canvas.width = 1200;
     canvas.height = 850;
-    const [logo, signature, total] = await Promise.all([
+    const [logo, signature] = await Promise.all([
         loadArtwork(certificateLogoUrl).then(image => image || loadArtwork(logoUrl)),
         loadArtwork(signatureUrl),
-        resolveDonationTotal(donorData, recentDonations),
         loadDocumentFonts(),
     ]);
-    drawCertificate(canvas, donorData, { logo, signature: signature ? prepareSignature(signature) : null, total });
-    return canvas;
+    drawCertificate(canvas, donorData, { logo, signature: signature ? prepareSignature(signature) : null, total: String(verification.total) });
+    return appendVerification(canvas, verification);
 }
 
 function drawCorner(ctx, x, y, sx, sy, color) {
@@ -349,10 +343,10 @@ function drawCertificate(canvas, donorData, { logo, signature, total }) {
     ctx.fillStyle = gold;
     ctx.fillRect(180, 752, 220, 1.5);
     ctx.fillRect(800, 752, 220, 1.5);
-    drawText(ctx, formatDocumentDate(new Date()), 910, 738, { font: 'bold 22px Georgia, serif', color: ink, align: 'center' });
+    drawText(ctx, formatDocumentDate(donorData.verificationIssuedAt || new Date()), 910, 738, { font: 'bold 22px Georgia, serif', color: ink, align: 'center' });
     drawText(ctx, 'Authorized Signature', 290, 776, { font: `600 15px ${SANS}`, color: muted, align: 'center' });
     drawText(ctx, 'Date Issued', 910, 776, { font: `600 15px ${SANS}`, color: muted, align: 'center' });
-    drawText(ctx, `Certificate ID: ${generateCertificateId(donorData)}`, 910, 797, { font: '12px monospace', color: muted, align: 'center', maxWidth: 300 });
+    drawText(ctx, `Certificate ID: ${donorData.verificationId || generateCertificateId(donorData)}`, 910, 797, { font: '12px monospace', color: muted, align: 'center', maxWidth: 300 });
 }
 
 function generateCertificateId(donorData) {
@@ -444,7 +438,7 @@ export async function showCertificateModal(donorData, recentDonations) {
         const content = showModal(t('certTitle'), `
             <div class="document-sheet">
                 <div class="document-preview">
-                    <img src="${canvas.toDataURL('image/png')}" alt="${t('certTitle')}" width="1200" height="850">
+                    <img src="${canvas.toDataURL('image/png')}" alt="${t('certTitle')}" width="${canvas.width}" height="${canvas.height}">
                 </div>
                 <div class="document-actions">
                     <button type="button" class="document-action" data-document-action="share">
@@ -460,7 +454,7 @@ export async function showCertificateModal(donorData, recentDonations) {
         content.querySelector('[data-document-action="share"]').addEventListener('click', () => shareCertificate(canvas, name));
     } catch (error) {
         console.error('Error generating certificate:', error);
-        showModal(t('certTitle'), `<p>${t('certPreviewError')}</p>`);
+        showModal(t('certTitle'), `<p>${escapeMarkup(error.message || t('certPreviewError'))}</p>`);
     }
 }
 
@@ -724,12 +718,14 @@ async function renderDonorCardCanvas(card, photoSrc, scale = 3) {
     return canvas;
 }
 
-export function showDonorCardModal(donorData, containerEl, { recentDonations } = {}) {
+export async function showDonorCardModal(donorData, containerEl, { recentDonations } = {}) {
+    const verification = await issueVerifiedDocument('card');
+    donorData = verificationData(donorData, verification);
     const card = getDonorDocument(donorData);
     const markup = `
         <div class="donor-document">
             <button type="button" id="donor-card-photo-area" class="donor-document__preview is-loading" aria-label="${t('profileUploadPhoto')}">
-                <img id="donor-card-image" alt="${escapeMarkup(`${t('profileDonorCard')}: ${card.name}`)}" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" hidden>
+                <img id="donor-card-image" alt="${escapeMarkup(`${t('profileDonorCard')}: ${card.name}`)}" width="${CARD_WIDTH}" height="${CARD_HEIGHT + Math.round(CARD_WIDTH * .24)}" hidden>
                 <span class="donor-document__spinner" aria-hidden="true"></span>
             </button>
             <div class="document-actions">
@@ -757,16 +753,13 @@ export function showDonorCardModal(donorData, containerEl, { recentDonations } =
     let photo = donorData.profilePhoto || '';
     let renderId = 0;
 
-    const totalReady = resolveDonationTotal(donorData, recentDonations).then(total => {
-        card.total = total;
-    });
+    card.total = String(verification.total);
 
     async function renderPreview() {
         const id = ++renderId;
         preview.classList.add('is-loading');
         try {
-            await totalReady;
-            const canvas = await renderDonorCardCanvas(card, photo, 2);
+            const canvas = await appendVerification(await renderDonorCardCanvas(card, photo, 2), verification);
             if (id !== renderId) return;
             previewImage.src = canvas.toDataURL('image/png');
             previewImage.hidden = false;
@@ -806,8 +799,7 @@ export function showDonorCardModal(donorData, containerEl, { recentDonations } =
     download.addEventListener('click', async () => {
         download.disabled = true;
         try {
-            await totalReady;
-            const canvas = await renderDonorCardCanvas(card, photo, 3);
+            const canvas = await appendVerification(await renderDonorCardCanvas(card, photo, 3), verification);
             const link = document.createElement('a');
             link.download = `Donor_Card_${card.name.replace(/\s+/g, '_')}.png`;
             link.href = canvas.toDataURL('image/png');

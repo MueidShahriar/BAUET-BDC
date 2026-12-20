@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /chat
+Sitemap: https://blood-donation-community.vercel.app/sitemap.xml

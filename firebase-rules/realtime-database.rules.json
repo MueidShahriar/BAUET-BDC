@@ -60,6 +60,7 @@
       "$other": { ".validate": false }
     },
     "recentDonations": {
+      ".indexOn": ["donorId", "date"],
       ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))"
     },
@@ -156,13 +157,28 @@
       ".write": false
     },
     "donors": {
+      ".indexOn": ["donationReminderEnabled", "bloodGroup"],
       ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid && (!newData.exists() || ((!data.exists() && newData.child('role').val() === 'member' && !newData.child('isActive').exists() && newData.child('totalDonations').val() === 0) || (data.exists() && newData.child('role').val() === data.child('role').val() && newData.child('isActive').val() === data.child('isActive').val() && newData.child('totalDonations').val() === data.child('totalDonations').val() && newData.child('donorId').val() === data.child('donorId').val())))",
+        "availableForDonation": { ".validate": "newData.isBoolean()" },
+        "donationReminderEnabled": { ".validate": "newData.isBoolean()" },
+        "isPhoneHidden": { ".validate": "newData.isBoolean() || newData.val() === data.val()" },
         "donorId": {
           ".validate": "newData.isString()"
+        }
+      }
+    },
+    "donorAlerts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$alert": {
+          "read": {
+            ".write": "auth != null && auth.uid === $uid && data.exists() && newData.val() === true",
+            ".validate": "newData.isBoolean()"
+          }
         }
       }
     },

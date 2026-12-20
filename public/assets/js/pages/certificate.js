@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { firebaseConfig } from "../modules/firebase-config.js";
-import { initVisitorTracker } from "../modules/visitor-tracker.js";
+import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
 import { finishPreloader as hideLoader } from "../modules/preloader.js?v=13";
 
 const app = initializeApp(firebaseConfig);
@@ -26,7 +26,7 @@ onAuthStateChanged(auth, (user) => {
         hideLoader();
 
         try {
-            const { generateCertificate, downloadCertificate, shareCertificate } = await import('../modules/certificate.js?v=9');
+            const { generateCertificate, downloadCertificate, shareCertificate } = await import('../modules/certificate.js?v=10');
             const donorData = { ...data, email: user.email, uid: user.uid };
             donorName = donorData.fullName || 'Donor';
 
@@ -35,7 +35,7 @@ onAuthStateChanged(auth, (user) => {
 
             document.getElementById('cert-content')?.classList.remove('hidden');
             const previewImg = document.getElementById('cert-preview-img');
-            if (previewImg) previewImg.src = imgUrl;
+            if (previewImg) { previewImg.src = imgUrl; previewImg.width = certCanvas.width; previewImg.height = certCanvas.height; }
 
             document.getElementById('cert-download-btn')?.addEventListener('click', () => {
                 if (certCanvas) downloadCertificate(certCanvas, donorName);
@@ -45,8 +45,11 @@ onAuthStateChanged(auth, (user) => {
             });
         } catch (err) {
             console.error('Certificate error:', err);
-            document.getElementById('cert-content').innerHTML =
-                '<p class="text-center text-red-600 font-semibold py-8">Failed to generate certificate. Please try again.</p>';
+            const content = document.getElementById('cert-content');
+            const message = document.createElement('p');
+            message.className = 'text-center text-red-600 font-semibold py-8';
+            message.textContent = err.message || 'Failed to generate certificate. Please try again.';
+            content.replaceChildren(message);
             document.getElementById('cert-content')?.classList.remove('hidden');
         }
     }, { onlyOnce: true });

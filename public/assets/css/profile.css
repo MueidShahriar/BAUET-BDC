@@ -1461,3 +1461,44 @@ textarea.pf-input {
 @media (prefers-reduced-motion: reduce) {
     .profile-main { --profile-skeleton-animation: none; }
 }
+
+#profile-upgrades { display: grid; gap: 18px; }
+#profile-upgrades[hidden] { display: none; }
+.donor-preferences { display: grid; gap: 0; }
+.donor-preference-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #f1e6e6; margin: 0; }
+.donor-preference-row:first-child { padding-top: 0; }
+.donor-preference-row:last-child { border: 0; padding-bottom: 0; }
+.donor-preference-row strong, .donor-preference-row small { display: block; }
+.donor-preference-row small, .donor-muted, .donor-alert small { color: #6b6264; font-size: .82rem; margin-top: 4px; }
+.donor-preference-row input[role="switch"] { appearance: none; flex: 0 0 46px; width: 46px; height: 26px; border-radius: 20px; background: #b6a6a8; position: relative; cursor: pointer; transition: background .18s; }
+.donor-preference-row input[role="switch"]::before { content: ''; position: absolute; width: 20px; height: 20px; border-radius: 50%; background: white; left: 3px; top: 3px; transition: transform .18s; }
+.donor-preference-row input:checked { background: #be123c; }
+.donor-preference-row input:checked::before { transform: translateX(20px); }
+.donor-preference-row input:disabled { opacity: .6; cursor: not-allowed; }
+.donor-preference-row select, .donor-analytics-heading select { max-width: 100%; border: 1px solid #e7cdd2; border-radius: 8px; background: #fff; padding: 7px 10px; color: #781832; font-size: .85rem; }
+.donor-achievements { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 10px; }
+.donor-achievement { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 14px 6px; border-radius: 12px; border: 1px solid #e9e2e3; color: #777; background: #faf8f8; }
+.donor-achievement.earned { color: #9f1239; background: #fff1f2; border-color: #fecdd3; }
+.donor-achievement i { font-size: 1.45rem; }
+.donor-achievement strong { font-size: .8rem; }
+.donor-achievement small { font-size: .72rem; }
+.donor-analytics-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; font-size: .87rem; }
+.donor-month-chart { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 4px; margin-top: 16px; }
+.donor-chart-column { display: grid; gap: 4px; text-align: center; color: #6b6264; font-size: .68rem; }
+.donor-chart-track { display: flex; align-items: end; height: 95px; border-radius: 5px; background: #fce7ed; overflow: hidden; }
+.donor-chart-track > span { background: #be123c; width: 100%; border-radius: 5px; min-height: 0; }
+.donor-timeline { padding: 0; list-style: none; margin: 12px 0 0; }
+.donor-timeline li { display: flex; position: relative; gap: 12px; padding: 0 0 18px; align-items: start; }
+.donor-timeline li:not(:last-child)::before { position: absolute; content: ''; left: 15px; top: 30px; bottom: 0; border-left: 2px solid #fecdd3; }
+.donor-history-dot { flex: 0 0 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: #be123c; background: #ffe4e6; }
+.donor-timeline p, .donor-alert p { margin: 3px 0 0; color: #63585c; font-size: .85rem; overflow-wrap: anywhere; }
+.donor-more, .donor-alert button { border: 1px solid #f3b6c1; background: #fff1f2; color: #9f1239; padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: .8rem; }
+.donor-alert { display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 12px; margin-bottom: 8px; background: #fff5f5; border: 1px solid #f5d6dd; border-radius: 10px; }
+@media (max-width: 420px) { .donor-preference-row { gap: 8px; } .donor-preference-row select { max-width: 132px; } .donor-chart-column { font-size: .58rem; } .donor-month-chart { gap: 2px; } .donor-achievements { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+@container profile (min-width: 52rem) {
+  .profile-workspace:has(> #profile-upgrades:not([hidden])) { grid-template-areas: "recent recent" "editor account" "upgrades upgrades"; }
+  .profile-workspace:has(> #profile-upgrades:not([hidden])):has(> .profile-request-notifications:not([hidden])) { grid-template-areas: "notice notice" "recent recent" "editor account" "upgrades upgrades"; }
+  #profile-upgrades { grid-area: upgrades; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  #profile-upgrades > section:last-child { grid-column: 1 / -1; }
+}

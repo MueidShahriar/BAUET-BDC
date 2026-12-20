@@ -1,0 +1,95 @@
+const { test, mock } = require('node:test');
+const assert = require('node:assert/strict');
+
+const data = {
+    donors: {
+        member: { donorId: 'BDC-301', fullName: 'Test Donor', bloodGroup: 'A+', phone: '01234567890', totalDonations: 2, lastDonateDate: '2020-10-31', donationReminderEnabled: true },
+        hidden: { donorId: 'BDC-302', fullName: 'Hidden Donor', phone: '01900000000', isPhoneHidden: true },
+        paused: { donorId: 'BDC-303', fullName: 'Paused Donor', phone: '01800000000', availableForDonation: false },
+    },
+    recentDonations: { a: { donorId: 301, date: '2020-10-31', location: 'Campus' }, b: { donorId: 'bdc 301', date: '2019-01-01' }, c: { donorId: 'BDC-302', date: '2021-01-01' } }
+};
+const read = path => path.split('/').reduce((node, key) => node?.[key], data) ?? null;
+function write(path, value) {
+    const keys = path.split('/');
+    const last = keys.pop();
+    const parent = keys.reduce((node, key) => node[key] ||= {}, data);
+    parent[last] = value;
+}
+const snapshot = value => ({ val: () => structuredClone(value) });
+const db = { ref(path) {
+    return {
+        get: async () => snapshot(read(path)),
+        transaction: async callback => {
+            const next = callback(structuredClone(read(path)));
+            if (next !== undefined) write(path, next);
+            return { committed: next !== undefined, snapshot: snapshot(read(path)) };
+        },
+        orderByChild(child) { return { equalTo(value) { return { get: async () => snapshot(Object.fromEntries(Object.entries(read(path) || {}).filter(([, item]) => item[child] === value))) }; } }; }
+    };
+} };
+
+mock.method(require('firebase-admin/database'), 'getDatabase', () => db);
+mock.method(require('firebase-admin/auth'), 'getAuth', () => ({ verifyIdToken: async token => {
+    if (!/^member-\d+$/.test(token)) throw Error('Unauthorized');
+    return { uid: 'member', auth_time: Number(token.split('-')[1]) };
+} }));
+mock.method(require('../blood-request-service'), 'getAdminApp', () => ({}));
+const { nextReminderDate, normalizeId, todayInDhaka } = require('../donor-services');
+const app = require('../backend');
+
+test('date arithmetic and legacy identifiers', () => {
+    assert.equal(nextReminderDate('2024-10-31'), '2025-02-28');
+    assert.equal(nextReminderDate('2023-10-31'), '2024-02-29');
+    assert.equal(nextReminderDate('invalid'), null);
+    assert.equal(todayInDhaka(new Date('2026-12-20T20:00:00Z')), '2026-12-21');
+    assert.equal(normalizeId('bdc 0301'), 'BDC-301');
+    assert.equal(normalizeId('invalid'), '');
+});
+
+test('private history, idempotent reminders, device alerts, document verification and public contact privacy', async () => {
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    async function call(path, token, body) {
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+        const response = await fetch(origin + path, { method: body === undefined ? 'GET' : 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body) });
+        assert.ok(response.headers.get('x-request-id'));
+        return { status: response.status, data: await response.json() };
+    }
+    try {
+        assert.equal((await call('/api/health?deep=true')).data.database, 'reachable');
+        assert.equal((await call('/api/donor/history')).status, 401);
+        const history = await call('/api/donor/history', 'member-1');
+        assert.equal(history.status, 200);
+        assert.equal(history.data.records.length, 2);
+        await call('/api/donor/reminder', 'member-1', {});
+        await call('/api/donor/reminder', 'member-1', {});
+        assert.equal(Object.keys(data.donorAlerts.member).length, 1);
+        await call('/api/donor/session', 'member-1', { device: '11111111-1111-1111-1111-111111111111' });
+        assert.equal(Object.keys(data.donorAlerts.member).length, 1);
+        await call('/api/donor/session', 'member-2', { device: '22222222-2222-2222-2222-222222222222' });
+        await call('/api/donor/session', 'member-2', { device: '22222222-2222-2222-2222-222222222222' });
+        assert.equal(Object.values(data.donorAlerts.member).filter(alert => alert.type === 'login').length, 1);
+        const issued = await call('/api/donor/documents', 'member-2', { type: 'certificate' });
+        assert.equal(issued.status, 200);
+        const repeated = await call('/api/donor/documents', 'member-2', { type: 'certificate' });
+        assert.equal(issued.data.id, repeated.data.id);
+        const verified = await call(`/api/verify-document/${issued.data.id}`);
+        assert.equal(verified.status, 200);
+        assert.equal(verified.data.name, 'Test Donor');
+        assert.equal(verified.data.total, 2);
+        assert.equal(verified.data.uid, undefined);
+        assert.equal(verified.data.phone, undefined);
+        data.donors.member.isActive = false;
+        assert.equal((await call(`/api/verify-document/${issued.data.id}`)).status, 404);
+        const page = await call('/api/public/donors?limit=2&offset=1');
+        assert.equal(page.status, 200);
+        assert.equal(page.data.total, 3);
+        assert.equal(page.data.records.length, 2);
+        assert.equal(page.data.nextOffset, null);
+        assert.ok(page.data.records.every(record => !record.phone));
+        assert.equal((await call('/api/donor/reminders/run')).status, 401);
+    } finally { await new Promise(resolve => server.close(resolve)); }
+});

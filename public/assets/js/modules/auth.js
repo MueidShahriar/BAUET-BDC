@@ -4,7 +4,7 @@ import { t } from './language-ui.js?v=9';
 import { getDefaultAvatarImageUrl } from './utils.js?v=1';
 import { updateBirthdayWish } from './birthday-wish.js?v=7';
 import { getFriendlyAuthError } from './auth-errors.js?v=2';
-import { syncAdminNavbar } from './header.js?v=21';
+import { syncAdminNavbar } from './header.js?v=22';
 
 const ROLE_CHECK_TIMEOUT_MS = 10000;
 

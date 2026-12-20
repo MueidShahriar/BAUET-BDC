@@ -9,12 +9,12 @@ import {
 
 import { firebaseConfig } from "../modules/firebase-config.js";
 import { initPreloader } from "../modules/preloader.js?v=13";
-import { initHeader, initMobileMenu } from "../modules/header.js?v=21";
+import { initHeader, initMobileMenu } from "../modules/header.js?v=22";
 import { initBackToTop } from "../modules/back-to-top.js?v=11";
 import { closeModal } from "../modules/modals.js";
 import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=27";
 import { initLanguageSystem } from "../modules/language-ui.js?v=9";
-import { initVisitorTracker } from "../modules/visitor-tracker.js";
+import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
 import { escapeHtml } from "../modules/utils.js?v=1";
 import {
     COMMITTEE_ROOT, COMMITTEE_STAT_FIELDS, buildCommitteeTree, getInitials,

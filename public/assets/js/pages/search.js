@@ -12,16 +12,16 @@ import {
 import { firebaseConfig } from "../modules/firebase-config.js";
 import state from "../modules/state.js";
 import { initPreloader } from "../modules/preloader.js?v=13";
-import { initHeader, initMobileMenu } from "../modules/header.js?v=21";
+import { initHeader, initMobileMenu } from "../modules/header.js?v=22";
 import { initFloatObserver } from "../modules/float-observer.js";
 import { initBackToTop } from "../modules/back-to-top.js?v=11";
 import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
 import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=9";
-import { initVisitorTracker } from "../modules/visitor-tracker.js";
+import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
 import { buildDonorIndex, normalizeBloodGroup } from "../modules/utils.js?v=1";
-import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=45";
-import { watchPublicRecords } from "../modules/public-records.js?v=5";
+import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=46";
+import { watchPublicRecords } from "../modules/public-records.js?v=6";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);

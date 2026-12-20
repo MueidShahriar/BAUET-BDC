@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff9f7; color: #301622; font-family: Inter, system-ui, sans-serif; min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.verify-card { width: min(100%, 620px); background: white; border: 1px solid #f2d7dd; border-radius: 20px; box-shadow: 0 14px 40px #8c214412; padding: clamp(20px, 5vw, 38px); }
+.verify-brand { display: flex; align-items: center; gap: 12px; color: #8c2144; font-weight: 800; text-decoration: none; }
+h1 { font-size: clamp(1.5rem,4vw,2rem); color: #a51636; margin: 24px 0; }
+label { font-weight: 600; display: block; margin-bottom: 8px; }
+form > div { display: flex; gap: 8px; }
+input { min-width: 0; flex: 1; border: 1px solid #e2c1cb; border-radius: 8px; padding: 10px; font: inherit; }
+button { background: #be123c; border: 0; color: white; padding: 10px 16px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+#verify-result { margin-top: 20px; overflow-wrap: anywhere; }
+#verify-result[data-state="valid"] { background: #effaf3; color: #166534; padding: 16px; border-radius: 12px; }
+#verify-result[data-state="error"] { background: #fff1f2; color: #9f1239; padding: 16px; border-radius: 12px; }
+dl { margin-bottom: 0; display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; font-size: .9rem; }
+dd { margin: 0; font-weight: 600; }
+.verify-note { font-size: .8rem; line-height: 1.6; color: #6b5961; margin-bottom: 0; }
+body { grid-template-columns: minmax(0, 1fr); }
+.verify-card { min-width: 0; justify-self: center; }
+form > div { min-width: 0; }
+input { width: 0; }

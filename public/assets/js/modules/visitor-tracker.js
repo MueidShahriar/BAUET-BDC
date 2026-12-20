@@ -4,7 +4,7 @@ import {
     ref, onValue, set, runTransaction,
     onDisconnect
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { initDonorActivity } from './donor-activity.js';
+import { initDonorActivity } from './donor-activity.js?v=2';
 
 const PRESENCE_ACTIVE_WINDOW_MS = 45000;
 const PRESENCE_HEARTBEAT_MS = 15000;

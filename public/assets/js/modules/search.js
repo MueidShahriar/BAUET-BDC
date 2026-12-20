@@ -58,7 +58,8 @@ function getEligibilityMeta(lastDonateDate) {
 
 function renderDonorCard(d, isAdminSearch) {
     const isInactive = !isDonorActive(d);
-    const hideInactiveContact = isInactive && !isAdminSearch;
+    const unavailable = d.availableForDonation === false;
+    const hideInactiveContact = (isInactive || unavailable) && !isAdminSearch;
     const lastDate = formatDate(d.lastDonateDate, '-');
     const donorName = getTextValue(d.fullName || d.name, 'Unknown Donor');
     const bloodGroup = getTextValue(d.bloodGroup, '—');
@@ -66,8 +67,8 @@ function renderDonorCard(d, isAdminSearch) {
     const rawPhone = getTextValue(d.phone, '—');
     const phone = formatPhoneForDisplay(rawPhone);
     const phoneNumber = rawPhone.replace(/[^+\d]/g, '');
-    const contactNote = hideInactiveContact ? 'Contact Admin' : getTextValue(d.publicComment, 'Contact Admin');
-    const eligibility = getEligibilityMeta(d.lastDonateDate);
+    const contactNote = unavailable && !isAdminSearch ? 'Temporarily unavailable · Contact Admin' : hideInactiveContact ? 'Contact Admin' : getTextValue(d.publicComment, 'Contact Admin');
+    const eligibility = unavailable ? { className: 'donor-status-indicator--unknown', tooltip: 'Donor is temporarily unavailable.' } : getEligibilityMeta(d.lastDonateDate);
     const statusDot = `
         <button type="button"
             class="donor-status-indicator ${eligibility.className}"
@@ -174,6 +175,10 @@ export function setSearchLoading(isLoading) {
     state.searchLoaderEl.setAttribute('aria-hidden', String(!isLoading));
 }
 
+const SEARCH_PAGE_SIZE = 20;
+let searchPage = 1;
+let previousSearch = '';
+
 function renderSearchResults(searchResults, matches, isAdminSearch) {
     const total = state.donorsList.length;
     let summary = '';
@@ -202,8 +207,17 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
         });
         const count = filteredDonors.length;
         const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div>`;
-        const cards = filteredDonors.map(donor => renderDonorCard(donor, isAdminSearch));
-        searchResults.innerHTML = summary + header + cards.join('');
+        const pages = Math.max(1, Math.ceil(count / SEARCH_PAGE_SIZE));
+        searchPage = Math.min(searchPage, pages);
+        const offset = (searchPage - 1) * SEARCH_PAGE_SIZE;
+        const cards = filteredDonors.slice(offset, offset + SEARCH_PAGE_SIZE).map(donor => renderDonorCard(donor, isAdminSearch));
+        searchResults.innerHTML = summary + header + cards.join('') + (pages > 1 ? `<nav class="record-pagination" aria-label="Donor results pagination"><button type="button" data-page="${searchPage - 1}" ${searchPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${searchPage} of ${pages}</span><button type="button" data-page="${searchPage + 1}" ${searchPage === pages ? 'disabled' : ''}>Next</button></nav>` : '');
+        searchResults.querySelectorAll('.record-pagination button').forEach(button => button.addEventListener('click', () => {
+            searchPage = Number(button.dataset.page);
+            renderSearchResults(searchResults, matches, isAdminSearch);
+            searchResults.scrollIntoView({ block: 'start', behavior: 'instant' });
+            searchResults.querySelector('.record-pagination button:not(:disabled)')?.focus({ preventScroll: true });
+        }));
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
 }
@@ -220,6 +234,8 @@ export function runSearch() {
     const phoneQuery = normalizePhone(searchPhone?.value);
     const gender = String(searchGender?.value || '').trim().toLowerCase();
     const showEligibleOnly = eligibleOnlyCheckbox?.checked;
+    const query = JSON.stringify([blood, phoneQuery, gender, showEligibleOnly, isAdminSearch]);
+    if (query !== previousSearch) { searchPage = 1; previousSearch = query; }
     if (blood === 'select') {
         renderSearchResults(searchResults, null, isAdminSearch);
         return;
@@ -233,7 +249,7 @@ export function runSearch() {
         filtered = filtered.filter(d => String(d.gender || '').trim().toLowerCase() === gender);
     }
     if (showEligibleOnly) {
-        filtered = filtered.filter(d => isDonorActive(d) && isDonorEligible(d.lastDonateDate));
+        filtered = filtered.filter(d => isDonorActive(d) && d.availableForDonation !== false && isDonorEligible(d.lastDonateDate));
     }
     renderSearchResults(searchResults, filtered, isAdminSearch);
 }

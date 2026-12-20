@@ -69,8 +69,10 @@ People who need blood can find willing donors by blood group and area, or send a
       <h3>🪪 Donor profiles</h3>
       <ul>
         <li>Register and manage your donor profile</li>
-        <li>Eligibility status and next eligible date</li>
-        <li>Download a digital donor card and certificate</li>
+        <li>Eligibility status, availability, contact privacy and donation reminders</li>
+        <li>Achievement badges, monthly analytics and donation timeline</li>
+        <li>New-browser sign-in notifications</li>
+        <li>Download a QR-verifiable digital donor card and certificate</li>
       </ul>
     </td>
     <td valign="top">
@@ -235,7 +237,17 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 |:---|:---|
 | `npm run dev` / `npm start` | Start the server on `PORT` (default 3000) |
 | `npm run dev:preview` | Start only the API on port 3010, for VS Code Live Preview |
+| `npm test` | Run mocked Firebase integration and API regression tests |
+| `npm run test:browser` | Run headless Chrome responsive and interaction checks (set `CHROME_BIN` if needed) |
 | `npm run build:css` | Rebuild `public/assets/css/tailwind.css` after changing Tailwind classes |
+
+## Donor upgrades and monitoring
+
+- Deploy the updated Realtime Database rules before enabling the profile preferences and alerts. The `donorAlerts` records are readable only by their owner; the issuance and device records are written by the backend.
+- The existing `CRON_SECRET` also authorizes the daily donation reminder endpoint. Reminders are stored as unread profile notifications; optional browser notifications are delivered when the site is open and permission is granted. Background synchronization refreshes public offline page shells, not authenticated requests or donor contact information.
+- Verified certificates require a recorded donation. The QR verifier displays the server-issued document details, not the donor's private contact details. Existing documents without QR codes cannot be verified with the new verifier.
+- `/api/health` checks application reachability and `/api/health?deep=true` also probes Firebase. API logs contain a request ID, route template, status and duration, not request payloads or authentication tokens.
+- The browser tests use isolated local fixtures, not production credentials. Run `TEST_QR_CDN=1 npm run test:browser` to additionally exercise generated QR documents using the existing CDN library.
 
 ## 🌍 Deployment
 

@@ -77,14 +77,34 @@ function initInstallPrompt() {
     });
 }
 
+async function requestBackgroundRefresh() {
+    if (!navigator.serviceWorker?.controller) return;
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        if (registration.sync) await registration.sync.register('bdc-refresh-public-shell');
+        else if (navigator.onLine) registration.active?.postMessage({ type: 'REFRESH_PUBLIC_SHELL' });
+    } catch (_) {
+        if (navigator.onLine) navigator.serviceWorker.controller?.postMessage({ type: 'REFRESH_PUBLIC_SHELL' });
+    }
+}
+
 function initNetworkStatus() {
+    let previouslyOffline = !navigator.onLine;
     const sync = () => {
         document.documentElement.classList.toggle('is-offline', !navigator.onLine);
         if (navigator.onLine) {
             const notice = document.getElementById('site-app-notice');
             if (notice?.dataset.kind === 'offline') notice.hidden = true;
+            if (previouslyOffline) {
+                previouslyOffline = false;
+                requestBackgroundRefresh();
+                showNotice({ title: 'Connection restored', detail: 'Refreshing available information.', icon: 'online' });
+                setTimeout(() => { const current = document.getElementById('site-app-notice'); if (current?.dataset.kind === 'online') current.hidden = true; }, 4000);
+            }
             return;
         }
+        previouslyOffline = true;
+        requestBackgroundRefresh();
         showNotice({
             title: 'You are offline',
             detail: 'Emergency contact and donation guidance remain available.',
@@ -132,6 +152,7 @@ async function registerServiceWorker() {
                 }
             });
         });
+        if (!navigator.onLine) requestBackgroundRefresh();
         await registration.update();
     } catch (error) {
         console.warn('Service worker registration failed:', error);

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#fff9f7">
+    <meta name="referrer" content="no-referrer">
+    <title>Verify Donation Document | BAUET BDC</title>
+    <link rel="icon" href="../image/bauet-bdc-logo.webp">
+    <link rel="stylesheet" href="../assets/css/verify-document.css">
+</head>
+<body>
+    <main class="verify-card">
+        <a href="../index.html" class="verify-brand"><img src="../image/bauet-bdc-logo.webp" width="48" height="48" alt=""> BAUET Blood Donation Club</a>
+        <h1>Document Verification</h1>
+        <form id="verify-form"><label for="verify-id">Verification ID</label><div><input id="verify-id" required pattern="[a-fA-F0-9]{36}" maxlength="36" autocomplete="off" spellcheck="false"><button type="submit">Verify</button></div></form>
+        <section id="verify-result" aria-live="polite"></section>
+        <p class="verify-note">Compare the issued name, donor ID, blood group and donation details with the document. A verified record does not confirm the holder's identity or medical eligibility.</p>
+    </main>
+    <script type="module" src="../assets/js/pages/verify-document.js"></script>
+</body>
+</html>

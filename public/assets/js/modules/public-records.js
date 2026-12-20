@@ -78,6 +78,7 @@ export function watchPublicRecords(dataset, onRecords, onError) {
 
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
+    navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'PUBLIC_SHELL_REFRESHED') refresh(); });
     window.setInterval(refresh, REFRESH_MS);
     refresh();
 }

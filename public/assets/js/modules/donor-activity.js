@@ -1,3 +1,4 @@
+import { donorApi } from "./donor-api.js";
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { onValue, ref, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 
@@ -39,10 +40,45 @@ export function initDonorActivity(database) {
         });
     }
 
+    async function reportDevice(user) {
+        try {
+            let device = localStorage.getItem('bdc-device-id');
+            if (!device) { device = crypto.randomUUID(); localStorage.setItem('bdc-device-id', device); }
+            const token = await user.getIdTokenResult();
+            const sessionId = `${user.uid}:${token.authTime}`;
+            if (sessionStorage.getItem('bdc-reported-session') === sessionId) return;
+            await donorApi('donor/session', user, { device });
+            sessionStorage.setItem('bdc-reported-session', sessionId);
+        } catch (error) { console.warn('Could not check browser sign-in:', error.message); }
+    }
+    window.addEventListener('online', () => { if (auth.currentUser) reportDevice(auth.currentUser); });
+    let stopAlerts;
+    function watchBrowserAlerts(user) {
+        return onValue(ref(database, `donorAlerts/${user.uid}`), async snapshot => {
+            if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker?.controller) return;
+            for (const [id, alert] of Object.entries(snapshot.val() || {})) {
+                if (alert.read || auth.currentUser?.uid !== user.uid) continue;
+                const tag = `bdc-alert-${user.uid}-${id}`;
+                try {
+                    if (localStorage.getItem(tag)) continue;
+                    const registration = await navigator.serviceWorker.ready;
+                    if (auth.currentUser?.uid !== user.uid) return;
+                    localStorage.setItem(tag, 'shown');
+                    await registration.showNotification(alert.type === 'login' ? 'New browser sign-in' : 'Donation reminder', {
+                        body: 'Open your BAUET BDC profile to review this notification.',
+                        icon: '/image/pwa-192.png', tag, data: { url: '/pages/profile.html' }
+                    });
+                } catch (_) { localStorage.removeItem(tag); }
+            }
+        }, () => {});
+    }
     onAuthStateChanged(auth, user => {
+        stopAlerts?.();
         session?.stop();
         session = undefined;
         if (!user) return;
+        reportDevice(user);
+        stopAlerts = watchBrowserAlerts(user);
 
         const current = { uid: user.uid, ref: ref(database, `donors/${user.uid}`) };
         session = current;

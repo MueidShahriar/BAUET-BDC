@@ -492,11 +492,11 @@ async function submitRequest(req) {
 }
 
 async function findEligibleDonors(db, request) {
-  const snapshot = await db.ref('donors').get();
+  const snapshot = await db.ref('donors').orderByChild('bloodGroup').equalTo(request.bloodGroup).get();
   const donors = snapshot.val() || {};
   const district = String(request.hospitalInformation?.district || '').toLowerCase();
   return Object.entries(donors).filter(([, donor]) => {
-    if (!donor || donor.isActive === false || donor.bloodGroup !== request.bloodGroup) return false;
+    if (!donor || donor.isActive === false || donor.availableForDonation === false || donor.bloodGroup !== request.bloodGroup) return false;
     const location = [donor.district, donor.location, donor.currentLocation, donor.address]
       .filter(Boolean).join(' ').toLowerCase();
     return !district || location.includes(district);

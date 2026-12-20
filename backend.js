@@ -8,6 +8,7 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp, registerBloodRequestRoutes } = require('./blood-request-service');
 const { registerCommunityChatRoutes } = require('./community-chat-service');
+const { registerDonorRoutes } = require('./donor-services');
 const { registerCommitteeRoutes } = require('./committee-service');
 const { headers: [{ headers: securityHeaders }] } = require('./vercel.json');
 
@@ -31,7 +32,16 @@ app.use(cors({
   origin: (origin, callback) => callback(null, process.env.VERCEL !== '1' &&
     /^http:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?$/.test(origin || ''))
 }));
-app.use(['/api', '/chat'], (_req, res, next) => {
+app.use(['/api', '/chat'], (req, res, next) => {
+  const requestId = crypto.randomUUID();
+  const started = performance.now();
+  res.setHeader('X-Request-ID', requestId);
+  res.once('finish', () => {
+    const durationMs = Math.round(performance.now() - started);
+    const level = res.statusCode >= 500 ? 'error' : (res.statusCode >= 400 || durationMs > 2000 ? 'warn' : 'info');
+    // Log route templates, never tokens, query strings, request bodies or personal data.
+    console[level](JSON.stringify({ event: 'api_request', requestId, method: req.method, route: req.route?.path || 'unmatched', status: res.statusCode, durationMs }));
+  });
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
@@ -95,13 +105,26 @@ app.use((error, _req, res, next) => {
 registerBloodRequestRoutes(app);
 registerCommunityChatRoutes(app);
 registerCommitteeRoutes(app);
-app.get('/api/health', (_req, res) => {
-  res.status(200).json({ status: 'ok' });
+registerDonorRoutes(app);
+app.get('/api/health', async (req, res) => {
+  if (req.query.deep !== 'true') return res.status(200).json({ status: 'ok' });
+  // Optional dependency probe for an uptime monitor; no record values are returned.
+  let timeout;
+  try {
+    await Promise.race([
+      getDatabase(getAdminApp()).ref('committee/meta').get(),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Database probe timed out')), 4500); })
+    ]);
+    res.json({ status: 'ok', database: 'reachable' });
+  } catch (error) {
+    console.error('Health dependency probe failed:', error.code || error.name);
+    res.status(503).json({ status: 'degraded', database: 'unavailable' });
+  } finally { clearTimeout(timeout); }
 });
 
 const publicDonorFields = [
   'donorId', 'fullName', 'name', 'bloodGroup', 'blood', 'blood_group', 'location', 'area', 'address',
-  'lastDonateDate', 'gender', 'isActive', 'publicComment', 'profilePhoto', 'totalDonations',
+  'lastDonateDate', 'gender', 'isActive', 'availableForDonation', 'publicComment', 'profilePhoto', 'totalDonations',
   'lastActiveAt', 'lastLoginAt', 'updatedAt', 'createdAt', 'responseRate', 'response_rate',
   'responseTimeMinutes', 'avgResponseMinutes', 'responseSpeedMinutes', 'responseTimeHours', 'avgResponseHours'
 ];
@@ -164,6 +187,12 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
       const records = selectRecords(await pending, req);
       // Pages poll this every 30 seconds: let the browser revalidate (ETag -> 304) instead of re-downloading.
       res.setHeader('Cache-Control', 'no-cache');
+      const requestedLimit = Number(req.query.limit);
+      if (Number.isInteger(requestedLimit) && requestedLimit > 0) {
+        const limit = Math.min(requestedLimit, 100);
+        const offset = Math.max(0, Math.min(records.length, Number.parseInt(req.query.offset, 10) || 0));
+        return res.json({ records: records.slice(offset, offset + limit), total: records.length, nextOffset: offset + limit < records.length ? offset + limit : null });
+      }
       res.json(records);
     } catch (error) {
       console.error('Public data unavailable:', databasePath, error.name, error.code || '');
@@ -216,8 +245,8 @@ app.get('/api/public/donors', servePublicRecords('donors', (donor, key) => {
   }
   const ageGroup = getPublicAgeGroup(donor);
   if (ageGroup) record.ageGroup = ageGroup;
-  record.isPhoneHidden = Boolean(donor.isPhoneHidden) || String(donor.gender || '').trim().toLowerCase() === 'female';
-  if (!record.isPhoneHidden && donor.isActive !== false) {
+  record.isPhoneHidden = donor.availableForDonation === false || Boolean(donor.isPhoneHidden) || String(donor.gender || '').trim().toLowerCase() === 'female';
+  if (!record.isPhoneHidden && donor.isActive !== false && donor.availableForDonation !== false) {
     Object.assign(record, pickPublicFields(donor, ['phone', 'contact']));
   }
   return record;

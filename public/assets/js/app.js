@@ -14,7 +14,7 @@ import { initDonationReport } from "./modules/pdf-report.js?v=11";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
-import { initHeader, initMobileMenu } from "./modules/header.js?v=21";
+import { initHeader, initMobileMenu } from "./modules/header.js?v=22";
 import { initFloatObserver } from "./modules/float-observer.js";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import {
@@ -36,22 +36,22 @@ import {
 } from "./modules/carousel.js?v=8";
 import {
     setSearchLoading, runSearch, initSearch
-} from "./modules/search.js?v=45";
+} from "./modules/search.js?v=46";
 import {
     adminListStatus, setAdminRosterIds,
     renderAdminMembersList, renderAdminEventsList,
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=24";
+} from "./modules/admin.js?v=25";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
 import { initJoinForm } from "./modules/join-form.js?v=7";
-import { initVisitorTracker } from "./modules/visitor-tracker.js";
+import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=7";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=4";
-import { watchPublicRecords } from "./modules/public-records.js?v=5";
+import { watchPublicRecords } from "./modules/public-records.js?v=6";
 
 const app = initializeApp(firebaseConfig);
 const loadAnalytics = () => {

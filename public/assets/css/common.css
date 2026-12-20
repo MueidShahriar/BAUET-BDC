@@ -2865,3 +2865,17 @@ main button * {
 @media (prefers-reduced-motion: reduce) {
     .site-app-notice { scroll-behavior: auto; }
 }
+
+/* Short, reduced-motion-aware navigation and list interactions. */
+.record-pagination { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 16px 0; color: #7a3547; font-size: .88rem; }
+.record-pagination button { border: 1px solid #efc6d0; border-radius: 8px; background: #fff3f5; color: #9f1239; padding: 8px 14px; font-weight: 600; }
+.record-pagination button:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: bdc-page-out 100ms ease both; }
+  ::view-transition-new(root) { animation: bdc-page-in 160ms ease both; }
+  @keyframes bdc-page-out { to { opacity: 0; } }
+  @keyframes bdc-page-in { from { opacity: .75; } to { opacity: 1; } }
+  button, .ui-button, .record-pagination button { transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease; }
+  .record-pagination button:not(:disabled):active { transform: translateY(1px); }
+}

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v407';
+const CACHE_VERSION = 'v408';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -9,7 +9,7 @@ const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
   '/image/bauet-bdc-logo.webp',
-  '/assets/css/common.css?v=158',
+  '/assets/css/common.css?v=159',
   '/assets/css/index.css?v=132',
   '/assets/css/admin-dashboard.css?v=84',
   '/assets/css/admin-toast.css?v=1',
@@ -18,11 +18,11 @@ const PRECACHE_URLS = [
   '/assets/css/footer.css?v=6',
   '/assets/css/site-navbar.css?v=17',
   '/assets/css/login.css?v=4',
-  '/assets/js/modules/header.js?v=21',
+  '/assets/js/modules/header.js?v=22',
   '/assets/js/modules/language-ui.js?v=9',
   '/assets/js/modules/language-config.js?v=11',
-  '/assets/js/modules/visitor-tracker.js',
-  '/assets/js/modules/donor-activity.js',
+  '/assets/js/modules/visitor-tracker.js?v=2',
+  '/assets/js/modules/donor-activity.js?v=2',
   '/assets/js/pages/admin-progress.js?v=13',
   '/assets/css/tailwind.css?v=1',
   '/assets/css/card-textures.css?v=9',
@@ -32,17 +32,17 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=154',
+  '/assets/js/app.js?v=155',
   '/assets/js/modules/admin-toast.js?v=1',
   '/assets/js/modules/pdf-report.js?v=11',
   '/assets/js/modules/footer.js?v=5',
   '/assets/js/modules/feedback.js?v=1',
-  '/assets/js/pages/search.js?v=52',
+  '/assets/js/pages/search.js?v=53',
   '/assets/js/modules/chatbot.js?v=21',
   '/assets/js/modules/community-chat.js?v=7',
   '/assets/js/modules/blood-request-api.js?v=2',
   '/assets/js/modules/chat-intents.js?v=1',
-  '/assets/js/modules/search.js?v=45',
+  '/assets/js/modules/search.js?v=46',
   '/assets/css/request-blood.css?v=8',
   '/assets/js/pages/static-page.js?v=34',
   '/assets/js/pages/blood-request.js?v=7',
@@ -84,7 +84,8 @@ async function navigate(request, url, event) {
     return response;
   } catch (_) {
     if (!PRIVATE_PAGE.test(url.pathname)) {
-      const cached = await caches.match(url.pathname === '/index.html' ? '/' : url.pathname);
+      const key = url.pathname === '/index.html' ? '/' : url.pathname;
+      const cached = await (await caches.open(RUNTIME_CACHE_NAME)).match(key) || await caches.match(key);
       if (cached) return cached;
     }
     return caches.match('/offline.html');
@@ -108,6 +109,32 @@ async function loadAsset(request, event, { stable, media }) {
   return cached;
 }
 
+// Refresh only public, non-personalized page shells. Never cache phone lists,
+// authenticated APIs, uploads or pending blood requests for background replay.
+async function refreshPublicShell() {
+  const cache = await caches.open(RUNTIME_CACHE_NAME);
+  await Promise.all(['/', '/pages/search.html', '/pages/request-blood.html', '/pages/donationGuide.html', '/offline.html'].map(async path => {
+    const response = await fetch(path, { cache: 'no-cache', credentials: 'omit' });
+    if (!response.ok) throw new Error('Public refresh failed');
+    await storeResponse(cache, path, response, 90);
+  }));
+  const clients = await self.clients.matchAll({ type: 'window' });
+  clients.forEach(client => client.postMessage({ type: 'PUBLIC_SHELL_REFRESHED' }));
+}
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+    const profile = clients.find(client => new URL(client.url).pathname === '/pages/profile.html');
+    if (profile) return profile.focus();
+    return self.clients.openWindow('/pages/profile.html');
+  }));
+});
+
+self.addEventListener('sync', event => {
+  if (event.tag === 'bdc-refresh-public-shell') event.waitUntil(refreshPublicShell());
+});
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE_NAME)
@@ -117,6 +144,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'REFRESH_PUBLIC_SHELL') event.waitUntil(refreshPublicShell().catch(() => {}));
 });
 
 self.addEventListener('activate', (event) => {

@@ -1,4 +1,4 @@
-import { watchPublicRecords } from "./modules/public-records.js?v=5";
+import { initProfileUpgrades } from "./modules/profile-upgrades.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
@@ -25,10 +25,10 @@ import {
 } from "./modules/language-ui.js?v=9";
 import { getCurrentLanguage } from "./modules/language-config.js?v=11";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
-import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=21";
+import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=22";
 import { watchAccountRole } from "./modules/auth.js?v=26";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
-import { initVisitorTracker } from "./modules/visitor-tracker.js";
+import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
 import { initChatbot } from "./modules/chatbot.js?v=21";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=7";
 import {
@@ -392,7 +392,7 @@ function closeModal(m) {
 
 function refreshDonationCount() {
   if (!statDonations) return;
-  const count = getDonationCountForDonor(currentDonorData, recentDonationsList);
+  const count = Math.max(Number(currentDonorData.totalDonations) || 0, getDonationCountForDonor(currentDonorData, recentDonationsList));
   statDonations.textContent = String(count);
 }
 
@@ -467,6 +467,14 @@ document.getElementById("profile-blood-request-notification-list")?.addEventList
     .catch(() => showToast("Could not update the notification.", "error"));
 });
 
+const profileUpgrades = initProfileUpgrades(database, showToast, records => {
+  recentDonationsList = records;
+  refreshDonationCount();
+}, (field, value) => {
+  currentDonorData = { ...currentDonorData, [field]: value };
+  state.currentUserProfile = currentDonorData;
+});
+
 const authTimeout = window.setTimeout(showProfileLoadError, 4500);
 
 onAuthStateChanged(auth, (user) => {
@@ -488,6 +496,9 @@ onAuthStateChanged(auth, (user) => {
     if (stopDonorNotifications) stopDonorNotifications();
     stopDonorNotifications = null;
     state.currentUserProfile = null;
+    profileUpgrades.clear();
+    recentDonationsList = undefined;
+    currentDonorData = {};
     updateBirthdayWish(null);
     return;
   }
@@ -531,6 +542,7 @@ onAuthStateChanged(auth, (user) => {
       updateBirthdayWish(state.currentUserProfile);
       currentDonorData = { ...data, uid: user.uid };
       populateProfile(data, user.email);
+      profileUpgrades.show(user, data);
       refreshDonationCount();
       profileReady = true;
       revealProfile();
@@ -545,11 +557,6 @@ onAuthStateChanged(auth, (user) => {
     stopRoleCheck();
   };
 });
-
-watchPublicRecords("recent-donations", (records) => {
-  recentDonationsList = records;
-  refreshDonationCount();
-}, error => console.error("Failed to load donation totals:", error));
 
 const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
 
@@ -621,6 +628,7 @@ profileForm?.addEventListener("submit", (e) => {
       showToast("Profile updated successfully!", "success");
       updateBirthdayWish(currentDonorData);
       populateProfile(currentDonorData, currentDonorData.email || user.email);
+      profileUpgrades.show(user, currentDonorData);
     })
     .catch((err) => {
       console.error("Update failed:", err);
@@ -746,7 +754,7 @@ certBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showCertificateModal } = await import("./modules/certificate.js?v=9");
+    const { showCertificateModal } = await import("./modules/certificate.js?v=10");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -769,7 +777,7 @@ donorCardBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showDonorCardModal } = await import("./modules/certificate.js?v=9");
+    const { showDonorCardModal } = await import("./modules/certificate.js?v=10");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -784,10 +792,10 @@ donorCardBtn?.addEventListener("click", async () => {
     if (!donorData.createdAt && currentUser.metadata?.creationTime) {
       donorData.memberSince = currentUser.metadata.creationTime;
     }
-    showDonorCardModal(donorData, null, { recentDonations: recentDonationsList });
+    await showDonorCardModal(donorData, null, { recentDonations: recentDonationsList });
   } catch (err) {
     console.error("Donor card error:", err);
-    showToast("Failed to load donor card.", "error");
+    showToast(err.message || "Failed to load donor card.", "error");
   }
 });
 
