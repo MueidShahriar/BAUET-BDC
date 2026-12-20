@@ -171,6 +171,7 @@
         }
       }
     },
+    "webPush": { ".read": false, ".write": false },
     "donorAlerts": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

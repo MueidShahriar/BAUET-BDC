@@ -1,3 +1,4 @@
+import { checkPushAccount, useTabAlerts } from './push-notifications.js?v=1';
 import { donorApi } from "./donor-api.js";
 import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { onValue, ref, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
@@ -55,7 +56,7 @@ export function initDonorActivity(database) {
     let stopAlerts;
     function watchBrowserAlerts(user) {
         return onValue(ref(database, `donorAlerts/${user.uid}`), async snapshot => {
-            if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker?.controller) return;
+            if (!useTabAlerts() || !('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker?.controller) return;
             for (const [id, alert] of Object.entries(snapshot.val() || {})) {
                 if (alert.read || auth.currentUser?.uid !== user.uid) continue;
                 const tag = `bdc-alert-${user.uid}-${id}`;
@@ -73,6 +74,7 @@ export function initDonorActivity(database) {
         }, () => {});
     }
     onAuthStateChanged(auth, user => {
+        checkPushAccount(user);
         stopAlerts?.();
         session?.stop();
         session = undefined;

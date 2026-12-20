@@ -87,7 +87,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md package.json package-lock.json
           if ! git diff --cached --quiet; then
-            git commit -m "Release $TAG [skip ci]"
+            git commit -m "Release $TAG [skip ci]" -m "Source: $(git rev-parse HEAD)"
           fi
 
           # If someone pushed in the meantime, rebase onto their commit and try again.

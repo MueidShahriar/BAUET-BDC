@@ -1,5 +1,7 @@
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
+const webpush = require('web-push');
+const { broadcastRelease, checkDeployment, pushBloodRequest } = require('../web-push-service');
 
 const data = {
     donors: {
@@ -20,6 +22,12 @@ const snapshot = value => ({ val: () => structuredClone(value) });
 const db = { ref(path) {
     return {
         get: async () => snapshot(read(path)),
+        set: async value => write(path, value),
+        remove: async () => {
+            const fields = path.split('/');
+            const key = fields.pop();
+            delete read(fields.join('/'))[key];
+        },
         transaction: async callback => {
             const next = callback(structuredClone(read(path)));
             if (next !== undefined) write(path, next);
@@ -47,7 +55,31 @@ test('date arithmetic and legacy identifiers', () => {
     assert.equal(normalizeId('invalid'), '');
 });
 
-test('private history, idempotent reminders, device alerts, document verification and public contact privacy', async () => {
+test('only main deployments and their version commit can trigger release alerts', () => {
+    const sha = 'a'.repeat(40);
+    const claims = {
+        repository: 'MueidShahriar/BAUET-BDC', ref: 'refs/heads/main', event_name: 'push', sha,
+        workflow_ref: 'MueidShahriar/BAUET-BDC/.github/workflows/notify.yml@refs/heads/main'
+    };
+    const env = { VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_COMMIT_SHA: sha };
+    assert.equal(checkDeployment(claims, env), sha);
+    assert.throws(() => checkDeployment({ ...claims, event_name: 'pull_request' }, env), { status: 403 });
+    assert.throws(() => checkDeployment({ ...claims, workflow_ref: 'other' }, env), { status: 403 });
+    assert.throws(() => checkDeployment(claims, { ...env, VERCEL_ENV: 'preview' }), { status: 409 });
+    env.VERCEL_GIT_COMMIT_SHA = 'b'.repeat(40);
+    assert.throws(() => checkDeployment(claims, env), { status: 409 });
+    env.VERCEL_GIT_COMMIT_MESSAGE = 'Release v1.2.3 [skip ci]\n\nSource: ' + sha;
+    assert.equal(checkDeployment(claims, env), sha);
+});
+
+test('private history, idempotent reminders, device alerts, document verification and public contact privacy', async t => {
+    const deliveries = [];
+    t.mock.method(webpush, 'sendNotification', async (subscription, payload, options) => {
+        const request = webpush.generateRequestDetails(subscription, payload, options);
+        assert.ok(request.body.length && !request.body.includes('donorAlerts'));
+        deliveries.push({ ...JSON.parse(payload), ttl: options.TTL });
+        if (subscription.endpoint.endsWith('expired')) throw Object.assign(Error(), { statusCode: 410 });
+    });
     const server = app.listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -61,6 +93,18 @@ test('private history, idempotent reminders, device alerts, document verificatio
     try {
         assert.equal((await call('/api/health?deep=true')).data.database, 'reachable');
         assert.equal((await call('/api/donor/history')).status, 401);
+        assert.equal((await call('/api/push/release', null, {})).status, 401);
+        assert.equal((await call('/api/donor/push', null, {})).status, 401);
+        const publicKey = (await call('/api/donor/push-key', 'member-1')).data;
+        assert.deepEqual(Object.keys(publicKey), ['publicKey']);
+        assert.equal(publicKey.publicKey, data.webPush.keys.publicKey);
+        const subscription = {
+            endpoint: 'https://fcm.googleapis.com/fcm/send/fixture',
+            keys: { p256dh: webpush.generateVAPIDKeys().publicKey, auth: Buffer.alloc(16, 7).toString('base64url') }
+        };
+        assert.equal((await call('/api/donor/push', 'member-1', { subscription: { ...subscription, endpoint: 'https://example.org/invalid' } })).status, 400);
+        for (let i = 0; i < 2; i++) assert.equal((await call('/api/donor/push', 'member-1', { subscription })).data.enabled, true);
+        assert.equal(Object.keys(data.webPush.subscriptions.member).length, 1);
         const history = await call('/api/donor/history', 'member-1');
         assert.equal(history.status, 200);
         assert.equal(history.data.records.length, 2);
@@ -72,6 +116,20 @@ test('private history, idempotent reminders, device alerts, document verificatio
         await call('/api/donor/session', 'member-2', { device: '22222222-2222-2222-2222-222222222222' });
         await call('/api/donor/session', 'member-2', { device: '22222222-2222-2222-2222-222222222222' });
         assert.equal(Object.values(data.donorAlerts.member).filter(alert => alert.type === 'login').length, 1);
+        assert.deepEqual(deliveries.map(item => item.type), ['reminder', 'login']);
+        await pushBloodRequest(db, [['member']], 'fixture', Date.now() + 120000);
+        await pushBloodRequest(db, [['member']], 'past', Date.now() - 60000);
+        assert.equal(deliveries.length, 3);
+        assert.ok(deliveries[2].type === 'request' && deliveries[2].ttl > 0 && deliveries[2].ttl <= 120);
+        assert.ok(deliveries[0].ttl === 259200);
+        await call('/api/donor/push', 'member-1', { subscription: { ...subscription, endpoint: subscription.endpoint + '-expired' } });
+        const sha = 'c'.repeat(40);
+        assert.deepEqual(await broadcastRelease(db, sha), { sent: 1, expired: 1, failed: 0 });
+        assert.deepEqual(await broadcastRelease(db, sha), { duplicate: true });
+        assert.equal(Object.keys(data.webPush.subscriptions.member).length, 1);
+        assert.deepEqual(deliveries.slice(3).map(item => item.type), ['release', 'release']);
+        assert.equal((await call('/api/donor/push', 'member-1', { subscription, remove: true })).data.enabled, false);
+        assert.deepEqual(data.webPush.subscriptions.member, {});
         const issued = await call('/api/donor/documents', 'member-2', { type: 'certificate' });
         assert.equal(issued.status, 200);
         const repeated = await call('/api/donor/documents', 'member-2', { type: 'certificate' });

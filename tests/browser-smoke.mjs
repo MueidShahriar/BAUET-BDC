@@ -51,6 +51,7 @@ const stubs = {
     'firebase-analytics.js': `export const getAnalytics=()=>({}),isSupported=async()=>false;`
 };
 const publicRoot = resolve('public');
+const pushRegistrations = [];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
@@ -59,6 +60,14 @@ const server = createServer(async (req, res) => {
     if (path === '/api/public/recent-donations') return json(history);
     if (path === '/api/donor/documents') return json({ id: documentId, name: donor.fullName, donorId: donor.donorId, bloodGroup: donor.bloodGroup, total: 10, lastDonation: donor.lastDonateDate, issuedAt: Date.now() });
     if (path === '/api/donor/history') return json({ records: history });
+    if (path === '/api/donor/push-key') return json({ publicKey: Buffer.alloc(65, 4).toString('base64url') });
+    if (path === '/api/donor/push') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        const record = JSON.parse(body);
+        pushRegistrations.push(record);
+        return json({ enabled: !record.remove });
+    }
     if (path === '/api/donor/session' || path === '/api/donor/reminder') return json({ ok: true });
     if (path === `/api/verify-document/${documentId}`) return json({ id: documentId, type: 'certificate', name: donor.fullName, donorId: donor.donorId, bloodGroup: donor.bloodGroup, total: 10, lastDonation: donor.lastDonateDate, issuedAt: Date.now() });
     if (path.startsWith('/api/')) return json({ messages: [] });
@@ -112,6 +121,50 @@ try {
     }
     await navigate('/pages/profile.html', 'document.querySelector("#donation-timeline")?.children.length === 8 && !document.querySelector("#profile-upgrades").hidden');
     await viewports('Profile');
+    // Exercise the real settings UI and HTTP flow without subscribing a real phone.
+    await waitFor('!!navigator.serviceWorker.controller');
+    await evaluate(`{
+        let permission = 'default';
+        Object.defineProperty(window, 'Notification', {configurable:true, value:{
+            get permission(){ return permission; },
+            requestPermission: async () => permission = 'granted'
+        }});
+        let current = null;
+        PushManager.prototype.getSubscription = async () => current;
+        PushManager.prototype.subscribe = async options => {
+            if (!options.userVisibleOnly || options.applicationServerKey.length !== 65) throw Error('Missing VAPID key');
+            return current = {
+                toJSON: () => ({endpoint:'https://fcm.googleapis.com/fcm/send/fixture'}),
+                unsubscribe: async () => { current = null; window.__unsubscribed = true; return true; }
+            };
+        };
+        document.querySelector('#donor-browser-notifications').click();
+    }`);
+    await waitFor("document.querySelector('#donor-browser-notifications').textContent.startsWith('Turn off')");
+    assert.equal(pushRegistrations[0].subscription.endpoint, 'https://fcm.googleapis.com/fcm/send/fixture');
+    await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await waitFor("document.querySelector('#donor-push-status').textContent.startsWith('Offline')");
+    await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await waitFor("navigator.onLine && !document.querySelector('#donor-browser-notifications').disabled");
+    assert.equal(pushRegistrations.length, 2);
+    assert.deepEqual(pushRegistrations[1], pushRegistrations[0]);
+    await evaluate("document.querySelector('#donor-browser-notifications').click()");
+    await waitFor("window.__unsubscribed && document.querySelector('#donor-browser-notifications').textContent.startsWith('Enable')");
+    assert.equal(pushRegistrations.at(-1).remove, true);
+    await evaluate("window.__unsubscribed = false; document.querySelector('#donor-browser-notifications').click()");
+    await waitFor("localStorage.getItem('bdc-push-owner') === 'fixture'");
+    await evaluate(`import('/assets/js/modules/push-notifications.js?v=1').then(module => module.checkPushAccount({uid:'different'}))`);
+    await waitFor("window.__unsubscribed && localStorage.getItem('bdc-push-owner') === 'off'");
+    const reminder = await evaluate(`(async () => {
+        const {calendarReminder} = await import('/assets/js/modules/push-notifications.js?v=1');
+        const original = HTMLAnchorElement.prototype.click;
+        let contents;
+        HTMLAnchorElement.prototype.click = function () { contents = fetch(this.href).then(res => res.text()); };
+        try { calendarReminder(new Date(2030, 4, 1)); } finally { HTMLAnchorElement.prototype.click = original; }
+        return contents;
+    })()`);
+    assert.match(reminder, /BEGIN:VALARM\r\nACTION:DISPLAY/);
+    assert.match(reminder, /TRIGGER:PT0S/);
     // Horizontal overflow checks miss sticky cards covering the next row on scroll.
     for (const width of [320, 390, 430, 640, 767, 768, 1024, 1280, 1440, 1920]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
@@ -275,7 +328,7 @@ try {
             Math.abs(aligned.height - aligned.titleHeight) < 1 && aligned.space >= 110,
             `Section select misaligned at ${width}px: ${JSON.stringify(aligned)}`);
     }
-    console.log('Passed responsive checks, card and control alignment, verified email changes, preferences, timeline, achievements, analytics, pagination, network recovery and document verification.');
+    console.log('Passed responsive checks, control alignment, push enrollment and recovery, calendar alarm, verified email changes, preferences, timeline, analytics, pagination and document verification.');
 } finally {
     socket?.close();
     chrome?.kill();

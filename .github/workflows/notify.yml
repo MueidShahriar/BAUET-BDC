@@ -1,0 +1,38 @@
+name: Notify phones after production deployment
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: production-push-notification
+  cancel-in-progress: true
+
+jobs:
+  notify:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Wait for this commit on production and notify subscribers
+        shell: bash
+        run: |
+          set -eu
+          # Never run repository code or follow redirects with the short-lived token.
+          for attempt in {1..40}; do
+            token=$(curl -fsS --max-time 10 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=bauet-bdc-release" | jq -er .value)
+            echo "::add-mask::$token"
+            status=$(curl -sS --max-time 100 -o result.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $token" https://blood-donation-community.vercel.app/api/push/release) || status=000
+            case "$status" in
+              200) jq -e '(.duplicate == true) or (.sent >= 0 and .failed == 0)' result.json && exit 0
+                   echo "::error::Some push deliveries failed"; exit 1 ;;
+              000|404|405|409|5??) sleep 15 ;;
+              *) echo "::error::Release notification rejected (HTTP $status)"; exit 1 ;;
+            esac
+          done
+          echo "::error::This revision did not reach production in time."
+          exit 1

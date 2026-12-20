@@ -1,5 +1,6 @@
 import { ref, update, onValue, set } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { getNextEligibleDate, parseDonationDate, escapeHtml, formatDateDisplay } from './utils.js?v=1';
+import { initPushControls, calendarReminder } from './push-notifications.js?v=1';
 import { donorApi } from './donor-api.js';
 
 export function initProfileUpgrades(database, notify, onHistory, onPreference) {
@@ -14,6 +15,12 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
     let user, donor, history, stopAlerts, generation = 0, visibleCount = 8;
     let historyLoading = false;
 
+    const calendarButton = root.querySelector('#donor-calendar-reminder');
+    calendarButton.addEventListener('click', () => {
+        const date = getNextEligibleDate(donor?.lastDonateDate);
+        if (date) calendarReminder(date);
+    });
+
     function renderSettings() {
         if (!donor) return;
         available.checked = donor.availableForDonation !== false;
@@ -24,6 +31,7 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
         visibility.disabled = female;
         root.querySelector('#donor-privacy-note').textContent = female ? 'Club-managed contact protection is enabled for this profile.' : 'Club-only contact keeps your number out of public search.';
         const date = getNextEligibleDate(donor.lastDonateDate);
+        calendarButton.hidden = !date || date <= new Date();
         root.querySelector('#donor-reminder-date').textContent = date ? `Next eligibility date: ${formatDateDisplay(date)}` : 'Add your last donation date to schedule a reminder.';
     }
 
@@ -93,18 +101,7 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshHistory(); });
     window.setInterval(() => { if (!document.hidden) refreshHistory(); }, 60000);
     const alertList = root.querySelector('#donor-alerts');
-    const browserNotifications = root.querySelector('#donor-browser-notifications');
-    function syncNotificationButton() {
-        browserNotifications.hidden = !('Notification' in window) || !navigator.serviceWorker || Notification.permission !== 'default';
-    }
-    syncNotificationButton();
-    browserNotifications.addEventListener('click', async () => {
-        try {
-            const permission = await Notification.requestPermission();
-            notify(permission === 'granted' ? 'Browser notifications enabled.' : 'Notifications were not enabled.', permission === 'granted' ? 'success' : 'error');
-        } catch { notify('Notifications are unavailable in this browser.', 'error'); }
-        syncNotificationButton();
-    });
+    const refreshPushControls = initPushControls(root, () => user);
     alertList.addEventListener('click', async event => {
         const button = event.target.closest('[data-alert-id]');
         if (!button || !user) return;
@@ -128,7 +125,7 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
             donor = data;
             root.hidden = !account;
             if (changed) {
-                generation++; history = undefined; historyLoading = false; visibleCount = 8; listenAlerts(account);
+                generation++; history = undefined; historyLoading = false; visibleCount = 8; listenAlerts(account); refreshPushControls();
             }
             renderSettings();
             renderHistory();

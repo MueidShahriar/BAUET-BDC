@@ -5,6 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#e11d48" />
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>My Profile - BAUET BDC</title>
     <script src="../assets/js/pages/profile-loading.js?v=1"></script>
     <link rel="shortcut icon" href="../image/blood-drop.png" type="image/x-icon">
@@ -17,7 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=159">
-    <link rel="stylesheet" href="../assets/css/profile.css?v=21">
+    <link rel="stylesheet" href="../assets/css/profile.css?v=22">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
     <meta name="description" content="Manage your donor profile at BAUET BDC.">
     <link rel="stylesheet" href="../assets/css/footer.css?v=6">
@@ -543,8 +544,15 @@
                     </div>
                 </section>
                 <section class="profile-form-card" aria-labelledby="donor-alerts-title">
-                    <div class="profile-form-header"><div class="profile-card-title"><span class="profile-form-header-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span><div><h2 id="donor-alerts-title">Account Notifications</h2><p>Donation reminders and new browser sign-in alerts.</p></div></div></div>
-                    <div class="profile-form-body"><div id="donor-alerts" aria-live="polite"></div><button type="button" class="donor-more" id="donor-browser-notifications" hidden>Enable browser notifications</button></div>
+                    <div class="profile-form-header"><div class="profile-card-title"><span class="profile-form-header-icon"><i class="fa-solid fa-bell" aria-hidden="true"></i></span><div><h2 id="donor-alerts-title">Account Notifications</h2><p>Donation reminders, sign-ins, blood requests and website updates.</p></div></div></div>
+                    <div class="profile-form-body">
+                        <div id="donor-alerts" aria-live="polite"></div>
+                        <div class="donor-push-options">
+                            <p id="donor-push-status" class="donor-muted" role="status"></p>
+                            <button type="button" class="donor-more" id="donor-browser-notifications" aria-describedby="donor-push-status" hidden>Enable phone notifications</button>
+                            <button type="button" class="donor-more" id="donor-calendar-reminder" hidden>Add offline reminder to calendar</button>
+                        </div>
+                    </div>
                 </section>
                 <section class="profile-form-card" aria-labelledby="donor-achievements-title">
                     <div class="profile-form-header"><div class="profile-card-title"><span class="profile-form-header-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span><div><h2 id="donor-achievements-title">Achievements</h2><p>Celebrate your recorded donation milestones.</p></div></div></div>
@@ -691,7 +699,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/profile.js?v=67"></script>
+    <script type="module" src="../assets/js/profile.js?v=68"></script>
 </body>
 
 </html>

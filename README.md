@@ -244,10 +244,17 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 ## Donor upgrades and monitoring
 
 - Deploy the updated Realtime Database rules before enabling the profile preferences and alerts. The `donorAlerts` records are readable only by their owner; the issuance and device records are written by the backend.
-- The existing `CRON_SECRET` also authorizes the daily donation reminder endpoint. Reminders are stored as unread profile notifications; optional browser notifications are delivered when the site is open and permission is granted. Background synchronization refreshes public offline page shells, not authenticated requests or donor contact information.
+- The existing `CRON_SECRET` also authorizes the daily donation reminder endpoint. Reminders are stored as unread profile notifications. Background sync refreshes public offline page shells, not authenticated requests or donor contact information.
 - Verified certificates require a recorded donation. The QR verifier displays the server-issued document details, not the donor's private contact details. Existing documents without QR codes cannot be verified with the new verifier.
 - `/api/health` checks application reachability and `/api/health?deep=true` also probes Firebase. API logs contain a request ID, route template, status and duration, not request payloads or authentication tokens.
 - The browser tests use isolated local fixtures, not production credentials. Run `TEST_QR_CDN=1 npm run test:browser` to additionally exercise generated QR documents using the existing CDN library.
+
+### Phone notifications
+
+- Sign in over HTTPS and choose **Profile → Account Notifications → Enable phone notifications** on each device. On iPhone/iPad (iOS/iPadOS 16.4+), [add the site to the Home Screen](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) and open it there first. The operating system controls lock screen visibility. Turning notifications off or signing out disconnects that device.
+- The service worker receives Web Push even without an open tab. Verified requests go to matching donors; login alerts and enabled donation reminders go to the account's devices. Lock screen messages do not include donor details. A provider may queue offline messages for up to 72 hours (blood requests: at most 24 hours, capped at the required time). Delivery is not guaranteed. **Add offline reminder to calendar** exports a local 9 AM alarm for a future eligibility date; import it in your calendar and replace it if the date changes.
+- Firebase Admin creates one persistent VAPID key pair under the private `webPush/keys` node. Keep `webPush` inaccessible to client reads and writes. No private key belongs in the browser or GitHub. Removing the key pair invalidates existing subscriptions.
+- [Notify workflow](.github/workflows/notify.yml) runs on pushes to `main`. The production API verifies [GitHub Actions OIDC](https://docs.github.com/en/actions/reference/security/oidc) and checks [Vercel's system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables) before sending a single update per deployed source SHA. Keep those variables enabled and allow the workflow its declared `id-token: write` permission. The release bot records the source SHA in the version commit. Failed or superseded builds do not trigger a separate notification. Offline devices may receive only the latest website update.
 
 ## 🌍 Deployment
 

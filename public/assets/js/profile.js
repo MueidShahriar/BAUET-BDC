@@ -1,4 +1,5 @@
-import { initProfileUpgrades } from "./modules/profile-upgrades.js";
+import { disconnectPush } from './modules/push-notifications.js?v=1';
+import { initProfileUpgrades } from "./modules/profile-upgrades.js?v=2";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
@@ -29,7 +30,7 @@ import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=22";
 import { watchAccountRole } from "./modules/auth.js?v=26";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
-import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
+import { initVisitorTracker } from "./modules/visitor-tracker.js?v=3";
 import { initChatbot } from "./modules/chatbot.js?v=22";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=7";
 import {
@@ -903,7 +904,8 @@ function resizeAndCompressPhoto(file, maxW, maxH, targetBytes) {
   });
 }
 
-function handleLogout() {
+async function handleLogout() {
+  await disconnectPush(auth.currentUser).catch(() => {});
   signOut(auth)
     .then(() => {
       showToast("Logged out", "success");
@@ -988,7 +990,8 @@ deleteConfirmBtn?.addEventListener("click", () => {
     return;
   }
   const donorRef = ref(database, "donors/" + user.uid);
-  remove(donorRef)
+  disconnectPush(user).catch(() => {})
+    .then(() => remove(donorRef))
     .then(() => deleteUser(user))
     .then(() => {
       closeModal(deleteModal);

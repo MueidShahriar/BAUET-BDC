@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { pushBloodRequest } = require('./web-push-service');
 const {
   getApps,
   initializeApp,
@@ -574,6 +575,7 @@ async function changeStatus({ requestId, nextStatus, actorUid, actorLabel = '' }
     }
   }
   await db.ref().update(updates);
+  if (eligibleDonors.length) await pushBloodRequest(db, eligibleDonors, requestId, request.requiredAt);
   return { requestId, status: nextStatus, matchedDonorCount: eligibleDonors.length };
 }
 

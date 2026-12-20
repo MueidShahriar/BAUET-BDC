@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v416';
+const CACHE_VERSION = 'v417';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -22,7 +22,8 @@ const PRECACHE_URLS = [
   '/assets/js/modules/language-ui.js?v=9',
   '/assets/js/modules/language-config.js?v=11',
   '/assets/js/modules/visitor-tracker.js?v=2',
-  '/assets/js/modules/donor-activity.js?v=2',
+  '/assets/js/modules/donor-activity.js?v=3',
+  '/assets/js/modules/push-notifications.js?v=1',
   '/assets/js/pages/admin-progress.js?v=13',
   '/assets/css/tailwind.css?v=1',
   '/assets/css/card-textures.css?v=9',
@@ -122,13 +123,39 @@ async function refreshPublicShell() {
   clients.forEach(client => client.postMessage({ type: 'PUBLIC_SHELL_REFRESHED' }));
 }
 
+const PUSH_MESSAGES = {
+  login: ['New browser sign-in', 'Open your BAUET BDC profile to review this activity.'],
+  reminder: ['Donation reminder', 'Check your BAUET BDC profile for your next donation date.'],
+  request: ['Verified blood request', 'A matching request is available. Check its current status in your profile.'],
+  release: ['BAUET BDC updated', 'A website update is live. Tap to open the latest version.']
+};
+
+self.addEventListener('push', event => {
+  let payload;
+  try { payload = event.data?.json(); } catch { return; }
+  if (!Object.hasOwn(PUSH_MESSAGES, payload?.type) || !/^[0-9a-f]{32}$/.test(payload.tag)) return;
+  const [title, body] = PUSH_MESSAGES[payload.type];
+  const release = payload.type === 'release';
+  event.waitUntil(self.registration.showNotification(title, {
+    body, icon: '/image/pwa-192.png', tag: release ? 'bdc-release' : 'bdc-' + payload.tag,
+    data: { url: release ? '/' : '/pages/profile.html' }
+  }));
+});
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
-    const profile = clients.find(client => new URL(client.url).pathname === '/pages/profile.html');
-    if (profile) return profile.focus();
-    return self.clients.openWindow('/pages/profile.html');
-  }));
+  event.waitUntil((async () => {
+    const target = event.notification.data?.url === '/' ? '/' : '/pages/profile.html';
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const existing = windows.find(client => new URL(client.url).pathname === target);
+    // Use the tap immediately, before a slow update check loses user activation.
+    if (existing) await existing.focus();
+    else await self.clients.openWindow(target);
+    if (target !== '/') return;
+    await self.registration.update().catch(() => {});
+    if (self.registration.waiting) self.registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    else if (existing) await existing.navigate(target).catch(() => {});
+  })());
 });
 
 self.addEventListener('sync', event => {

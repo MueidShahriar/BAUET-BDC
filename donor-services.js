@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { getAuth } = require('firebase-admin/auth');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp } = require('./blood-request-service');
+const { signingKeys, saveSubscription, pushAlert, notifyRelease, inBatches } = require('./web-push-service');
 
 function httpError(status, message) {
     return Object.assign(new Error(message), { status });
@@ -68,6 +69,7 @@ async function createReminder(db, uid, donor) {
     const result = await db.ref(`donorAlerts/${uid}/reminder-${eligibleDate}`).transaction(existing => existing ? undefined : {
         type: 'reminder', date: eligibleDate, createdAt: Date.now(), read: false
     });
+    if (result.committed) await pushAlert(db, uid, 'reminder', eligibleDate);
     return result.committed;
 }
 
@@ -92,7 +94,9 @@ async function recordDevice(req) {
     });
     const event = result.snapshot.val()?.devices?.[key];
     if (event?.newDeviceSession) {
-        await db.ref(`donorAlerts/${user.uid}/login-${key}-${event.newDeviceSession}`).transaction(existing => existing ? undefined : { type: 'login', createdAt: event.newDeviceAt, read: false });
+        const id = `login-${key}-${event.newDeviceSession}`;
+        const alert = await db.ref(`donorAlerts/${user.uid}/${id}`).transaction(existing => existing ? undefined : { type: 'login', createdAt: event.newDeviceAt, read: false });
+        if (alert.committed) await pushAlert(db, user.uid, 'login', id);
     }
     await createReminder(db, user.uid, donor);
     return { ok: true };
@@ -142,6 +146,15 @@ function route(handler) {
 }
 
 function registerDonorRoutes(app) {
+    app.get('/api/donor/push-key', route(async req => {
+        const { db } = await account(req);
+        return { publicKey: (await signingKeys(db)).publicKey };
+    }));
+    app.post('/api/donor/push', route(async req => {
+        const { db, user } = await account(req);
+        return saveSubscription(db, user.uid, req.body);
+    }));
+    app.post('/api/push/release', route(req => notifyRelease(req, () => getDatabase(getAdminApp()))));
     app.get('/api/donor/history', route(async req => {
         const { db, donor } = await account(req);
         return { records: await getHistory(db, donor) };
@@ -158,12 +171,9 @@ function registerDonorRoutes(app) {
         if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) throw httpError(401, 'Unauthorized.');
         const db = getDatabase(getAdminApp());
         const snapshot = await db.ref('donors').orderByChild('donationReminderEnabled').equalTo(true).get();
-        let checked = 0;
-        for (const [uid, donor] of Object.entries(snapshot.val() || {})) {
-            await createReminder(db, uid, donor);
-            checked++;
-        }
-        return { checked };
+        const donors = Object.entries(snapshot.val() || {});
+        await inBatches(donors, ([uid, donor]) => createReminder(db, uid, donor), 6);
+        return { checked: donors.length };
     }));
 }
 

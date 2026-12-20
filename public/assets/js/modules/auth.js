@@ -1,3 +1,4 @@
+import { disconnectPush } from './push-notifications.js?v=1';
 import state from './state.js';
 import { openModal, closeModal, showModalMessage } from './modals.js';
 import { t } from './language-ui.js?v=9';
@@ -263,7 +264,8 @@ export function initAuth({
 
     const mobileLogoutBtn = document.getElementById('mobile-logout-btn');
 
-    const doLogout = () => {
+    const doLogout = async () => {
+        await disconnectPush(auth.currentUser).catch(() => {});
         signOut(auth).then(() => {
             showModalMessage('success-modal', 'You have been logged out successfully.', 'Logout Successful');
         }).catch((error) => {
