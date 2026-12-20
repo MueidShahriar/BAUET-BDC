@@ -987,11 +987,84 @@ textarea.pf-input {
     font-variant-numeric: tabular-nums;
 }
 
-/* Wide card (desktop): every detail becomes a tile in one or two rows. */
 .profile-recent-card {
     container-type: inline-size;
 }
 
+.profile-recent-item .profile-recent-icon {
+    display: none;
+}
+
+/* Narrow cards: pair related details, leaving the whole row for hospital names. */
+@container (width < 44rem) {
+    .profile-recent-card .profile-form-body {
+        padding: clamp(0.7rem, 4cqi, 1rem);
+    }
+
+    .profile-recent-grid {
+        gap: clamp(0.5rem, 2.6cqi, 0.75rem);
+    }
+
+    .profile-recent-item,
+    .profile-recent-item:last-child {
+        display: grid;
+        grid-column: auto;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        align-content: start;
+        gap: 0.25rem 0.35rem;
+        margin: 0;
+        padding: 0.7rem clamp(0.55rem, 3.5cqi, 1rem);
+        border: 1px solid var(--profile-border);
+        border-radius: 0.8rem;
+        background: #fff;
+        line-height: 1.4;
+    }
+
+    .profile-recent-item--location {
+        grid-column: 1 / -1;
+    }
+
+    .profile-recent-item .profile-recent-icon {
+        display: block;
+        color: var(--profile-accent);
+        font-size: 0.75rem;
+    }
+
+    .profile-recent-item .profile-recent-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: normal;
+        text-transform: none;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-recent-item .profile-recent-value {
+        grid-column: 1 / -1;
+        font-size: 0.92rem;
+        text-align: start;
+    }
+
+    .profile-recent-item--lead {
+        border-color: transparent;
+        background: linear-gradient(125deg, #b52a4f, #8c1d3c) border-box;
+    }
+
+    .profile-recent-item--lead :is(.profile-recent-icon, .profile-recent-label) {
+        color: #ffe8ef;
+    }
+
+    .profile-recent-item--lead .profile-recent-value {
+        color: #fff;
+        font-size: clamp(1rem, 5.3cqi, 1.25rem);
+    }
+
+    .profile-loading-skeleton .profile-recent-icon {
+        visibility: hidden;
+    }
+}
+
+/* Wide card (desktop): every detail becomes a tile in one or two rows. */
 @container (min-width: 44rem) {
     .profile-recent-grid {
         grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
