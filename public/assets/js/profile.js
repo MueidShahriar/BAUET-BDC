@@ -927,7 +927,7 @@ certBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showCertificateModal } = await import("./modules/certificate.js?v=12");
+    const { showCertificateModal } = await import("./modules/certificate.js?v=13");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -950,7 +950,7 @@ donorCardBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showDonorCardModal } = await import("./modules/certificate.js?v=12");
+    const { showDonorCardModal } = await import("./modules/certificate.js?v=13");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",

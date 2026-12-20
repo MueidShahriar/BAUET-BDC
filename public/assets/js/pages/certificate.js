@@ -26,7 +26,7 @@ onAuthStateChanged(auth, (user) => {
         hideLoader();
 
         try {
-            const { generateCertificate, downloadCertificate, shareCertificate } = await import('../modules/certificate.js?v=12');
+            const { generateCertificate, downloadCertificate, shareCertificate } = await import('../modules/certificate.js?v=13');
             const donorData = { ...data, email: user.email, uid: user.uid };
             donorName = donorData.fullName || 'Donor';
 

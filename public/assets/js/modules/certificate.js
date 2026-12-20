@@ -348,7 +348,7 @@ function drawCertificate(canvas, donorData, { logo, badge, signature, total }) {
     drawText(ctx, 'Authorized Signature', 290, 776, { font: `600 15px ${SANS}`, color: muted, align: 'center' });
     drawText(ctx, 'Date Issued', 810, 776, { font: `600 15px ${SANS}`, color: muted, align: 'center' });
     drawText(ctx, `Certificate ID: ${donorData.verificationId || generateCertificateId(donorData)}`, 810, 797, { font: '12px monospace', color: muted, align: 'center', maxWidth: 264 });
-    drawVerificationBadge(ctx, badge, width - 250, height - 280, 168);
+    drawVerificationBadge(ctx, badge, width - 226, height - 253, 144);
 }
 
 function generateCertificateId(donorData) {
@@ -662,7 +662,7 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     });
 
     // Reserve the lower-right corner beside the email and motto for verification.
-    const badgeWidth = 112;
+    const badgeWidth = 96;
     const badgeLeft = width - 28 - badgeWidth;
     const footerCenter = (28 + badgeLeft - gap) / 2;
     const detailsTop = statsTop + 98 + 16;
@@ -702,7 +702,7 @@ function drawDonorCard(ctx, card, { logo, photo }) {
     dropPath(ctx, footerCenter - mottoWidth / 2 - 16, footerTop + 29, 20);
     ctx.fill();
     drawText(ctx, donorCardMotto, footerCenter + 8, footerTop + 30, { font: mottoFont, color: accent, align: 'center', baseline: 'middle' });
-    drawVerificationBadge(ctx, card.badge, badgeLeft, height - 138, badgeWidth);
+    drawVerificationBadge(ctx, card.badge, badgeLeft, height - 120, badgeWidth);
     ctx.restore();
 
     ctx.strokeStyle = '#ead7e0';

@@ -290,7 +290,7 @@ function renderDonorCardCanvas(donorData, photoSrc, badge) {
 
             // ── Footer band ──
             const footH = 44;
-            const footerCenter = (W - 108) / 2;
+            const footerCenter = (W - 96) / 2;
             ctx.letterSpacing = '0px';
             const footY = H - footH;
             const fGrad = ctx.createLinearGradient(0, footY, W, footY);
@@ -309,7 +309,7 @@ function renderDonorCardCanvas(donorData, photoSrc, badge) {
             ctx.fillStyle = '#fff'; ctx.font = '800 10px Arial'; ctx.textAlign = 'center';
             ctx.fillText('Donate Blood, Save Lives', footerCenter, footY + 34);
 
-            drawVerificationBadge(ctx, badge, W - 108, H - 120, 96);
+            drawVerificationBadge(ctx, badge, W - 96, H - 107, 84);
 
             // ── Border ──
             ctx.strokeStyle = 'rgba(220,38,38,0.08)'; ctx.lineWidth = 2;
