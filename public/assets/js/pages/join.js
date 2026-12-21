@@ -19,7 +19,7 @@ import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
 import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=9";
 import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
-import { initJoinForm } from "../modules/join-form.js?v=16";
+import { initJoinForm } from "../modules/join-form.js?v=17";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);

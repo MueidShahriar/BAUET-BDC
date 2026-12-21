@@ -26,7 +26,7 @@ function registerSignupOtpRoutes(app) {
       const email = String(req.body?.email || '').trim().toLowerCase();
       const name = String(req.body?.name || '').trim().replace(/\s+/g, ' ').slice(0, 100);
       if (!validEmail(email)) throw httpError(400, 'Enter a valid Gmail or BAUET student email address.');
-      if (name.length < 3) throw httpError(400, 'Enter your name before requesting an email code.');
+      if (name.length < 3) throw httpError(400, 'Your donor name was not received. Reload the latest registration page and try again.');
       const db = getDatabase(getAdminApp());
       const key = emailKey(email);
       const recordRef = db.ref(`signupOtp/${key}`);
