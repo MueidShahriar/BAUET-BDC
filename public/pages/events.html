@@ -23,7 +23,7 @@
     </style>
     <link rel="stylesheet" href="../assets/css/footer.css?v=6">
     <link rel="stylesheet" href="../assets/css/site-navbar.css?v=17">
-    <link rel="stylesheet" href="../assets/css/login.css?v=4">
+    <link rel="stylesheet" href="../assets/css/login.css?v=17">
     <script type="module" src="../assets/js/modules/header.js?v=23"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=9">
@@ -232,7 +232,7 @@
             <div class="login-dialog-heading">
                 <img class="login-dialog-mark" src="../image/bauet-bdc-logo.webp" width="44" height="44" alt="" loading="lazy" decoding="async">
                 <div>
-                    <p id="login-dialog-club" class="login-dialog-club" data-i18n="siteTitle">BAUET BDC</p>
+                    <p id="login-dialog-club" class="login-dialog-club">BAUET Blood Donation Club</p>
                     <h2 id="login-dialog-title" data-i18n="loginTitle">Login</h2>
                 </div>
             </div>
@@ -241,7 +241,7 @@
                     <label for="login-email" data-i18n="loginEmail">Email</label>
                     <div class="login-dialog-input">
                         <i class="fa-solid fa-envelope" aria-hidden="true"></i>
-                        <input id="login-email" name="email" type="email" autocomplete="username"
+                        <input id="login-email" name="email" type="email" autocomplete="username" placeholder=" "
                             inputmode="email" autocapitalize="none" spellcheck="false" required />
                     </div>
                 </div>
@@ -249,7 +249,7 @@
                     <label for="login-password" data-i18n="loginPassword">Password</label>
                     <div class="login-dialog-input login-dialog-input-password">
                         <i class="fa-solid fa-lock" aria-hidden="true"></i>
-                        <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+                        <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder=" " required />
                         <button id="toggle-password" class="login-dialog-toggle" type="button" aria-label="Show password"
                             title="Show password" aria-pressed="false" data-i18n="loginShowPassword">
                             <i class="fa-solid fa-eye" aria-hidden="true"></i>
@@ -262,6 +262,7 @@
                     <button class="login-dialog-submit" type="submit"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span data-i18n="loginSignIn">Sign in</span></button>
                     <button id="login-cancel" class="login-dialog-cancel" type="button" data-i18n="modalCancel">Cancel</button>
                 </div>
+                <p class="login-dialog-register">Don't have an account? <a href="/pages/join.html">Register</a></p>
             </form>
         </div>
     </div>

@@ -75,23 +75,32 @@ section#join .join-form-card {
     box-sizing: border-box;
     min-width: 0;
     width: 100%;
-    border: 1.5px solid #e2e8f0 !important;
+    border: 1.5px solid #efd8df !important;
     border-radius: 0.85rem !important;
-    background-color: #fff !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.035) !important;
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    background-color: #fffafb !important;
+    color: #382630 !important;
+    box-shadow: 0 2px 8px rgba(126, 45, 72, 0.045) !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 #join-form input:hover,
 #join-form select:hover {
-    border-color: #cbd5e1 !important;
+    border-color: #e4bdc9 !important;
 }
 
 #join-form input:focus,
 #join-form select:focus {
     border-color: #fb7185 !important;
     box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.11) !important;
+    background-color: #fff !important;
     outline: none;
+}
+
+#join-form input::placeholder { color: #a28b94; opacity: 1; }
+
+#join-form .field-icon-left > label:not(.absolute) {
+    color: #6d5661 !important;
+    background: transparent !important;
 }
 
 #join-form .field-icon-left > .fi,
@@ -150,6 +159,15 @@ section#join .join-form-card {
 
 #join-form .field-icon-left label.absolute {
     left: 2.85rem !important;
+    border-radius: 9999px;
+    background: #fffafb !important;
+    color: #8a5364 !important;
+}
+
+#join-form .field-icon-left input:focus ~ label.absolute,
+#join-form .field-icon-left input:not(:placeholder-shown) ~ label.absolute {
+    color: #a5234b !important;
+    background: #fffafb !important;
 }
 
 /* Match the two desktop selects to the height and spacing of the form inputs.

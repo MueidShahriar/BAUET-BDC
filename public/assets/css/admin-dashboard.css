@@ -1953,3 +1953,107 @@ body.admin-dashboard-page:is(.admin-mode, .admin-loading-layout) #admin-panel .a
 body:is(.admin-section-page, .admin-dashboard-page) #admin-panel .field-icon-left .fi {
     color: #be123c !important;
 }
+
+/* Keep the dashboard's Find Donors cards visually aligned with the public search page. */
+body.admin-dashboard-page #admin-panel #search-results {
+    gap: 0.75rem;
+}
+
+body.admin-dashboard-page #admin-panel #search-results .donor-card {
+    padding: 0.75rem 0.9rem !important;
+    border: 1px solid #e7ebf1;
+    border-radius: 0.9rem;
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.055);
+    display: block !important;
+    padding-bottom: 0 !important;
+    overflow: hidden;
+}
+
+body.admin-dashboard-page #admin-panel #search-results .donor-card:hover {
+    border-color: #f2cbd3;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.075);
+    transform: translateY(-1px);
+}
+
+body.admin-dashboard-page #admin-panel #search-results .donor-card__content {
+    padding-bottom: 0.85rem;
+}
+
+body.admin-dashboard-page #admin-panel #search-results .donor-card__avatar-image {
+    width: 2.25rem;
+    flex: 0 0 2.25rem;
+}
+
+body.admin-dashboard-page #admin-panel #search-results .donor-card__name-text {
+    font-size: 0.95rem;
+    line-height: 1.25;
+}
+
+body.admin-dashboard-page #admin-panel #search-results .donor-card .info-text,
+body.admin-dashboard-page #admin-panel #search-results .donor-card .info-text .label {
+    font-size: 0.74rem;
+    line-height: 1.3;
+}
+
+body.admin-dashboard-page #admin-panel .search-empty-state {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem;
+    border: 1px dashed #fca5a5;
+    border-radius: 0.9rem;
+    background: linear-gradient(110deg, #fff, #fff7f7);
+}
+
+body.admin-dashboard-page #admin-panel .search-empty-state > span {
+    display: grid;
+    width: 2.8rem;
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 0.8rem;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+body.admin-dashboard-page #admin-panel .search-empty-state strong {
+    color: #172033;
+    font-size: 0.86rem;
+}
+
+body.admin-dashboard-page #admin-panel .search-empty-state p {
+    margin: 0.15rem 0 0;
+    color: #64748b;
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+body.admin-dashboard-page #admin-panel .search-empty-state .ui-button {
+    min-height: 2.55rem;
+    padding: 0.6rem 0.8rem;
+    font-size: 0.7rem;
+}
+
+@media (max-width: 640px) {
+    body.admin-dashboard-page #admin-panel #search-results .donor-card {
+        padding: 0.58rem 0.7rem !important;
+    }
+
+    body.admin-dashboard-page #admin-panel #search-results .donor-card__name-text {
+        font-size: 0.9rem;
+    }
+
+    body.admin-dashboard-page #admin-panel #search-results .donor-card .info-text,
+    body.admin-dashboard-page #admin-panel #search-results .donor-card .info-text .label {
+        font-size: 0.71rem;
+    }
+
+    body.admin-dashboard-page #admin-panel .search-empty-state {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    body.admin-dashboard-page #admin-panel .search-empty-state .ui-button {
+        grid-column: 1 / -1;
+    }
+}
