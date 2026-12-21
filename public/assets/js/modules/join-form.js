@@ -61,19 +61,38 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     let otpSentEmail = '';
 
     async function requestOtp(path, payload) {
-        let response;
-        try {
-            response = await fetch(path, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-        } catch (_error) {
-            throw new Error('Could not reach the email verification service. Check your connection and try again.');
+        const localPreview = ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
+        const origins = localPreview
+            ? [...new Set([window.location.origin, 'http://127.0.0.1:3010', 'http://localhost:3000'])]
+            : [window.location.origin];
+        let lastError;
+        for (let index = 0; index < origins.length; index += 1) {
+            const origin = origins[index];
+            let response;
+            try {
+                response = await fetch(`${origin}${path}`, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    cache: 'no-store',
+                    signal: AbortSignal.timeout(12000)
+                });
+            } catch (error) {
+                lastError = error;
+                continue;
+            }
+            if ([404, 405].includes(response.status) && index < origins.length - 1) {
+                lastError = new Error(`OTP API is not available at ${origin}.`);
+                continue;
+            }
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || `Email verification service returned HTTP ${response.status}. Please try again.`);
+            return result;
         }
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || `Email verification service returned HTTP ${response.status}. Please try again.`);
-        return result;
+        if (localPreview) {
+            throw new Error('OTP API is unavailable in this preview. Start npm run dev:preview (port 3010) or npm start (port 3000), then try again.');
+        }
+        throw new Error(lastError?.message || 'Could not reach the email verification service. Check your connection and try again.');
     }
 
     function openOtpDialog(email) {
