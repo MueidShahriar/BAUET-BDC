@@ -40,8 +40,8 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     const phoneInput = document.getElementById('phone');
     const emailInput = document.getElementById('email');
     const emailOtpInput = document.getElementById('email-otp');
-    const sendEmailOtpButton = document.getElementById('send-email-otp');
-    const verifyEmailOtpButton = document.getElementById('verify-email-otp');
+    const emailOtpSection = document.getElementById('email-otp-section');
+    const emailOtpHint = document.getElementById('email-otp-hint');
     const locationInput = document.getElementById('location');
     const locationDistrictInput = document.getElementById('location-district');
     const locationDistrictSuggestions = document.getElementById('location-district-suggestions');
@@ -53,8 +53,10 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     const phoneToastMessage = document.getElementById('join-phone-toast-message');
     let phoneToastTimeout;
     let isSubmitting = false;
+    let otpPending = false;
     let pendingProfile = null;
     let verifiedOtpEmail = '';
+    let otpSentEmail = '';
 
     async function requestOtp(path, payload) {
         const response = await fetch(path, {
@@ -69,48 +71,13 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
 
     emailInput?.addEventListener('input', () => {
         verifiedOtpEmail = '';
+        otpSentEmail = '';
         if (emailOtpInput) {
             emailOtpInput.value = '';
             emailOtpInput.disabled = false;
         }
-        verifyEmailOtpButton?.classList.add('hidden');
-    });
-
-    sendEmailOtpButton?.addEventListener('click', async () => {
-        const email = emailInput?.value.trim().toLowerCase();
-        if (!emailInput?.reportValidity()) return;
-        sendEmailOtpButton.disabled = true;
-        try {
-            await requestOtp('/api/signup-otp/send', { email });
-            setJoinFeedback(`Verification code sent to ${email}. It expires in 10 minutes.`);
-            verifyEmailOtpButton?.classList.remove('hidden');
-        } catch (error) {
-            setJoinFeedback(error.message, 'error');
-        } finally {
-            sendEmailOtpButton.disabled = false;
-        }
-    });
-
-    verifyEmailOtpButton?.addEventListener('click', async () => {
-        const email = emailInput?.value.trim().toLowerCase();
-        const otp = emailOtpInput?.value.trim();
-        if (!/^\d{6}$/.test(otp || '')) {
-            setJoinFeedback('Enter the six-digit code from your email.', 'error');
-            emailOtpInput?.focus();
-            return;
-        }
-        verifyEmailOtpButton.disabled = true;
-        try {
-            await requestOtp('/api/signup-otp/verify', { email, otp });
-            verifiedOtpEmail = email;
-            setJoinFeedback('Email verified. You can complete registration now.');
-            emailOtpInput.disabled = true;
-            verifyEmailOtpButton.classList.add('hidden');
-        } catch (error) {
-            setJoinFeedback(error.message, 'error');
-        } finally {
-            verifyEmailOtpButton.disabled = false;
-        }
+        emailOtpSection?.classList.add('hidden');
+        emailOtpHint?.classList.add('hidden');
     });
 
     populateDistrictSuggestions(locationDistrictSuggestions);
@@ -249,7 +216,7 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
 
     joinForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (isSubmitting) return;
+        if (isSubmitting || otpPending) return;
         clearJoinFeedback();
         const fd = new FormData(joinForm);
         const email = fd.get('email')?.toString().trim();
@@ -273,11 +240,6 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         };
         if (!donorData.fullName || donorData.fullName.length < 3) { setJoinFeedback('Please enter your full name (minimum 3 characters).', 'error'); return; }
         if (!email) { setJoinFeedback('Please provide a valid email address.', 'error'); return; }
-        if (verifiedOtpEmail !== email.toLowerCase()) {
-            setJoinFeedback('Verify this email with the OTP before registering.', 'error');
-            emailOtpInput?.focus();
-            return;
-        }
         const allowedEmailRegex = /^[a-zA-Z0-9._%+-]+@(gmail\.com|std\.bauet\.ac\.bd)$/i;
         if (!allowedEmailRegex.test(email)) { setJoinFeedback('Only @gmail.com or @std.bauet.ac.bd email addresses are accepted.', 'error'); return; }
         if (!donorData.bloodGroup) { setJoinFeedback('Please select your blood group to help matches find you.', 'error'); return; }
@@ -323,11 +285,45 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         if (password !== confirm) { setJoinFeedback('Passwords do not match. Please re-enter them.', 'error'); return; }
         if (password.length < 6) { setJoinFeedback('Password must be at least 6 characters.', 'error'); return; }
 
+        const normalizedEmail = email.toLowerCase();
+        if (verifiedOtpEmail !== normalizedEmail) {
+            otpPending = true;
+            if (submitButton) submitButton.disabled = true;
+            try {
+                if (otpSentEmail !== normalizedEmail) {
+                    await requestOtp('/api/signup-otp/send', { email: normalizedEmail });
+                    otpSentEmail = normalizedEmail;
+                    emailOtpSection?.classList.remove('hidden');
+                    emailOtpSection?.classList.add('flex');
+                    emailOtpHint?.classList.remove('hidden');
+                    setJoinFeedback(`Verification code sent to ${normalizedEmail}. Enter it and click Register again.`);
+                    emailOtpInput?.focus();
+                    return;
+                }
+                const otp = emailOtpInput?.value.trim();
+                if (!/^\d{6}$/.test(otp || '')) {
+                    setJoinFeedback('Enter the six-digit code from your email, then click Register again.', 'error');
+                    emailOtpInput?.focus();
+                    return;
+                }
+                await requestOtp('/api/signup-otp/verify', { email: normalizedEmail, otp });
+                verifiedOtpEmail = normalizedEmail;
+                setJoinFeedback('Email verified. Completing registration…');
+                if (emailOtpInput) emailOtpInput.disabled = true;
+            } catch (error) {
+                setJoinFeedback(error.message, 'error');
+                emailOtpInput?.focus();
+                return;
+            } finally {
+                otpPending = false;
+                if (submitButton) submitButton.disabled = false;
+            }
+        }
+
         isSubmitting = true;
         if (submitButton) submitButton.disabled = true;
         let accountCreated = false;
         try {
-            const normalizedEmail = email.toLowerCase();
             // Retry an unfinished profile save only for the account created by this form.
             if (pendingProfile?.uid !== auth.currentUser?.uid || pendingProfile?.email !== normalizedEmail) {
                 const { user } = await createUserWithEmailAndPassword(auth, email, password);
@@ -356,8 +352,11 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
             pendingProfile = null;
             joinForm.reset();
             verifiedOtpEmail = '';
+            otpSentEmail = '';
             if (emailOtpInput) emailOtpInput.disabled = false;
-            verifyEmailOtpButton?.classList.add('hidden');
+            emailOtpSection?.classList.add('hidden');
+            emailOtpSection?.classList.remove('flex');
+            emailOtpHint?.classList.add('hidden');
             syncLocationFields();
             if (auth.currentUser?.uid === uid) {
                 window.location.replace(new URL('../../../pages/profile.html', import.meta.url));

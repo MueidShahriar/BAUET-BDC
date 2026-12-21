@@ -187,7 +187,7 @@
         class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3.5 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3.5 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1"
         data-i18n="joinEmail">Email</label>
                                     </div>
-                    <div class="flex flex-col gap-3 sm:flex-row">
+                    <div id="email-otp-section" class="hidden flex-col gap-3 sm:flex-row">
                         <div class="field-icon-left flex-1">
                             <i class="fi fa-solid fa-shield-halved" aria-hidden="true"></i>
                             <input name="emailOtp" id="email-otp" type="text" inputmode="numeric" autocomplete="one-time-code"
@@ -195,10 +195,8 @@
                                 class="peer block w-full rounded-lg border-2 border-gray-100 bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:bg-white focus:outline-none" />
                             <label for="email-otp" class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3.5 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3.5 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1">Email OTP</label>
                         </div>
-                        <button id="send-email-otp" type="button" class="bg-red-50 text-red-700 px-4 py-3 rounded-lg font-semibold border border-red-100 hover:bg-red-100">Send OTP</button>
                     </div>
-                    <p id="email-otp-hint" class="-mt-2 text-xs text-gray-500">Verify your email before registering. The code expires in 10 minutes.</p>
-                    <button id="verify-email-otp" type="button" class="hidden bg-emerald-50 text-emerald-700 px-4 py-2 rounded-lg font-semibold border border-emerald-100 hover:bg-emerald-100 justify-self-start">Verify OTP</button>
+                    <p id="email-otp-hint" class="hidden -mt-2 text-xs text-gray-500">A verification code was sent to your email. Enter it, then click Register again. The code expires in 10 minutes.</p>
 
                     <div class="field-icon-left flex flex-col">
                         <label for="gender" class="text-sm text-gray-600 mb-2" data-i18n="joinGender">Gender</label>
