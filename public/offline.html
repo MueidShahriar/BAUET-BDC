@@ -130,6 +130,21 @@
         .offline-actions .secondary:hover { background: #fff2f5; }
         .offline-actions :focus-visible { outline: 2px solid #941f3d; outline-offset: 3px; }
 
+        .offline-skip-link {
+            position: fixed;
+            z-index: 10;
+            top: 0.5rem;
+            left: 0.5rem;
+            padding: 0.75rem 1rem;
+            border: 2px solid #fff;
+            border-radius: 0.5rem;
+            background: #7a1f3d;
+            color: #fff;
+            font-weight: 800;
+            transform: translateY(calc(-100% - 1rem));
+        }
+        .offline-skip-link:focus-visible { transform: translateY(0); }
+
         .guide-list { margin: 0.9rem 0 0; padding-inline-start: 1.2rem; }
         .guide-list li + li { margin-top: 0.35rem; }
         .guide-list li::marker { color: #a92346; }
@@ -155,7 +170,8 @@
     <meta name="robots" content="noindex, nofollow">
 </head>
 <body>
-    <main class="offline-shell">
+    <a class="offline-skip-link" href="#offline-main">Skip to content</a>
+    <main id="offline-main" class="offline-shell" tabindex="-1">
         <section class="offline-card offline-card--emergency">
             <div class="offline-head">
                 <img class="offline-logo" src="/image/bauet-bdc-logo.webp" width="56" height="56" alt="BAUET BDC logo" />

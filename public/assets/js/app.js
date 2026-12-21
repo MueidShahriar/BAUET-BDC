@@ -10,7 +10,6 @@ import {
 
 import { firebaseConfig } from "./modules/firebase-config.js";
 import { initLanguageSystem, t } from "./modules/language-ui.js?v=9";
-import { initDonationReport } from "./modules/pdf-report.js?v=11";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
@@ -48,7 +47,6 @@ import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
 import { initJoinForm } from "./modules/join-form.js?v=7";
 import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
-import { initBloodRequestAdmin } from "./modules/blood-request-admin.js?v=7";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=4";
 import { watchPublicRecords } from "./modules/public-records.js?v=6";
@@ -101,6 +99,31 @@ function syncDonationReport() {
         adminListStatus.recent === 'ready' && adminListStatus.members !== 'loading'
             ? state.recentDonationsList : null
     );
+}
+
+function loadDonationReport() {
+    const form = document.querySelector('[data-donation-report]');
+    if (!form || donationReport) return;
+    import('./modules/pdf-report.js?v=12')
+        .then(({ initDonationReport }) => {
+            donationReport = initDonationReport(form, {
+                getDonors: () => adminListStatus.members === 'ready' ? state.donorsList : [],
+                onError: message => showModalMessage('success-modal', message, 'Error')
+            });
+            syncDonationReport();
+        })
+        .catch(error => console.error('Failed to load the donation report tools:', error));
+}
+
+function loadBloodRequestAdmin() {
+    if (!document.getElementById('admin-section-requests')) return;
+    import('./modules/blood-request-admin.js?v=8')
+        .then(({ initBloodRequestAdmin }) => initBloodRequestAdmin({ database, auth, ref, onValue, update }))
+        .catch(error => {
+            console.error('Failed to load blood request administration:', error);
+            const list = document.getElementById('admin-blood-request-list');
+            if (list) list.innerHTML = '<div class="admin-request-empty admin-request-empty--error" role="alert"><strong>Could not open blood request management.</strong><span>Please refresh the dashboard and try again.</span></div>';
+        });
 }
 
 function updateAdminOverviewCounts({ donors, donations, events } = {}) {
@@ -522,7 +545,7 @@ function callUpdateLogin() {
                     if (state.memberSearchRole === 'admin') scheduleAdminListRender('members');
                 });
             }
-            initBloodRequestAdmin({ database, auth, ref, onValue, update });
+            loadBloodRequestAdmin();
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
             adminRoster?.stop();
             adminRoster = undefined;
@@ -1123,10 +1146,7 @@ function initPage() {
         if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus); }
     }));
 
-    donationReport = initDonationReport(document.querySelector('[data-donation-report]'), {
-        getDonors: () => adminListStatus.members === 'ready' ? state.donorsList : [],
-        onError: message => showModalMessage('success-modal', message, 'Error')
-    });
+    loadDonationReport();
     syncDonationReport();
 }
 

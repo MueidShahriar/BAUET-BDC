@@ -90,7 +90,7 @@ body.home-page main#home-content > section#hero::after {
     content: none;
 }
 
-.home-page .home-skip-link {
+.home-skip-link {
     position: fixed;
     z-index: 60;
     inset: 0.5rem auto auto 0.5rem;
@@ -101,7 +101,7 @@ body.home-page main#home-content > section#hero::after {
     transform: translateY(-150%);
 }
 
-.home-page .home-skip-link:focus {
+.home-skip-link:focus {
     transform: translateY(0);
 }
 

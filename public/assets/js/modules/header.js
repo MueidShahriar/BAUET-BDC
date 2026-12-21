@@ -116,6 +116,7 @@ async function initStandaloneAdminNavbar() {
 }
 
 export function initHeader() {
+    ensureSkipLink();
     const header = document.querySelector('.site-navbar');
     if (!header || header.dataset.navbarInitialized) return;
     header.dataset.navbarInitialized = 'true';
@@ -132,6 +133,19 @@ export function initHeader() {
     } else {
         window.addEventListener('resize', syncHeaderHeight, { passive: true });
     }
+}
+
+function ensureSkipLink() {
+    const main = document.querySelector('main');
+    if (!main || document.querySelector('.home-skip-link')) return;
+    if (!main.id) main.id = 'main-content';
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    const link = document.createElement('a');
+    link.className = 'home-skip-link';
+    link.href = `#${main.id}`;
+    link.dataset.i18n = 'homeSkipLink';
+    link.textContent = 'Skip to content';
+    document.body.insertBefore(link, document.body.firstChild);
 }
 
 export function initMobileMenu() {

@@ -11,7 +11,8 @@
     <link rel="stylesheet" href="../assets/css/verify-document.css">
 </head>
 <body>
-    <main class="verify-card">
+    <a class="verify-skip-link" href="#verify-content">Skip to content</a>
+    <main id="verify-content" class="verify-card" tabindex="-1">
         <a href="../index.html" class="verify-brand"><img src="../image/bauet-bdc-logo.webp" width="48" height="48" alt=""> BAUET Blood Donation Club</a>
         <h1>Document Verification</h1>
         <form id="verify-form"><label for="verify-id">Verification ID</label><div><input id="verify-id" required pattern="[a-fA-F0-9]{36}" maxlength="36" autocomplete="off" spellcheck="false"><button type="submit">Verify</button></div></form>

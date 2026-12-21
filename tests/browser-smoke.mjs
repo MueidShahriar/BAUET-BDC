@@ -46,16 +46,46 @@ const stubs = {
         export const signOut=async()=>{},deleteUser=async()=>{},updatePassword=async()=>{},
             signInWithEmailAndPassword=async()=>({user}),sendPasswordResetEmail=async()=>{},
             createUserWithEmailAndPassword=async()=>({user});`,
-    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':false,'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}}}; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
+    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':window.location.pathname.endsWith('/admin.html'),'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}},'adminNotifications':{},'bloodRequests':{fixture:{requestId:'BAUET BDC-1234',status:'Pending',bloodGroup:'O+',requiredUnits:1,urgency:'Scheduled',requiredDate:'2030-05-01',requiredTime:'18:00',createdAt:Date.now(),updatedAt:Date.now(),hospitalInformation:{name:'Fixture Hospital',district:'Rajshahi'},requesterInformation:{name:'Fixture Requester',primaryContact:'+8801712345678'}}}}; const listeners={}; window.__fixtureDatabaseData=data; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); window.__notifyFixturePath=path=>(listeners[path]||[]).forEach(fn=>queueMicrotask(()=>fn(snap(data[path])))); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{(listeners[r.path]||=[]).push(fn);queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;window.__notifyFixturePath(r.path);},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
     'firebase-app-check.js': `export const initializeAppCheck=()=>({}),ReCaptchaV3Provider=class{},getToken=async()=>({token:'fixture'});`,
     'firebase-analytics.js': `export const getAnalytics=()=>({}),isSupported=async()=>false;`
 };
 const publicRoot = resolve('public');
 const pushRegistrations = [];
+const bloodRequestId = 'BAUET BDC-1234';
+const bloodRequestAttempts = [];
+const bloodRequestStatusChanges = [];
+let failNextBloodRequest = true;
+let bloodRequestStatus = 'Pending';
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     const json = value => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); };
+    if (path === '/__fixture/fail-next-blood-request') { failNextBloodRequest = true; return json({ ok: true }); }
+    if (path === '/api/blood-requests/config') return json({ appCheckSiteKey: '', appCheckEnforced: false });
+    if (path === '/api/blood-requests' && req.method === 'POST') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        bloodRequestAttempts.push({ key: req.headers['x-idempotency-key'], body: JSON.parse(body) });
+        if (failNextBloodRequest) {
+            failNextBloodRequest = false;
+            res.writeHead(503, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: 'Fixture temporary failure. Please retry.' }));
+        }
+        bloodRequestStatus = 'Pending';
+        return json({ requestId: bloodRequestId, status: bloodRequestStatus });
+    }
+    const decodedPath = decodeURIComponent(path);
+    if (decodedPath === `/api/blood-requests/${bloodRequestId}/track`) {
+        return json({ requestId: bloodRequestId, status: bloodRequestStatus, bloodGroup: 'O+', requiredUnits: 1, requiredDate: '2030-05-01', requiredTime: '18:00', updatedAt: Date.now() });
+    }
+    if (decodedPath === `/api/blood-requests/${bloodRequestId}/status` && req.method === 'POST') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        bloodRequestStatus = JSON.parse(body).status;
+        bloodRequestStatusChanges.push({ id: bloodRequestId, status: bloodRequestStatus, authorization: req.headers.authorization });
+        return json({ requestId: bloodRequestId, status: bloodRequestStatus, matchedDonorCount: 0 });
+    }
     if (path === '/api/public/donors') return json(donors);
     if (path === '/api/public/recent-donations') return json(history);
     if (path === '/api/donor/documents') return json({ id: documentId, name: donor.fullName, donorId: donor.donorId, bloodGroup: donor.bloodGroup, total: 10, lastDonation: donor.lastDonateDate, issuedAt: Date.now() });
@@ -99,6 +129,20 @@ try {
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
     let nextId = 0;
     const pending = new Map();
+    const runtimeExceptions = [];
+    const consoleErrors = [];
+    socket.addEventListener('message', event => {
+        const packet = JSON.parse(event.data);
+        if (packet.method === 'Runtime.exceptionThrown') {
+            const exception = packet.params.exceptionDetails;
+            if (exception.exception?.description?.includes('ViewTransition opt-in disabled')) return;
+            const frames = (exception.stackTrace?.callFrames || []).slice(0, 3).map(frame => `${frame.functionName || '(anonymous)'}@${frame.url}:${frame.lineNumber + 1}`).join(' <- ');
+            runtimeExceptions.push(`${exception.url || '(unknown script)'}: ${exception.text}; ${exception.exception?.description || ''}; ${frames}`);
+        } else if (packet.method === 'Runtime.consoleAPICalled' && packet.params.type === 'error') {
+            const message = packet.params.args.map(arg => arg.value || arg.description || '').join(' ');
+            consoleErrors.push(message || 'Console error without message');
+        }
+    });
     socket.onmessage = event => { const packet = JSON.parse(event.data); if (packet.id) pending.get(packet.id)?.(packet); };
     const cdp = (method, params = {}) => new Promise((resolve, reject) => { const id = ++nextId; pending.set(id, packet => { pending.delete(id); packet.error ? reject(Error(packet.error.message)) : resolve(packet.result); }); socket.send(JSON.stringify({ id, method, params })); });
     const evaluate = async expression => { const response = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (response.exceptionDetails) throw Error(response.exceptionDetails.text); return response.result.value; };
@@ -107,6 +151,7 @@ try {
         throw Error(`Timed out: ${expression}`);
     }
     await cdp('Page.enable');
+    await cdp('Runtime.enable');
     await cdp('Network.enable');
     // Use actual local site assets and block unrelated remote requests in fixtures.
     await cdp('Network.setBlockedURLs', { urls: ['https://www.gstatic.com/*','https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://www.googletagmanager.com/*','https://www.google-analytics.com/*','https://*.firebaseio.com/*','https://*.googleapis.com/*'] });
@@ -284,6 +329,12 @@ try {
     await evaluate('document.querySelector(".record-pagination button:last-child").click()');
     await waitFor('document.querySelector(".record-pagination span").textContent.includes("Page 2")');
     await waitFor('!!navigator.serviceWorker.controller');
+    await waitFor(`(async () => {
+        const names = await caches.keys();
+        return names.includes('bdc-static-v420') && names.includes('bdc-runtime-v420');
+    })()`);
+    const currentCaches = await evaluate('(async () => JSON.stringify((await caches.keys()).filter(name => /^(bdc-static-|bdc-runtime-)/.test(name)).sort()))()');
+    assert.equal(currentCaches, '["bdc-runtime-v420","bdc-static-v420"]');
     await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await waitFor('!navigator.onLine && document.documentElement.classList.contains("is-offline")');
     await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -328,7 +379,101 @@ try {
             Math.abs(aligned.height - aligned.titleHeight) < 1 && aligned.space >= 110,
             `Section select misaligned at ${width}px: ${JSON.stringify(aligned)}`);
     }
-    console.log('Passed responsive checks, control alignment, push enrollment and recovery, calendar alarm, verified email changes, preferences, timeline, analytics, pagination and document verification.');
+    // The committee layout check blocks application JavaScript; restore the normal fixture policy for route smoke checks.
+    await cdp('Network.setBlockedURLs', { urls: ['https://www.gstatic.com/*','https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://www.googletagmanager.com/*','https://www.google-analytics.com/*','https://*.firebaseio.com/*','https://*.googleapis.com/*'] });
+    const routes = [
+        '/', '/offline.html', '/pages/404.html', '/pages/about.html', '/pages/admin.html',
+        '/pages/admin-committee.html', '/pages/admin-events.html', '/pages/admin-feedback.html',
+        '/pages/admin-members.html', '/pages/admin-recent.html', '/pages/admin-search.html',
+        '/pages/certificate.html', '/pages/committee.html', '/pages/donationGuide.html',
+        '/pages/donor-card.html', '/pages/donor.html', '/pages/events.html', '/pages/join.html',
+        '/pages/leaderboard.html', '/pages/pdf.html', '/pages/preloader.html',
+        '/pages/profile.html?route-audit=1', '/pages/request-blood.html', '/pages/search.html',
+        '/pages/verify.html', '/pages/visitor-stats.html'
+    ];
+    for (const route of routes) {
+        const previousTimeOrigin = await evaluate('performance.timeOrigin');
+        await cdp('Page.navigate', { url: origin + route });
+        await waitFor(`document.readyState === 'complete' && performance.timeOrigin > ${previousTimeOrigin} && location.origin === ${JSON.stringify(origin)}`);
+        await delay(250);
+        if (route === '/pages/search.html') {
+            const eagerAdminModules = await evaluate('JSON.stringify(performance.getEntriesByType("resource").map(item => item.name).filter(name => /(?:pdf-report|blood-request-admin)\.js/.test(name)))');
+            assert.equal(eagerAdminModules, '[]', 'Public search should not download admin-only modules');
+        }
+        const skipTarget = await evaluate(`(() => {
+            const main = document.querySelector('main');
+            const link = document.querySelector('.home-skip-link, .verify-skip-link, .offline-skip-link');
+            return { ok: !main || Boolean(link && link.hash === '#' + main.id && main.hasAttribute('tabindex')),
+                path: location.pathname, main: main && { id:main.id, tabindex:main.getAttribute('tabindex') },
+                link: link && { className:link.className, href:link.getAttribute('href') },
+                scripts:[...document.querySelectorAll('script[type=module]')].map(script=>script.src) };
+        })()`);
+        assert.ok(skipTarget.ok, `${route} is missing a keyboard skip-to-content link: ${JSON.stringify(skipTarget)}`);
+        if (route === '/') {
+            for (let attempt = 0; attempt < 25 && await evaluate('document.body.classList.contains("loading")'); attempt++) await delay(100);
+            const homePreloader = await evaluate('({loading:document.body.classList.contains("loading"),finishing:document.querySelector("#page-loader")?.dataset.finishing,ready:document.readyState,linkVisible:getComputedStyle(document.querySelector(".home-skip-link")).visibility,scripts:[...document.querySelectorAll("script[type=module]")].map(s=>s.src),resources:performance.getEntriesByType("resource").filter(r=>r.name.includes("home-preloader")||r.name.includes("preloader.js")).map(r=>({name:r.name,duration:r.duration,size:r.transferSize}))})');
+            if (homePreloader.loading) console.log(`Homepage preloader still active during keyboard audit: ${JSON.stringify({ ...homePreloader, runtimeExceptions, consoleErrors })}`);
+        }
+        if (route === '/offline.html') {
+            await evaluate('document.activeElement.blur()');
+            await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+            await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
+            const firstTab = await evaluate('({ tag: document.activeElement.tagName, className: document.activeElement.className })');
+            assert.ok(firstTab.className === 'offline-skip-link', `The first keyboard Tab should reach skip-to-content: ${JSON.stringify(firstTab)}`);
+        }
+        for (const width of [320, 390, 768, 1440]) {
+            await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
+            const measured = await evaluate('({ width: innerWidth, scroll: document.documentElement.scrollWidth })');
+            assert.ok(measured.scroll <= measured.width + 2, `${route} overflow: ${JSON.stringify(measured)}`);
+        }
+    }
+    await navigate('/pages/admin.html?section=requests', 'document.querySelector("#admin-section-requests:not(.hidden)") && document.querySelector("#admin-blood-request-list .admin-request-card")');
+    const requestedAdminModules = await evaluate('JSON.stringify(performance.getEntriesByType("resource").map(item => item.name).filter(name => /(?:pdf-report|blood-request-admin)\.js/.test(name)))');
+    assert.ok(requestedAdminModules.includes('pdf-report.js?v=12') && requestedAdminModules.includes('blood-request-admin.js?v=8'), `Admin-only modules did not load on demand: ${requestedAdminModules}`);
+    await evaluate(`{
+        const search = document.querySelector('#admin-request-search');
+        search.value = 'NO-SUCH-REQUEST'; search.dispatchEvent(new Event('input', { bubbles: true }));
+    }`);
+    await waitFor('document.querySelector("#admin-blood-request-list .admin-request-empty")');
+    await evaluate('document.querySelector("#admin-request-reset").click()');
+    await waitFor('document.querySelector("#admin-blood-request-list .admin-request-card")');
+    await evaluate(`window.confirm = () => true;
+        document.querySelector('[data-request-action="status"][data-next-status="Verified"]').click();`);
+    for (let attempt = 0; attempt < 50 && !bloodRequestStatusChanges.length; attempt++) await delay(100);
+    assert.equal(bloodRequestStatusChanges.length, 1, 'Admin status action reaches the protected request API');
+    assert.equal(bloodRequestStatusChanges[0].authorization, 'Bearer fixture');
+    await evaluate(`window.__fixtureDatabaseData.bloodRequests.fixture.status = 'Verified';
+        window.__notifyFixturePath('bloodRequests');`);
+    await waitFor('document.querySelector("#admin-blood-request-list .admin-request-status").textContent === "Verified"');
+
+    await navigate('/pages/request-blood.html', 'document.querySelector("#blood-request-form") && document.querySelector("#request-submit")');
+    await evaluate(`{
+        const form = document.querySelector('#blood-request-form');
+        const set = (name, value) => { form.elements.namedItem(name).value = value; };
+        form.querySelector('input[name="bloodGroup"][value="O+"]').checked = true;
+        set('requiredUnits', '1'); set('urgency', 'Scheduled');
+        set('requiredDate', new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date(Date.now() + 86400000)));
+        set('requiredTime', '18:00'); set('reason', 'Fixture browser flow');
+        set('hospitalName', 'Fixture Hospital'); set('district', 'Rajshahi'); set('hospitalAddress', 'Campus Road');
+        set('requesterName', 'Fixture Requester'); set('relationship', 'Family'); set('primaryContact', '01000000000');
+        form.elements.consent.checked = true;
+    }`);
+    await evaluate('document.querySelector("#blood-request-form").requestSubmit()');
+    await waitFor('document.querySelector("#blood-request-form [name=primaryContact]").getAttribute("aria-invalid") === "true" && document.querySelector("#request-form-message").textContent.trim().length > 0');
+    await evaluate('document.querySelector("#blood-request-form").elements.primaryContact.value = "01712345678"; document.querySelector("#blood-request-form").requestSubmit()');
+    await waitFor('document.querySelector("#request-form-message").textContent.includes("Fixture temporary failure") && !document.querySelector("#request-submit").disabled');
+    const firstIdempotencyKey = bloodRequestAttempts[0]?.key;
+    assert.ok(firstIdempotencyKey, 'Failed request carries an idempotency key');
+    await evaluate('document.querySelector("#blood-request-form").requestSubmit()');
+    await waitFor('!document.querySelector("#request-success").hidden && document.querySelector("#success-request-id").textContent === "BAUET BDC-1234"');
+    assert.equal(bloodRequestAttempts.length, 2);
+    assert.equal(bloodRequestAttempts[1].key, firstIdempotencyKey, 'Retry reuses the original idempotency key');
+    await evaluate(`document.querySelector('#tracking-request-id').value = 'BAUET BDC-1234';
+        document.querySelector('#request-tracking-form').requestSubmit();`);
+    await waitFor('document.querySelector("#tracking-result .status-pill")?.textContent === "Pending"');
+    assert.deepEqual(runtimeExceptions, [], `Uncaught browser exceptions: ${runtimeExceptions.join('; ')}`);
+    console.log(`Passed all ${routes.length} route/viewport smoke checks, blood request submit/retry/tracking and admin status flow, keyboard skip navigation, control alignment, push enrollment and recovery, verified email changes, pagination and document verification.`);
+    if (consoleErrors.length) console.log(`Console error diagnostics (${consoleErrors.length}):\n${consoleErrors.join('\n')}`);
 } finally {
     socket?.close();
     chrome?.kill();

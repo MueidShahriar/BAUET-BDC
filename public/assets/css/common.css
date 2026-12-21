@@ -2879,3 +2879,22 @@ main button * {
   button, .ui-button, .record-pagination button { transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease; }
   .record-pagination button:not(:disabled):active { transform: translateY(1px); }
 }
+/* Shared keyboard route past the fixed navbar into each page's main content. */
+.home-skip-link {
+    position: fixed;
+    z-index: 9999;
+    inset: 0.5rem auto auto 0.5rem;
+    padding: 0.75rem 1rem;
+    border: 2px solid #fff;
+    border-radius: 0.5rem;
+    background: #7a1f3d;
+    color: #fff !important;
+    font-weight: 800;
+    text-decoration: none;
+    transform: translateY(calc(-100% - 1rem));
+}
+
+.home-skip-link:focus,
+.home-skip-link:focus-visible {
+    transform: translateY(0);
+}
