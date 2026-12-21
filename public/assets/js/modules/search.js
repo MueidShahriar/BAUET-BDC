@@ -175,7 +175,8 @@ export function setSearchLoading(isLoading) {
     state.searchLoaderEl.setAttribute('aria-hidden', String(!isLoading));
 }
 
-const SEARCH_PAGE_SIZE = 20;
+const SEARCH_PAGE_SIZES = [10, 20, 40, 100];
+let searchPageSize = 20;
 let searchPage = 1;
 let previousSearch = '';
 
@@ -206,12 +207,17 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
             return (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0);
         });
         const count = filteredDonors.length;
-        const header = `<div class="text-sm text-gray-600 mb-2">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div>`;
-        const pages = Math.max(1, Math.ceil(count / SEARCH_PAGE_SIZE));
+        const header = `<div class="record-results-toolbar"><div class="text-sm text-gray-600">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div><label class="record-page-size">Show <select aria-label="Donors per page">${SEARCH_PAGE_SIZES.map(size => `<option value="${size}"${size === searchPageSize ? ' selected' : ''}>${size}</option>`).join('')}</select> per page</label></div>`;
+        const pages = Math.max(1, Math.ceil(count / searchPageSize));
         searchPage = Math.min(searchPage, pages);
-        const offset = (searchPage - 1) * SEARCH_PAGE_SIZE;
-        const cards = filteredDonors.slice(offset, offset + SEARCH_PAGE_SIZE).map(donor => renderDonorCard(donor, isAdminSearch));
+        const offset = (searchPage - 1) * searchPageSize;
+        const cards = filteredDonors.slice(offset, offset + searchPageSize).map(donor => renderDonorCard(donor, isAdminSearch));
         searchResults.innerHTML = summary + header + cards.join('') + (pages > 1 ? `<nav class="record-pagination" aria-label="Donor results pagination"><button type="button" data-page="${searchPage - 1}" ${searchPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${searchPage} of ${pages}</span><button type="button" data-page="${searchPage + 1}" ${searchPage === pages ? 'disabled' : ''}>Next</button></nav>` : '');
+        searchResults.querySelector('.record-page-size select')?.addEventListener('change', event => {
+            searchPageSize = Number(event.target.value);
+            searchPage = 1;
+            renderSearchResults(searchResults, matches, isAdminSearch);
+        });
         searchResults.querySelectorAll('.record-pagination button').forEach(button => button.addEventListener('click', () => {
             searchPage = Number(button.dataset.page);
             renderSearchResults(searchResults, matches, isAdminSearch);

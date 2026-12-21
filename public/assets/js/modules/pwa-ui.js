@@ -12,7 +12,8 @@ function createNotice() {
         <span class="site-app-notice__icon" aria-hidden="true"><i class="fa-solid fa-mobile-screen-button"></i></span>
         <span class="site-app-notice__copy"><strong></strong><small></small></span>
         <button class="site-app-notice__action" type="button"></button>
-        <button class="site-app-notice__close" type="button" aria-label="Dismiss"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`;
+        <button class="site-app-notice__close" type="button" aria-label="Dismiss"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        <span class="site-app-notice__progress" role="progressbar" aria-label="Installing website update" aria-valuetext="Update in progress" hidden><span></span></span>`;
     document.body.appendChild(notice);
     notice.querySelector('.site-app-notice__close').addEventListener('click', () => {
         notice.hidden = true;
@@ -130,6 +131,8 @@ export function offerServiceWorkerUpdate(registration, waitingWorker = registrat
             const action = notice.querySelector('.site-app-notice__action');
             action.disabled = true;
             action.textContent = 'Updating…';
+            notice.dataset.updating = 'true';
+            notice.querySelector('.site-app-notice__progress').hidden = false;
             waitingWorker.postMessage({ type: 'SKIP_WAITING' });
         }
     });

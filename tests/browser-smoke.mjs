@@ -331,14 +331,14 @@ try {
     await waitFor('!!navigator.serviceWorker.controller');
     await waitFor(`(async () => {
         const names = await caches.keys();
-        return names.includes('bdc-static-v421') && names.includes('bdc-runtime-v421');
+        return names.includes('bdc-static-v424') && names.includes('bdc-runtime-v424');
     })()`);
     const currentCaches = await evaluate('(async () => JSON.stringify((await caches.keys()).filter(name => /^(bdc-static-|bdc-runtime-)/.test(name)).sort()))()');
-    assert.equal(currentCaches, '["bdc-runtime-v421","bdc-static-v421"]');
+    assert.equal(currentCaches, '["bdc-runtime-v424","bdc-static-v424"]');
     const updateAction = await evaluate(`(async () => {
         const messages = [];
         const waitingWorker = { postMessage: message => messages.push(message) };
-        const module = await import('/assets/js/modules/pwa-ui.js?v=5');
+        const module = await import('/assets/js/modules/pwa-ui.js?v=6');
         module.offerServiceWorkerUpdate({ waiting: null }, waitingWorker);
         const button = document.querySelector('#site-app-notice .site-app-notice__action');
         button.click();
