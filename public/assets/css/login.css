@@ -103,7 +103,7 @@
     margin: 0;
     padding: 0 0.18rem;
     background: #fffcfd;
-    color: #846b76;
+    color: var(--login-accent);
     font-size: 1rem;
     font-weight: 650;
     line-height: 1.25;
@@ -179,7 +179,7 @@
     border: 0;
     border-radius: 0.55rem;
     background: transparent;
-    color: #725460;
+    color: var(--login-accent);
     cursor: pointer;
 }
 

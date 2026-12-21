@@ -126,7 +126,7 @@ export const translations = {
         donorContact: "Contact:",
         donorContactAdmin: "Contact Admin",
 
-        joinTitle: "Join us as a donor",
+        joinTitle: "Join as a donor",
         joinDescription: "Register to become part of our verified donor network. Add your details and create an account to manage your donations.",
         joinFullName: "Full name",
         joinEmail: "Email",
@@ -437,7 +437,7 @@ export const translations = {
         donorContact: "যোগাযোগ:",
         donorContactAdmin: "অ্যাডমিনের সাথে যোগাযোগ করুন",
 
-        joinTitle: "দাতা হিসেবে আমাদের সাথে যোগ দিন",
+        joinTitle: "রক্তদাতা হিসেবে যোগ দিন",
         joinDescription: "আমাদের যাচাইকৃত দাতা নেটওয়ার্কের অংশ হতে নিবন্ধন করুন। আপনার বিবরণ যোগ করুন এবং আপনার রক্তদান পরিচালনা করতে একটি অ্যাকাউন্ট তৈরি করুন।",
         joinFullName: "পুরো নাম",
         joinEmail: "ইমেইল",
