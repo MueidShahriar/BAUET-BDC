@@ -1083,8 +1083,8 @@ textarea.pf-input {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.4rem 0.8rem;
-    padding: 0.95rem clamp(0.9rem, 2.2vw, 1.35rem);
+    gap: 0.55rem clamp(0.85rem, 1.8vw, 1.15rem);
+    padding: 0.9rem clamp(0.9rem, 2.2vw, 1.35rem);
 }
 
 .profile-account-row__icon {
@@ -1099,6 +1099,7 @@ textarea.pf-input {
 }
 
 .profile-account-row h3 {
+    min-width: 0;
     margin: 0;
     color: var(--profile-ink);
     font-size: 0.88rem;
@@ -1106,10 +1107,18 @@ textarea.pf-input {
 }
 
 .profile-account-row p {
+    max-width: 48ch;
     margin: 0.12rem 0 0;
     color: var(--profile-muted);
     font-size: 0.74rem;
     line-height: 1.45;
+    text-align: left !important;
+    text-justify: auto;
+    hyphens: none;
+}
+
+.profile-account-row .pf-btn {
+    white-space: nowrap;
 }
 
 .profile-account-row--danger {
