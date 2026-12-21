@@ -650,13 +650,12 @@ const DISTRICT_ALIASES = {
 export function populateDistrictSuggestions(datalist) {
     if (!datalist) return;
     datalist.replaceChildren();
-    BD_DISTRICT_GROUPS.forEach(({ division, districts }) => {
-        districts.forEach((district) => {
-            const option = document.createElement('option');
-            option.value = district;
-            option.label = division;
-            datalist.append(option);
-        });
+    const districts = BD_DISTRICT_GROUPS.flatMap(({ districts: names }) => names)
+        .sort((left, right) => left.localeCompare(right, 'en', { sensitivity: 'base' }));
+    districts.forEach((district) => {
+        const option = document.createElement('option');
+        option.value = district;
+        datalist.append(option);
     });
 }
 
@@ -684,16 +683,14 @@ export function populateUpazilaSuggestions(datalist, district = '') {
     if (!datalist) return;
     datalist.replaceChildren();
     const canonicalDistrict = getCanonicalDistrict(district);
-    const districtGroups = canonicalDistrict
-        ? [[canonicalDistrict, BD_UPAZILAS_BY_DISTRICT[canonicalDistrict] || []]]
-        : Object.entries(BD_UPAZILAS_BY_DISTRICT);
-    districtGroups.forEach(([districtName, upazilas]) => {
-        upazilas.forEach((upazila) => {
-            const option = document.createElement('option');
-            option.value = upazila;
-            option.label = districtName;
-            datalist.append(option);
-        });
+    const upazilas = canonicalDistrict
+        ? [...(BD_UPAZILAS_BY_DISTRICT[canonicalDistrict] || [])]
+        : [...new Set(Object.values(BD_UPAZILAS_BY_DISTRICT).flat())];
+    upazilas.sort((left, right) => left.localeCompare(right, 'en', { sensitivity: 'base' }));
+    upazilas.forEach((upazila) => {
+        const option = document.createElement('option');
+        option.value = upazila;
+        datalist.append(option);
     });
 }
 

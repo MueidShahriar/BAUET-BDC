@@ -9,7 +9,7 @@ import {
     getCanonicalUpazila,
     populateDistrictSuggestions,
     populateUpazilaSuggestions
-} from './bangladesh-locations.js?v=3';
+} from './bangladesh-locations.js?v=4';
 
 function getLocalDateInputValue(date = new Date()) {
     const year = date.getFullYear();

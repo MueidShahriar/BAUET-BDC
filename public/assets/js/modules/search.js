@@ -1,6 +1,6 @@
 import state from './state.js';
 import { normalizeBloodGroup, getDonorIdNumber, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
-import { getDistrictSearchAliases, normalizeLocationText, populateDistrictSuggestions, populateUpazilaSuggestions } from './bangladesh-locations.js?v=3';
+import { getDistrictSearchAliases, normalizeLocationText, populateDistrictSuggestions, populateUpazilaSuggestions } from './bangladesh-locations.js?v=4';
 
 function getContactHref() {
     const path = window.location.pathname || '';
