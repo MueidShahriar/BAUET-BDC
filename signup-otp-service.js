@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp } = require('./blood-request-service');
 
-const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_TTL_MS = 5 * 60 * 1000;
 const RESEND_WAIT_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
@@ -34,14 +34,13 @@ function registerSignupOtpRoutes(app) {
       }
       const privateKey = process.env.EMAILJS_PRIVATE_KEY;
       const emailJsConfig = {
-        service_id: process.env.EMAILJS_SERVICE_ID || 'service_lxyr0nf',
-        template_id: process.env.EMAILJS_TEMPLATE_ID || 'template_7xeh4za',
-        user_id: process.env.EMAILJS_PUBLIC_KEY || 'NSV6rX89rpmmd_Rhq',
+        service_id: 'service_lxyr0nf',
+        template_id: 'template_7xeh4za',
+        user_id: 'NSV6rX89rpmmd_Rhq',
         accessToken: privateKey
       };
-      const missingConfig = Object.entries(emailJsConfig).filter(([, value]) => !value).map(([key]) => key);
-      if (missingConfig.length) {
-        throw httpError(503, `EmailJS configuration is missing: ${missingConfig.join(', ')}. Add the EmailJS values to the server environment.`);
+      if (!privateKey) {
+        throw httpError(503, 'EmailJS strict mode needs the EMAILJS_PRIVATE_KEY server environment variable.');
       }
       const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
       const salt = crypto.randomBytes(16).toString('hex');
