@@ -1,5 +1,6 @@
 import state from './state.js';
 import { normalizeBloodGroup, getDonorIdNumber, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
+import { getDistrictSearchAliases, normalizeLocationText, populateDistrictSelect } from './bangladesh-locations.js?v=1';
 
 function getContactHref() {
     const path = window.location.pathname || '';
@@ -233,26 +234,43 @@ export function runSearch() {
     const searchBlood = document.getElementById('search-blood');
     const searchPhone = document.getElementById('search-phone');
     const searchGender = document.getElementById('search-gender');
+    const searchDistrict = document.getElementById('search-district');
+    const searchUpazila = document.getElementById('search-upazila');
     const eligibleOnlyCheckbox = document.getElementById('eligible-only');
     if (!searchResults) return;
     const isAdminSearch = state.currentUserRole === 'admin' && Boolean(searchResults.closest('#admin-panel'));
     const blood = searchBlood?.value;
     const phoneQuery = normalizePhone(searchPhone?.value);
     const gender = String(searchGender?.value || '').trim().toLowerCase();
+    const district = String(searchDistrict?.value || '').trim();
+    const upazila = normalizeLocationText(searchUpazila?.value);
     const showEligibleOnly = eligibleOnlyCheckbox?.checked;
-    const query = JSON.stringify([blood, phoneQuery, gender, showEligibleOnly, isAdminSearch]);
+    const query = JSON.stringify([blood, phoneQuery, gender, district, upazila, showEligibleOnly, isAdminSearch]);
     if (query !== previousSearch) { searchPage = 1; previousSearch = query; }
-    if (blood === 'select') {
+    const hasNonBloodFilter = Boolean(phoneQuery || gender || district || upazila || showEligibleOnly);
+    if (blood === 'select' && !hasNonBloodFilter) {
         renderSearchResults(searchResults, null, isAdminSearch);
         return;
     }
     const normalized = normalizeBloodGroup(blood);
-    let filtered = (blood && blood !== 'all') ? (state.donorsByGroup.get(normalized) || []) : state.donorsList;
+    let filtered = (blood && blood !== 'all' && blood !== 'select')
+        ? (state.donorsByGroup.get(normalized) || [])
+        : state.donorsList;
     if (phoneQuery) {
         filtered = filtered.filter(d => normalizePhone(d.phone || d.contact).includes(phoneQuery));
     }
     if (gender) {
         filtered = filtered.filter(d => String(d.gender || '').trim().toLowerCase() === gender);
+    }
+    if (district) {
+        const districtTerms = getDistrictSearchAliases(district).map(normalizeLocationText).filter(Boolean);
+        filtered = filtered.filter(donor => {
+            const donorLocation = normalizeLocationText(donor.location);
+            return districtTerms.some(term => donorLocation.includes(term));
+        });
+    }
+    if (upazila) {
+        filtered = filtered.filter(donor => normalizeLocationText(donor.location).includes(upazila));
     }
     if (showEligibleOnly) {
         filtered = filtered.filter(d => isDonorActive(d) && d.availableForDonation !== false && isDonorEligible(d.lastDonateDate));
@@ -343,8 +361,11 @@ export function initSearch(onSearch = runSearch) {
     const searchBlood = document.getElementById('search-blood');
     const searchPhone = document.getElementById('search-phone');
     const searchGender = document.getElementById('search-gender');
+    const searchDistrict = document.getElementById('search-district');
+    const searchUpazila = document.getElementById('search-upazila');
     const eligibleOnlyCheckbox = document.getElementById('eligible-only');
     const searchResults = document.getElementById('search-results');
+    populateDistrictSelect(searchDistrict);
     state.searchLoaderEl = document.getElementById('search-loading');
     if (state.searchLoaderEl) setSearchLoading(false);
     searchForm?.addEventListener('submit', (e) => {
@@ -355,6 +376,8 @@ export function initSearch(onSearch = runSearch) {
     searchBlood?.addEventListener('change', onSearch);
     searchPhone?.addEventListener('input', onSearch);
     searchGender?.addEventListener('change', onSearch);
+    searchDistrict?.addEventListener('change', onSearch);
+    searchUpazila?.addEventListener('input', onSearch);
     if (searchResults) {
         searchResults.addEventListener('error', event => {
             const image = event.target;

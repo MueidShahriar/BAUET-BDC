@@ -6277,6 +6277,13 @@ canvas {
     padding-left: 3rem !important;
 }
 
+#search-form .search-blood-icon {
+    top: 50% !important;
+    left: 1rem !important;
+    transform: translateY(-50%) !important;
+    color: #be123c !important;
+}
+
 @media (max-width: 768px) {
     #admin-panel [data-panel="members"] #admin-member-form .admin-member-select-field select {
         min-height: 52px !important;

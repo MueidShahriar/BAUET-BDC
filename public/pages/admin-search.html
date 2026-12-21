@@ -14,8 +14,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=162">
-    <link rel="stylesheet" href="../assets/css/index.css?v=130">
+    <link rel="stylesheet" href="../assets/css/index.css?v=134">
     <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=86">
+    <link rel="stylesheet" href="../assets/css/location-filters.css?v=1">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
 
     <meta name="description"
@@ -34,7 +35,7 @@
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="search">
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=158"></script>
+    <script type="module" src="../assets/js/app.js?v=159"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -168,9 +169,9 @@
                                             aria-hidden="true"></i></div>
                                     <h3 class="text-base font-bold text-red-700" data-i18n="searchCardTitle">Search Filters</h3>
                                 </div>
-                                <form id="search-form" class="flex flex-col sm:flex-row items-center gap-2 w-full">
+                                <form id="search-form" class="flex flex-col sm:flex-row sm:flex-wrap items-center gap-2 w-full">
                                     <div class="field-icon-left w-full sm:flex-1">
-                                        <i class="fi fa-solid fa-droplet" style="top: 1.15rem"></i>
+                                        <i class="fi fa-solid fa-droplet search-blood-icon" aria-hidden="true"></i>
                                         <select id="search-blood" aria-label="Blood group"
                                             class="w-full h-9 pl-10 pr-3 rounded-lg border border-gray-100 bg-white text-gray-700 text-sm">
                                             <option value="select" selected data-i18n="searchSelectDonor">Select donor</option>
@@ -184,6 +185,20 @@
                                             <option value="AB+">AB+</option>
                                             <option value="AB-">AB-</option>
                                         </select>
+                                    </div>
+                                    <div class="location-filter-field w-full sm:flex-1 sm:min-w-[10rem]">
+                                        <label class="sr-only" for="search-district" data-i18n="searchDistrictLabel">District (optional)</label>
+                                        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                        <select id="search-district" class="location-filter-control">
+                                            <option value="" data-i18n="searchAnyDistrict">Any district</option>
+                                        </select>
+                                    </div>
+                                    <div class="location-filter-field w-full sm:flex-1 sm:min-w-[10rem]">
+                                        <label class="sr-only" for="search-upazila" data-i18n="searchUpazilaLabel">Upazila</label>
+                                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                        <input id="search-upazila" type="search" class="location-filter-control"
+                                            data-i18n-placeholder="searchUpazilaPlaceholder" placeholder="Search upazila"
+                                            autocomplete="off" />
                                     </div>
                                 </form>
                                 <div class="w-full flex justify-center items-center">

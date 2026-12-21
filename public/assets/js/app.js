@@ -35,7 +35,7 @@ import {
 } from "./modules/carousel.js?v=8";
 import {
     setSearchLoading, runSearch, initSearch
-} from "./modules/search.js?v=47";
+} from "./modules/search.js?v=48";
 import {
     adminListStatus, setAdminRosterIds,
     renderAdminMembersList, renderAdminEventsList,
@@ -44,7 +44,7 @@ import {
     renderAdminRecentDonationsList, renderAdminFeedbackList
 } from "./modules/admin.js?v=25";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
-import { initJoinForm } from "./modules/join-form.js?v=7";
+import { initJoinForm } from "./modules/join-form.js?v=8";
 import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
