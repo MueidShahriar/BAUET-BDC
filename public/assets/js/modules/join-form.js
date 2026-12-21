@@ -128,9 +128,9 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         }
     }
 
-    function startOtpCountdown(expiresIn = 300) {
+    function startOtpCountdown(expiresIn = 120) {
         window.clearInterval(otpTimerInterval);
-        otpExpiryAt = Date.now() + Math.max(1, Number(expiresIn) || 300) * 1000;
+        otpExpiryAt = Date.now() + Math.max(1, Number(expiresIn) || 120) * 1000;
         otpResendAt = Date.now() + 60 * 1000;
         updateOtpCountdown();
         otpTimerInterval = window.setInterval(updateOtpCountdown, 1000);
@@ -373,7 +373,7 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
             if (submitButton) submitButton.disabled = true;
             try {
                 if (otpSentEmail !== normalizedEmail) {
-                    const result = await requestOtp('/api/signup-otp/send', { email: normalizedEmail });
+                    const result = await requestOtp('/api/signup-otp/send', { email: normalizedEmail, name: donorData.fullName });
                     otpSentEmail = normalizedEmail;
                     startOtpCountdown(result.expiresIn);
                 }
@@ -478,7 +478,7 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         otpPending = true;
         resendEmailOtpButton.disabled = true;
         try {
-            const result = await requestOtp('/api/signup-otp/send', { email });
+            const result = await requestOtp('/api/signup-otp/send', { email, name: document.getElementById('fullName')?.value.trim() });
             if (emailOtpInput) emailOtpInput.value = '';
             if (emailOtpFeedback) emailOtpFeedback.textContent = 'A new verification code was sent.';
             startOtpCountdown(result.expiresIn);

@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp } = require('./blood-request-service');
 
-const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_TTL_MS = 2 * 60 * 1000;
 const RESEND_WAIT_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
@@ -24,7 +24,9 @@ function registerSignupOtpRoutes(app) {
   app.post('/api/signup-otp/send', async (req, res) => {
     try {
       const email = String(req.body?.email || '').trim().toLowerCase();
+      const name = String(req.body?.name || '').trim().replace(/\s+/g, ' ').slice(0, 100);
       if (!validEmail(email)) throw httpError(400, 'Enter a valid Gmail or BAUET student email address.');
+      if (name.length < 3) throw httpError(400, 'Enter your name before requesting an email code.');
       const db = getDatabase(getAdminApp());
       const key = emailKey(email);
       const recordRef = db.ref(`signupOtp/${key}`);
@@ -51,7 +53,7 @@ function registerSignupOtpRoutes(app) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...emailJsConfig,
-          template_params: { to_email: email, otp }
+          template_params: { email, to_email: email, name, otp }
         }),
         signal: AbortSignal.timeout(12000)
       });

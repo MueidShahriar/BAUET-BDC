@@ -54,7 +54,7 @@ p {
 /* Justify reading copy without changing headings, labels, or navigation. */
 :where(main, #admin-panel, body[data-surface="not-found"], dialog, [role="dialog"], #delete-confirm-modal)
     p:not(:where(
-        .sr-only, [role="status"], .footer-copy, .login-dialog-club, .home-club-name, .home-donor-hint,
+        .sr-only, [role="status"], .email-otp-copy, .footer-copy, .login-dialog-club, .home-club-name, .home-donor-hint,
         .home-chart-empty, .recent-card__headline, .recent-card__date, .committee-hero__eyebrow,
         .profile-stat-label, .profile-stat-value, .request-step, .admin-member-search-panel__label
     )),
