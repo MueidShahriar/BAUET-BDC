@@ -106,7 +106,7 @@ section#join .join-form-card {
 
 #join-form .field-icon-left > .fi,
 #join-form .field-icon-left .input-wrap > .fi {
-    left: 0.7rem !important;
+    left: 1.1rem !important;
     display: inline-flex;
     width: 2rem !important;
     height: 3rem !important;
