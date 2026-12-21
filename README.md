@@ -213,6 +213,8 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 | `FIREBASE_APP_CHECK_SITE_KEY`, `FIREBASE_APP_CHECK_ENFORCED` | reCAPTCHA v3 App Check | ⭐ Recommended |
 | `CRON_SECRET` | Authorizes the scheduled chat cleanup and `POST /api/blood-requests/expire` | For scheduled cleanup |
 | `GEMINI_API_KEY` | Turns on the AI assistant | Optional |
+| `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY` | EmailJS account, service and OTP template used by signup verification | Required for signup OTP |
+| `EMAILJS_PRIVATE_KEY` | EmailJS server-side access key (keep as a Secret) | Required for strict server-side access |
 | `PORT` | Server port (default `3000`) | Optional |
 
 > [!WARNING]
