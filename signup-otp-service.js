@@ -50,7 +50,12 @@ function registerSignupOtpRoutes(app) {
         }),
         signal: AbortSignal.timeout(12000)
       });
-      if (!response.ok) throw httpError(502, 'Could not send the verification code. Check the EmailJS template setup.');
+      if (!response.ok) {
+        const details = (await response.text()).replace(/\s+/g, ' ').trim().slice(0, 180);
+        throw httpError(502, details
+          ? `EmailJS rejected the request (${response.status}): ${details}`
+          : `EmailJS rejected the request (${response.status}). Check the template settings.`);
+      }
       await recordRef.set({ salt, digest, sentAt, expiresAt: sentAt + OTP_TTL_MS, attempts: 0 });
       res.json({ ok: true, expiresIn: OTP_TTL_MS / 1000 });
     } catch (error) {
