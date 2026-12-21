@@ -34,8 +34,8 @@ function registerSignupOtpRoutes(app) {
       }
       const privateKey = process.env.EMAILJS_PRIVATE_KEY;
       const emailJsConfig = {
-        service_id: process.env.EMAILJS_SERVICE_ID,
-        template_id: process.env.EMAILJS_TEMPLATE_ID,
+        service_id: process.env.EMAILJS_SERVICE_ID || 'service_lxyr0nf',
+        template_id: process.env.EMAILJS_TEMPLATE_ID || 'template_7xeh4za',
         user_id: process.env.EMAILJS_PUBLIC_KEY || 'NSV6rX89rpmmd_Rhq',
         accessToken: privateKey
       };
