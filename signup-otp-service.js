@@ -5,6 +5,7 @@ const { getAdminApp } = require('./blood-request-service');
 const EMAILJS_SERVICE_ID = 'service_lxyr0nf';
 const EMAILJS_TEMPLATE_ID = 'template_7xeh4za';
 const EMAILJS_PUBLIC_KEY = 'zjtYiQQiMs4BUJk83';
+const EMAILJS_PRIVATE_KEY = 't1flHoixBzzTvLBUZdxQQ';
 const OTP_TTL_MS = 10 * 60 * 1000;
 const RESEND_WAIT_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -35,6 +36,9 @@ function registerSignupOtpRoutes(app) {
       if (previous?.sentAt && Date.now() - previous.sentAt < RESEND_WAIT_MS) {
         throw httpError(429, 'Please wait before requesting another code.');
       }
+      if (!EMAILJS_PRIVATE_KEY) {
+        throw httpError(503, 'EmailJS strict mode needs the EMAILJS_PRIVATE_KEY server environment variable.');
+      }
       const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
       const salt = crypto.randomBytes(16).toString('hex');
       const digest = crypto.createHash('sha256').update(`${salt}:${otp}`).digest('hex');
@@ -46,6 +50,7 @@ function registerSignupOtpRoutes(app) {
           service_id: EMAILJS_SERVICE_ID,
           template_id: EMAILJS_TEMPLATE_ID,
           user_id: EMAILJS_PUBLIC_KEY,
+          accessToken: EMAILJS_PRIVATE_KEY,
           template_params: { to_email: email, otp }
         }),
         signal: AbortSignal.timeout(12000)
