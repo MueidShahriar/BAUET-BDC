@@ -10,6 +10,7 @@ const { getAdminApp, registerBloodRequestRoutes } = require('./blood-request-ser
 const { registerCommunityChatRoutes } = require('./community-chat-service');
 const { registerDonorRoutes } = require('./donor-services');
 const { registerCommitteeRoutes } = require('./committee-service');
+const { registerSignupOtpRoutes } = require('./signup-otp-service');
 const { headers: [{ headers: securityHeaders }] } = require('./vercel.json');
 
 dotenv.config();
@@ -106,6 +107,7 @@ registerBloodRequestRoutes(app);
 registerCommunityChatRoutes(app);
 registerCommitteeRoutes(app);
 registerDonorRoutes(app);
+registerSignupOtpRoutes(app);
 app.get('/api/health', async (req, res) => {
   if (req.query.deep !== 'true') return res.status(200).json({ status: 'ok' });
   // Optional dependency probe for an uptime monitor; no record values are returned.

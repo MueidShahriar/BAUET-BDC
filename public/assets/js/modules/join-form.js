@@ -38,6 +38,10 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     const joinForm = document.getElementById('join-form');
     const submitButton = document.getElementById('join-submit');
     const phoneInput = document.getElementById('phone');
+    const emailInput = document.getElementById('email');
+    const emailOtpInput = document.getElementById('email-otp');
+    const sendEmailOtpButton = document.getElementById('send-email-otp');
+    const verifyEmailOtpButton = document.getElementById('verify-email-otp');
     const locationInput = document.getElementById('location');
     const locationDistrictInput = document.getElementById('location-district');
     const locationDistrictSuggestions = document.getElementById('location-district-suggestions');
@@ -50,6 +54,64 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     let phoneToastTimeout;
     let isSubmitting = false;
     let pendingProfile = null;
+    let verifiedOtpEmail = '';
+
+    async function requestOtp(path, payload) {
+        const response = await fetch(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Email verification request failed.');
+        return result;
+    }
+
+    emailInput?.addEventListener('input', () => {
+        verifiedOtpEmail = '';
+        if (emailOtpInput) {
+            emailOtpInput.value = '';
+            emailOtpInput.disabled = false;
+        }
+        verifyEmailOtpButton?.classList.add('hidden');
+    });
+
+    sendEmailOtpButton?.addEventListener('click', async () => {
+        const email = emailInput?.value.trim().toLowerCase();
+        if (!emailInput?.reportValidity()) return;
+        sendEmailOtpButton.disabled = true;
+        try {
+            await requestOtp('/api/signup-otp/send', { email });
+            setJoinFeedback(`Verification code sent to ${email}. It expires in 10 minutes.`);
+            verifyEmailOtpButton?.classList.remove('hidden');
+        } catch (error) {
+            setJoinFeedback(error.message, 'error');
+        } finally {
+            sendEmailOtpButton.disabled = false;
+        }
+    });
+
+    verifyEmailOtpButton?.addEventListener('click', async () => {
+        const email = emailInput?.value.trim().toLowerCase();
+        const otp = emailOtpInput?.value.trim();
+        if (!/^\d{6}$/.test(otp || '')) {
+            setJoinFeedback('Enter the six-digit code from your email.', 'error');
+            emailOtpInput?.focus();
+            return;
+        }
+        verifyEmailOtpButton.disabled = true;
+        try {
+            await requestOtp('/api/signup-otp/verify', { email, otp });
+            verifiedOtpEmail = email;
+            setJoinFeedback('Email verified. You can complete registration now.');
+            emailOtpInput.disabled = true;
+            verifyEmailOtpButton.classList.add('hidden');
+        } catch (error) {
+            setJoinFeedback(error.message, 'error');
+        } finally {
+            verifyEmailOtpButton.disabled = false;
+        }
+    });
 
     populateDistrictSuggestions(locationDistrictSuggestions);
     let activeDistrict = getCanonicalDistrict(locationDistrictInput?.value);
@@ -211,8 +273,13 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         };
         if (!donorData.fullName || donorData.fullName.length < 3) { setJoinFeedback('Please enter your full name (minimum 3 characters).', 'error'); return; }
         if (!email) { setJoinFeedback('Please provide a valid email address.', 'error'); return; }
-        const gmailRegex = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
-        if (!gmailRegex.test(email)) { setJoinFeedback('Only @gmail.com email addresses are accepted. Please use a Gmail account.', 'error'); return; }
+        if (verifiedOtpEmail !== email.toLowerCase()) {
+            setJoinFeedback('Verify this email with the OTP before registering.', 'error');
+            emailOtpInput?.focus();
+            return;
+        }
+        const allowedEmailRegex = /^[a-zA-Z0-9._%+-]+@(gmail\.com|std\.bauet\.ac\.bd)$/i;
+        if (!allowedEmailRegex.test(email)) { setJoinFeedback('Only @gmail.com or @std.bauet.ac.bd email addresses are accepted.', 'error'); return; }
         if (!donorData.bloodGroup) { setJoinFeedback('Please select your blood group to help matches find you.', 'error'); return; }
         const digitsOnly = donorData.phone.replace(/\D/g, '');
         if (digitsOnly.length !== 11) {
@@ -288,6 +355,9 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
             });
             pendingProfile = null;
             joinForm.reset();
+            verifiedOtpEmail = '';
+            if (emailOtpInput) emailOtpInput.disabled = false;
+            verifyEmailOtpButton?.classList.add('hidden');
             syncLocationFields();
             if (auth.currentUser?.uid === uid) {
                 window.location.replace(new URL('../../../pages/profile.html', import.meta.url));

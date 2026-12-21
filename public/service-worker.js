@@ -38,7 +38,7 @@ const PRECACHE_URLS = [
   '/assets/js/viewport.js',
   '/assets/js/app.js?v=161',
   '/assets/js/modules/bangladesh-locations.js?v=4',
-  '/assets/js/modules/join-form.js?v=10',
+  '/assets/js/modules/join-form.js?v=11',
   '/assets/js/modules/admin-toast.js?v=1',
   '/assets/js/modules/footer.js?v=5',
   '/assets/js/modules/feedback.js?v=1',
