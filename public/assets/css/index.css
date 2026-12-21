@@ -9024,6 +9024,30 @@ canvas {
     box-shadow: 0 6px 18px rgba(15, 23, 42, 0.055);
 }
 
+@media (min-width: 768px) and (max-width: 1199px) {
+    .search-page #search .search-card {
+        width: min(100%, 30rem);
+        max-width: 30rem;
+    }
+}
+
+@media (min-width: 1200px) {
+    .search-page #search .search-card {
+        width: min(100%, 36rem);
+        max-width: 36rem;
+    }
+
+    .search-page #search #search-form {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    .search-page #search #search-form > * {
+        min-width: 0;
+    }
+}
+
 .search-page #search .search-card::before {
     display: none;
 }
