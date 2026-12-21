@@ -1,6 +1,6 @@
 import state from './state.js';
 import { normalizeBloodGroup, getDonorIdNumber, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from './utils.js?v=1';
-import { getDistrictSearchAliases, normalizeLocationText, populateDistrictSelect } from './bangladesh-locations.js?v=1';
+import { getDistrictSearchAliases, normalizeLocationText, populateDistrictSuggestions, populateUpazilaSuggestions } from './bangladesh-locations.js?v=3';
 
 function getContactHref() {
     const path = window.location.pathname || '';
@@ -363,9 +363,12 @@ export function initSearch(onSearch = runSearch) {
     const searchGender = document.getElementById('search-gender');
     const searchDistrict = document.getElementById('search-district');
     const searchUpazila = document.getElementById('search-upazila');
+    const searchDistrictSuggestions = document.getElementById('search-district-suggestions');
+    const searchUpazilaSuggestions = document.getElementById('search-upazila-suggestions');
     const eligibleOnlyCheckbox = document.getElementById('eligible-only');
     const searchResults = document.getElementById('search-results');
-    populateDistrictSelect(searchDistrict);
+    populateDistrictSuggestions(searchDistrictSuggestions);
+    populateUpazilaSuggestions(searchUpazilaSuggestions, searchDistrict?.value);
     state.searchLoaderEl = document.getElementById('search-loading');
     if (state.searchLoaderEl) setSearchLoading(false);
     searchForm?.addEventListener('submit', (e) => {
@@ -376,7 +379,12 @@ export function initSearch(onSearch = runSearch) {
     searchBlood?.addEventListener('change', onSearch);
     searchPhone?.addEventListener('input', onSearch);
     searchGender?.addEventListener('change', onSearch);
-    searchDistrict?.addEventListener('change', onSearch);
+    searchDistrict?.addEventListener('input', onSearch);
+    searchDistrict?.addEventListener('change', () => {
+        if (searchUpazila) searchUpazila.value = '';
+        populateUpazilaSuggestions(searchUpazilaSuggestions, searchDistrict.value);
+        onSearch();
+    });
     searchUpazila?.addEventListener('input', onSearch);
     if (searchResults) {
         searchResults.addEventListener('error', event => {

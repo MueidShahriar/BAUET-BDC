@@ -20,7 +20,7 @@ import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
 import { initLanguageSystem } from "../modules/language-ui.js?v=9";
 import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
 import { buildDonorIndex, normalizeBloodGroup } from "../modules/utils.js?v=1";
-import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=48";
+import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=50";
 import { watchPublicRecords } from "../modules/public-records.js?v=6";
 
 const app = initializeApp(firebaseConfig);

@@ -15,7 +15,7 @@
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=162">
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
-    <link rel="stylesheet" href="../assets/css/join.css?v=12">
+    <link rel="stylesheet" href="../assets/css/join.css?v=13">
     <meta name="description" content="Register as a blood donor - join the BAUET BDC and help save lives.">
     <style>
         #page-loader{position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;justify-content:center;align-items:center}
@@ -148,7 +148,7 @@
     </header>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/pages/join.js?v=37"></script>
+    <script type="module" src="../assets/js/pages/join.js?v=39"></script>
 
     <main class="max-w-6xl mx-auto px-4 sm:px-4 lg:px-6 pt-24 pb-12">
 
@@ -235,21 +235,24 @@
                         <label for="location-district" class="text-sm text-gray-600 mb-2" data-i18n="joinDistrict">District</label>
                         <div class="input-wrap">
                             <i class="fi fa-solid fa-location-dot"></i>
-                            <select name="locationDistrict" id="location-district" required
-                                autocomplete="address-level2"
+                            <input name="locationDistrict" id="location-district" type="text" list="location-district-suggestions"
+                                required autocomplete="address-level2" data-i18n-placeholder="joinDistrictPlaceholder"
+                                placeholder="Type to choose district"
                                 class="block w-full rounded-lg border-2 border-gray-100 bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:bg-white focus:outline-none">
-                                <option value="" data-i18n="joinSelectDistrict">Select district</option>
-                            </select>
                         </div>
+                        <datalist id="location-district-suggestions"></datalist>
                     </div>
 
-                    <div id="location-upazila-field" class="field-icon-left hidden" hidden aria-hidden="true">
-                        <i class="fi fa-solid fa-magnifying-glass"></i>
-                        <input name="locationUpazila" id="location-upazila" type="search" placeholder=" " disabled required
-                            autocomplete="address-level3" maxlength="50"
-                            class="peer block w-full rounded-lg border-2 border-gray-100 bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:bg-white focus:outline-none" />
-                        <label for="location-upazila"
-                            class="absolute left-4 top-3 text-gray-400 transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-base peer-focus:-top-3.5 peer-focus:text-sm peer-focus:text-red-700 peer-valid:-top-3.5 peer-valid:text-sm peer-valid:text-red-700 pointer-events-none bg-white px-1" data-i18n="joinUpazila">Upazila</label>
+                    <div id="location-upazila-field" class="field-icon-left flex flex-col hidden" hidden aria-hidden="true">
+                        <label for="location-upazila" class="text-sm text-gray-600 mb-2" data-i18n="joinUpazila">Upazila</label>
+                        <div class="input-wrap">
+                            <i class="fi fa-solid fa-location-dot"></i>
+                            <input name="locationUpazila" id="location-upazila" type="text" list="location-upazila-suggestions"
+                                disabled required autocomplete="address-level3" data-i18n-placeholder="joinUpazilaPlaceholder"
+                                placeholder="Type to choose upazila"
+                                class="block w-full rounded-lg border-2 border-gray-100 bg-white p-3 text-gray-900 shadow-sm focus:border-red-300 focus:bg-white focus:outline-none">
+                        </div>
+                        <datalist id="location-upazila-suggestions"></datalist>
                     </div>
 
                     <div id="location-summary-field" class="field-icon-left flex flex-col hidden" hidden aria-hidden="true">

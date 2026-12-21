@@ -338,17 +338,15 @@ try {
     const updateAction = await evaluate(`(async () => {
         const messages = [];
         const waitingWorker = { postMessage: message => messages.push(message) };
-        const module = await import('/assets/js/modules/pwa-ui.js?v=6');
+        const module = await import('/assets/js/modules/pwa-ui.js?v=7');
         module.offerServiceWorkerUpdate({ waiting: null }, waitingWorker);
-        const button = document.querySelector('#site-app-notice .site-app-notice__action');
-        button.click();
-        const result = { messages, label: button.textContent, disabled: button.disabled };
-        document.querySelector('#site-app-notice').hidden = true;
-        return result;
+        return {
+            messages,
+            updateNoticeVisible: document.querySelector('#site-app-notice[data-kind="update"]:not([hidden])') !== null
+        };
     })()`);
-    assert.deepEqual(updateAction.messages, [{ type: 'SKIP_WAITING' }], 'Update button messages the waiting worker captured when the notice appeared');
-    assert.equal(updateAction.label, 'Updating…');
-    assert.equal(updateAction.disabled, true);
+    assert.deepEqual(updateAction.messages, [{ type: 'SKIP_WAITING' }], 'Waiting worker activates automatically');
+    assert.equal(updateAction.updateNoticeVisible, false, 'Website update does not show an in-page prompt');
     await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await waitFor('!navigator.onLine && document.documentElement.classList.contains("is-offline")');
     await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });

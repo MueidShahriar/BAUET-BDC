@@ -186,16 +186,16 @@
                             <div class="location-filter-field w-full sm:flex-1 sm:min-w-[10rem]">
                                 <label class="sr-only" for="search-district" data-i18n="searchDistrictLabel">District (optional)</label>
                                 <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                <select id="search-district" class="location-filter-control">
-                                    <option value="" data-i18n="searchAnyDistrict">Any district</option>
-                                </select>
+                                <input id="search-district" type="search" list="search-district-suggestions"
+                                    class="location-filter-control" data-i18n-placeholder="searchAnyDistrict" placeholder="Any district" />
+                                <datalist id="search-district-suggestions"></datalist>
                             </div>
                             <div class="location-filter-field w-full sm:flex-1 sm:min-w-[10rem]">
                                 <label class="sr-only" for="search-upazila" data-i18n="searchUpazilaLabel">Upazila</label>
-                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                                <input id="search-upazila" type="search" class="location-filter-control"
-                                    data-i18n-placeholder="searchUpazilaPlaceholder" placeholder="Search upazila"
-                                    autocomplete="off" />
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                <input id="search-upazila" type="search" list="search-upazila-suggestions"
+                                    class="location-filter-control" data-i18n-placeholder="searchAnyUpazila" placeholder="Any upazila" />
+                                <datalist id="search-upazila-suggestions"></datalist>
                             </div>
                         </form>
                         <div class="w-full flex justify-center items-center">
@@ -301,7 +301,7 @@
     </div>
 
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/pages/search.js?v=54"></script>
+    <script type="module" src="../assets/js/pages/search.js?v=56"></script>
 </body>
 
 </html>

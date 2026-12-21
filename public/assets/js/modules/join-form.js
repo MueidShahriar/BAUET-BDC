@@ -3,7 +3,13 @@ import { showModalMessage } from './modals.js';
 import { normalizeDonorId, getDonorIdNumber, getMaxDonorIdNumber, DONOR_ID_COUNTER_SEED } from './utils.js?v=1';
 import { t } from './language-ui.js?v=9';
 import { getFriendlyAuthError } from './auth-errors.js?v=2';
-import { formatCurrentLocation, populateDistrictSelect } from './bangladesh-locations.js?v=1';
+import {
+    formatCurrentLocation,
+    getCanonicalDistrict,
+    getCanonicalUpazila,
+    populateDistrictSuggestions,
+    populateUpazilaSuggestions
+} from './bangladesh-locations.js?v=3';
 
 function getLocalDateInputValue(date = new Date()) {
     const year = date.getFullYear();
@@ -34,8 +40,10 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     const phoneInput = document.getElementById('phone');
     const locationInput = document.getElementById('location');
     const locationDistrictInput = document.getElementById('location-district');
+    const locationDistrictSuggestions = document.getElementById('location-district-suggestions');
     const locationUpazilaField = document.getElementById('location-upazila-field');
     const locationUpazilaInput = document.getElementById('location-upazila');
+    const locationUpazilaSuggestions = document.getElementById('location-upazila-suggestions');
     const locationSummaryField = document.getElementById('location-summary-field');
     const phoneToast = document.getElementById('join-phone-toast');
     const phoneToastMessage = document.getElementById('join-phone-toast-message');
@@ -43,9 +51,26 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     let isSubmitting = false;
     let pendingProfile = null;
 
-    populateDistrictSelect(locationDistrictInput);
+    populateDistrictSuggestions(locationDistrictSuggestions);
+    let activeDistrict = getCanonicalDistrict(locationDistrictInput?.value);
+    populateUpazilaSuggestions(locationUpazilaSuggestions, activeDistrict);
     function syncLocationFields() {
-        const hasDistrict = Boolean(locationDistrictInput?.value.trim());
+        const district = getCanonicalDistrict(locationDistrictInput?.value);
+        const hasDistrict = Boolean(district);
+        if (district !== activeDistrict) {
+            if (locationUpazilaInput) {
+                locationUpazilaInput.value = '';
+                locationUpazilaInput.setCustomValidity('');
+            }
+            activeDistrict = district;
+            populateUpazilaSuggestions(locationUpazilaSuggestions, district);
+        }
+        if (locationDistrictInput) {
+            const districtValue = locationDistrictInput.value.trim();
+            locationDistrictInput.setCustomValidity(districtValue && !district
+                ? t('joinDistrictSuggestionRequired')
+                : '');
+        }
         if (locationUpazilaField) {
             locationUpazilaField.hidden = !hasDistrict;
             locationUpazilaField.classList.toggle('hidden', !hasDistrict);
@@ -60,27 +85,34 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         if (locationUpazilaInput) {
             locationUpazilaInput.disabled = !hasDistrict;
             locationUpazilaInput.required = hasDistrict;
+            const upazilaValue = locationUpazilaInput.value.trim();
+            const upazila = getCanonicalUpazila(upazilaValue, district);
+            locationUpazilaInput.setCustomValidity(upazilaValue && hasDistrict && !upazila
+                ? t('joinUpazilaSuggestionRequired')
+                : '');
             if (!hasDistrict) {
                 locationUpazilaInput.value = '';
                 locationUpazilaInput.setCustomValidity('');
             }
         }
         if (locationInput) {
-            locationInput.value = formatCurrentLocation(locationUpazilaInput?.value, locationDistrictInput?.value);
+            const upazila = getCanonicalUpazila(locationUpazilaInput?.value, district);
+            locationInput.value = formatCurrentLocation(upazila || locationUpazilaInput?.value, district || locationDistrictInput?.value);
         }
     }
-    locationDistrictInput?.addEventListener('change', () => {
-        if (locationUpazilaInput) locationUpazilaInput.value = '';
-        syncLocationFields();
-    });
-    locationUpazilaInput?.addEventListener('input', () => {
-        locationUpazilaInput.setCustomValidity('');
-        syncLocationFields();
+    locationDistrictInput?.addEventListener('input', syncLocationFields);
+    locationDistrictInput?.addEventListener('change', syncLocationFields);
+    locationUpazilaInput?.addEventListener('input', syncLocationFields);
+    locationUpazilaInput?.addEventListener('change', syncLocationFields);
+    locationDistrictInput?.addEventListener('invalid', () => {
+        locationDistrictInput.setCustomValidity(locationDistrictInput.value.trim()
+            ? t('joinDistrictSuggestionRequired')
+            : t('joinDistrictRequired'));
     });
     locationUpazilaInput?.addEventListener('invalid', () => {
-        if (!locationUpazilaInput.value.trim()) {
-            locationUpazilaInput.setCustomValidity(t('joinUpazilaRequired'));
-        }
+        locationUpazilaInput.setCustomValidity(locationUpazilaInput.value.trim()
+            ? t('joinUpazilaSuggestionRequired')
+            : t('joinUpazilaRequired'));
     });
     syncLocationFields();
 
@@ -162,14 +194,16 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         const password = fd.get('password')?.toString();
         const confirm = fd.get('confirmPassword')?.toString();
         const gender = fd.get('gender')?.toString();
-        const district = fd.get('locationDistrict')?.toString().trim();
-        const upazila = fd.get('locationUpazila')?.toString().trim();
+        const districtValue = fd.get('locationDistrict')?.toString().trim();
+        const district = getCanonicalDistrict(districtValue);
+        const upazilaValue = fd.get('locationUpazila')?.toString().trim();
+        const upazila = getCanonicalUpazila(upazilaValue, district);
         const isPhoneHidden = gender === 'Female';
         const donorData = {
             fullName: fd.get('fullName')?.toString().trim(),
             phone: fd.get('phone')?.toString().trim(),
             bloodGroup: fd.get('bloodGroup')?.toString().trim(),
-            location: fd.get('location')?.toString().trim(),
+            location: formatCurrentLocation(upazila, district),
             lastDonateDate: fd.get('lastDonateDate')?.toString() || '',
             role: 'member',
             gender: gender || 'Other',
@@ -191,12 +225,12 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         hidePhoneToast();
         donorData.phone = digitsOnly;
         if (!district) {
-            setJoinFeedback(t('joinDistrictRequired'), 'error');
+            setJoinFeedback(districtValue ? t('joinDistrictSuggestionRequired') : t('joinDistrictRequired'), 'error');
             locationDistrictInput?.focus();
             return;
         }
         if (!upazila) {
-            setJoinFeedback(t('joinUpazilaRequired'), 'error');
+            setJoinFeedback(upazilaValue ? t('joinUpazilaSuggestionRequired') : t('joinUpazilaRequired'), 'error');
             locationUpazilaInput?.focus();
             return;
         }

@@ -122,20 +122,8 @@ function initNetworkStatus() {
 
 export function offerServiceWorkerUpdate(registration, waitingWorker = registration.waiting) {
     if (!waitingWorker) return;
-    const notice = showNotice({
-        title: 'Website update ready',
-        detail: 'Refresh once to use the latest BAUET BDC improvements.',
-        actionLabel: 'Update',
-        icon: 'update',
-        onAction: () => {
-            const action = notice.querySelector('.site-app-notice__action');
-            action.disabled = true;
-            action.textContent = 'Updating…';
-            notice.dataset.updating = 'true';
-            notice.querySelector('.site-app-notice__progress').hidden = false;
-            waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-        }
-    });
+    // Apply website updates quietly; no in-page update prompt is needed.
+    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
 }
 
 async function registerServiceWorker() {
