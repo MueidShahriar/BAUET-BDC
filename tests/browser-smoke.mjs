@@ -331,10 +331,24 @@ try {
     await waitFor('!!navigator.serviceWorker.controller');
     await waitFor(`(async () => {
         const names = await caches.keys();
-        return names.includes('bdc-static-v420') && names.includes('bdc-runtime-v420');
+        return names.includes('bdc-static-v421') && names.includes('bdc-runtime-v421');
     })()`);
     const currentCaches = await evaluate('(async () => JSON.stringify((await caches.keys()).filter(name => /^(bdc-static-|bdc-runtime-)/.test(name)).sort()))()');
-    assert.equal(currentCaches, '["bdc-runtime-v420","bdc-static-v420"]');
+    assert.equal(currentCaches, '["bdc-runtime-v421","bdc-static-v421"]');
+    const updateAction = await evaluate(`(async () => {
+        const messages = [];
+        const waitingWorker = { postMessage: message => messages.push(message) };
+        const module = await import('/assets/js/modules/pwa-ui.js?v=5');
+        module.offerServiceWorkerUpdate({ waiting: null }, waitingWorker);
+        const button = document.querySelector('#site-app-notice .site-app-notice__action');
+        button.click();
+        const result = { messages, label: button.textContent, disabled: button.disabled };
+        document.querySelector('#site-app-notice').hidden = true;
+        return result;
+    })()`);
+    assert.deepEqual(updateAction.messages, [{ type: 'SKIP_WAITING' }], 'Update button messages the waiting worker captured when the notice appeared');
+    assert.equal(updateAction.label, 'Updating…');
+    assert.equal(updateAction.disabled, true);
     await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await waitFor('!navigator.onLine && document.documentElement.classList.contains("is-offline")');
     await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
@@ -447,6 +461,7 @@ try {
     await waitFor('document.querySelector("#admin-blood-request-list .admin-request-status").textContent === "Verified"');
 
     await navigate('/pages/request-blood.html', 'document.querySelector("#blood-request-form") && document.querySelector("#request-submit")');
+    await waitFor('performance.getEntriesByType("resource").some(entry => entry.name.includes("/api/blood-requests/config"))');
     await evaluate(`{
         const form = document.querySelector('#blood-request-form');
         const set = (name, value) => { form.elements.namedItem(name).value = value; };

@@ -119,14 +119,19 @@ function initNetworkStatus() {
     sync();
 }
 
-function offerServiceWorkerUpdate(registration) {
-    if (!registration.waiting) return;
-    showNotice({
+export function offerServiceWorkerUpdate(registration, waitingWorker = registration.waiting) {
+    if (!waitingWorker) return;
+    const notice = showNotice({
         title: 'Website update ready',
         detail: 'Refresh once to use the latest BAUET BDC improvements.',
         actionLabel: 'Update',
         icon: 'update',
-        onAction: () => registration.waiting?.postMessage({ type: 'SKIP_WAITING' })
+        onAction: () => {
+            const action = notice.querySelector('.site-app-notice__action');
+            action.disabled = true;
+            action.textContent = 'Updating…';
+            waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        }
     });
 }
 
@@ -148,7 +153,7 @@ async function registerServiceWorker() {
             const worker = registration.installing;
             worker?.addEventListener('statechange', () => {
                 if (worker.state === 'installed' && navigator.serviceWorker.controller) {
-                    offerServiceWorkerUpdate(registration);
+                    offerServiceWorkerUpdate(registration, worker);
                 }
             });
         });
