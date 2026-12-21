@@ -1,6 +1,6 @@
 {
   "name": "bauet-bdc-server",
-  "version": "1.0.43",
+  "version": "1.0.44",
   "private": true,
   "type": "commonjs",
   "scripts": {
