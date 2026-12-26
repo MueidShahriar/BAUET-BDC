@@ -43,7 +43,6 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     const emailOtpModal = document.getElementById('email-otp-modal');
     const emailOtpRecipient = document.getElementById('email-otp-recipient');
     const emailOtpFeedback = document.getElementById('email-otp-feedback');
-    const emailOtpTimer = document.getElementById('email-otp-timer');
     const verifyEmailOtpButton = document.getElementById('verify-email-otp');
     const resendEmailOtpButton = document.getElementById('resend-email-otp');
     const locationInput = document.getElementById('location');
@@ -116,7 +115,6 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     function updateOtpCountdown() {
         const remaining = Math.max(0, Math.ceil((otpExpiryAt - Date.now()) / 1000));
         const resendWait = Math.max(0, Math.ceil((otpResendAt - Date.now()) / 1000));
-        if (emailOtpTimer) emailOtpTimer.textContent = formatOtpTime(remaining);
         if (resendEmailOtpButton) {
             resendEmailOtpButton.disabled = resendWait > 0 || otpPending;
             resendEmailOtpButton.textContent = resendWait > 0 ? `Resend code in ${formatOtpTime(resendWait)}` : 'Resend code';

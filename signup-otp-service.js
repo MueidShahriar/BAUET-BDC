@@ -3,7 +3,7 @@ const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp } = require('./blood-request-service');
 
 const OTP_TTL_MS = 2 * 60 * 1000;
-const RESEND_WAIT_MS = 60 * 1000;
+const RESEND_WAIT_MS = 2 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 
 function httpError(status, message) {
