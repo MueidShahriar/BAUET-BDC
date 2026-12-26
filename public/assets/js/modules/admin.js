@@ -85,7 +85,7 @@ function getMemberLastDonationDate(member) {
     return getTextValue(member?.lastDonateDate || lastInfo.lastDonateDate || lastInfo.date, '');
 }
 
-function renderRecentDonationCardAdmin(d, serial) {
+function renderRecentDonationCardAdmin(d, serial, donorDonationCount) {
     const donationDate = formatDateDisplay(parseDonationDate(d.date || d.donationDate));
     const donorName = getTextValue(d.name || d.donorName || d.fullName, 'Unknown');
     const bloodGroup = getTextValue(d.bloodGroup, '—');
@@ -112,6 +112,7 @@ function renderRecentDonationCardAdmin(d, serial) {
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(getTextValue(d.location, '—'))}</span>
                 </div>
                 ${donorId ? `<div class="admin-event-card__meta"><span><i class="fa-solid fa-id-badge"></i> ID: ${escapeHtml(donorId)}</span></div>` : ''}
+                <div class="admin-event-card__meta"><span><i class="fa-solid fa-droplet"></i> Donations by donor: ${donorDonationCount ?? 'Not linked'}</span></div>
                 ${contactRow}
                 <div class="admin-event-card__meta">
                     <span><i class="fa-solid fa-building-columns"></i> Dept: ${escapeHtml(getTextValue(d.department, '—'))}</span>
@@ -150,7 +151,16 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
         return;
     }
     const count = state.recentDonationsList.length;
-    listDiv.innerHTML = state.recentDonationsList.map((donation, index) => renderRecentDonationCardAdmin(donation, count - index)).join('');
+    const donationCountsByDonorId = new Map();
+    state.recentDonationsList.forEach(donation => {
+        const donorId = normalizeDonorId(donation.donorId);
+        if (donorId) donationCountsByDonorId.set(donorId, (donationCountsByDonorId.get(donorId) || 0) + 1);
+    });
+    listDiv.innerHTML = state.recentDonationsList.map((donation, index) => {
+        const donorId = normalizeDonorId(donation.donorId);
+        const donorDonationCount = donorId ? donationCountsByDonorId.get(donorId) : null;
+        return renderRecentDonationCardAdmin(donation, count - index, donorDonationCount);
+    }).join('');
     listDiv.querySelectorAll('.edit-recent-btn').forEach(button => {
         button.addEventListener('click', (ev) => {
             const recentId = ev.currentTarget.dataset.recentId;

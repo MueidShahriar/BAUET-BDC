@@ -42,7 +42,7 @@ import {
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=25";
+} from "./modules/admin.js?v=26";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
 import { initJoinForm } from "./modules/join-form.js?v=10";
 import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
@@ -66,7 +66,6 @@ const database = getDatabase(app);
 
 const donorsRef        = ref(database, 'donors');
 const eventsRef        = ref(database, 'events');
-const statsRef         = ref(database, 'stats');
 const recentDonationsRef = ref(database, 'recentDonations');
 const feedbackRef      = ref(database, 'feedback');
 const DEFAULT_RECENT_DONATION_CENTER = 'Mojumdar Clinic, Bagatipara';
@@ -81,7 +80,7 @@ const standaloneAdminSources = {
     committee: ['committee']
 };
 const adminSources = standaloneAdminSources[document.body.dataset.adminSection] ||
-    ['donors', 'events', 'stats', 'recentDonations', 'feedback'];
+    ['donors', 'events', 'recentDonations', 'feedback'];
 const initialAdminDataPending = new Set(adminSources);
 let stopAdminDonors;
 let stopAdminRecent;
@@ -133,6 +132,17 @@ function updateAdminOverviewCounts({ donors, donations, events } = {}) {
     if (donorsEl && donors != null) donorsEl.textContent = String(donors);
     if (donationsEl && donations != null) donationsEl.textContent = String(donations);
     if (eventsEl && events != null) eventsEl.textContent = String(events);
+}
+
+function setDonationCount(count) {
+    setCountTarget('lives-helped-count', count);
+    updateAdminOverviewCounts({ donations: count });
+}
+
+function setDonationCountUnavailable() {
+    const count = document.getElementById('lives-helped-count');
+    if (count) count.textContent = '—';
+    updateAdminOverviewCounts({ donations: '—' });
 }
 
 function refreshPublicDonorViews() {
@@ -490,14 +500,6 @@ function deleteRecentDonation(donationId) {
         const modal = document.getElementById('delete-confirm-modal');
         remove(ref(database, 'recentDonations/' + donationId))
             .then(() => {
-                
-                onValue(statsRef, snapshot => {
-                    const sd = snapshot.val();
-                    const cur = (sd && sd.livesHelped) ? Number(sd.livesHelped) : 0;
-                    if (cur > 0) {
-                        update(ref(database), { '/stats/livesHelped': cur - 1 });
-                    }
-                }, { onlyOnce: true });
                 closeModal(modal);
                 showAdminSuccessToast('Recent donation deleted successfully!');
             })
@@ -810,21 +812,6 @@ if (!isAdminRoute || adminSources.includes('events')) onValue(eventsRef, (snapsh
     markInitialAdminDataReady('events');
 });
 
-if (!isAdminRoute || adminSources.includes('stats')) onValue(statsRef, (snapshot) => {
-    const d = snapshot.val();
-    if (d && d.livesHelped != null) {
-        state.livesHelped = Number(d.livesHelped) || 0;
-        setCountTarget('lives-helped-count', state.livesHelped);
-        updateAdminOverviewCounts({ donations: state.livesHelped });
-    } else {
-        setCountTarget('lives-helped-count', state.recentDonationsList.length);
-    }
-    markInitialAdminDataReady('stats');
-}, err => {
-    console.error("Failed to load stats:", err);
-    markInitialAdminDataReady('stats');
-});
-
 function handleRecentDonations(data) {
     try {
         const list = Object.entries(data || {}).map(([id, record]) => ({
@@ -841,16 +828,14 @@ function handleRecentDonations(data) {
         adminListStatus.recent = 'ready';
         scheduleAdminListRender('recent');
         renderRecentDonorsCarousel(list);
-        if (state.livesHelped == null) {
-            setCountTarget('lives-helped-count', list.length);
-            updateAdminOverviewCounts({ donations: list.length });
-        }
+        setDonationCount(list.length);
         setRecentLoading(false);
         refreshPublicDonorViews();
     } catch (error) {
         console.error('Failed to process recent donations:', error);
         state.recentDonationsList = [];
         adminListStatus.recent = 'error';
+        setDonationCountUnavailable();
         scheduleAdminListRender('recent');
         renderRecentDonorsCarousel([], { unavailable: true });
         setRecentLoading(false);
@@ -865,6 +850,7 @@ function handleRecentDonations(data) {
 function handleRecentLoadError(err) {
     console.error("Failed to load recent donations:", err);
     adminListStatus.recent = 'error';
+    setDonationCountUnavailable();
     scheduleAdminListRender('recent');
     try {
         state.recentDonationsList = [];
@@ -1071,27 +1057,21 @@ function initPage() {
                 })
                 .catch(error => showModalMessage('success-modal', `Failed to update donation: ${error.message}`, 'Error'));
         } else {
-            
-            onValue(statsRef, snapshot => {
-                const sd = snapshot.val();
-                const cur = (sd && sd.livesHelped) ? Number(sd.livesHelped) : 0;
-                const updates = {};
-                updates[`/recentDonations/${push(recentDonationsRef).key}`] = donorData;
-                updates['/stats/livesHelped'] = cur + 1;
-                update(ref(database), updates)
-                    .then(() => {
-                        if (matchedDonor && donorProfileUpdates) {
-                            const totalDonations = Number(matchedDonor.totalDonations) || 0;
-                            update(ref(database, 'donors/' + matchedDonor.id), {
-                                ...donorProfileUpdates,
-                                totalDonations: totalDonations + 1
-                            }).catch(err => console.error('Failed to sync donor profile:', err));
-                        }
-                        showAdminSuccessToast('Recent donor added and lives helped count incremented!');
-                        clearAdminRecentDonorForm();
-                    })
-                    .catch(error => showModalMessage('success-modal', `Failed to update data: ${error.message}`, 'Error'));
-            }, { onlyOnce: true });
+            const updates = {};
+            updates[`/recentDonations/${push(recentDonationsRef).key}`] = donorData;
+            update(ref(database), updates)
+                .then(() => {
+                    if (matchedDonor && donorProfileUpdates) {
+                        const totalDonations = Number(matchedDonor.totalDonations) || 0;
+                        update(ref(database, 'donors/' + matchedDonor.id), {
+                            ...donorProfileUpdates,
+                            totalDonations: totalDonations + 1
+                        }).catch(err => console.error('Failed to sync donor profile:', err));
+                    }
+                    showAdminSuccessToast('Recent donor added successfully!');
+                    clearAdminRecentDonorForm();
+                })
+                .catch(error => showModalMessage('success-modal', `Failed to update data: ${error.message}`, 'Error'));
         }
     });
     const recentDonorIdField = document.getElementById('donor-id');

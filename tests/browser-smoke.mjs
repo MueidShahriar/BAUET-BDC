@@ -46,11 +46,14 @@ const stubs = {
         export const signOut=async()=>{},deleteUser=async()=>{},updatePassword=async()=>{},
             signInWithEmailAndPassword=async()=>({user}),sendPasswordResetEmail=async()=>{},
             createUserWithEmailAndPassword=async()=>({user});`,
-    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':window.location.pathname.endsWith('/admin.html'),'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}},'adminNotifications':{},'bloodRequests':{fixture:{requestId:'BAUET BDC-1234',status:'Pending',bloodGroup:'O+',requiredUnits:1,urgency:'Scheduled',requiredDate:'2030-05-01',requiredTime:'18:00',createdAt:Date.now(),updatedAt:Date.now(),hospitalInformation:{name:'Fixture Hospital',district:'Rajshahi'},requesterInformation:{name:'Fixture Requester',primaryContact:'+8801712345678'}}}}; const listeners={}; window.__fixtureDatabaseData=data; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); window.__notifyFixturePath=path=>(listeners[path]||[]).forEach(fn=>queueMicrotask(()=>fn(snap(data[path])))); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{(listeners[r.path]||=[]).push(fn);queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;window.__notifyFixturePath(r.path);},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
+    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':window.location.pathname.includes('/admin'),'stats':{livesHelped:3},'recentDonations':${JSON.stringify(Object.fromEntries(history.map((record, index) => [`donation-${index}`, record])))},'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}},'adminNotifications':{},'bloodRequests':{fixture:{requestId:'BAUET BDC-1234',status:'Pending',bloodGroup:'O+',requiredUnits:1,urgency:'Scheduled',requiredDate:'2030-05-01',requiredTime:'18:00',createdAt:Date.now(),updatedAt:Date.now(),hospitalInformation:{name:'Fixture Hospital',district:'Rajshahi'},requesterInformation:{name:'Fixture Requester',primaryContact:'+8801712345678'}}}}; const listeners={}; window.__fixtureDatabaseData=data; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); window.__notifyFixturePath=path=>(listeners[path]||[]).forEach(fn=>queueMicrotask(()=>fn(snap(data[path])))); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{(listeners[r.path]||=[]).push(fn);queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;window.__notifyFixturePath(r.path);},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
     'firebase-app-check.js': `export const initializeAppCheck=()=>({}),ReCaptchaV3Provider=class{},getToken=async()=>({token:'fixture'});`,
     'firebase-analytics.js': `export const getAnalytics=()=>({}),isSupported=async()=>false;`
 };
 const publicRoot = resolve('public');
+const serviceWorkerSource = await readFile(resolve(publicRoot, 'service-worker.js'), 'utf8');
+const cacheVersion = /const CACHE_VERSION = '([^']+)'/.exec(serviceWorkerSource)?.[1];
+assert.ok(cacheVersion, 'Service worker cache version is defined');
 const pushRegistrations = [];
 const bloodRequestId = 'BAUET BDC-1234';
 const bloodRequestAttempts = [];
@@ -329,12 +332,13 @@ try {
     await evaluate('document.querySelector(".record-pagination button:last-child").click()');
     await waitFor('document.querySelector(".record-pagination span").textContent.includes("Page 2")');
     await waitFor('!!navigator.serviceWorker.controller');
+    const expectedCaches = [`bdc-runtime-${cacheVersion}`, `bdc-static-${cacheVersion}`].sort();
     await waitFor(`(async () => {
         const names = await caches.keys();
-        return names.includes('bdc-static-v424') && names.includes('bdc-runtime-v424');
+        return ${JSON.stringify(expectedCaches)}.every(name => names.includes(name));
     })()`);
     const currentCaches = await evaluate('(async () => JSON.stringify((await caches.keys()).filter(name => /^(bdc-static-|bdc-runtime-)/.test(name)).sort()))()');
-    assert.equal(currentCaches, '["bdc-runtime-v424","bdc-static-v424"]');
+    assert.equal(currentCaches, JSON.stringify(expectedCaches));
     const updateAction = await evaluate(`(async () => {
         const messages = [];
         const waitingWorker = { postMessage: message => messages.push(message) };
@@ -422,6 +426,7 @@ try {
         })()`);
         assert.ok(skipTarget.ok, `${route} is missing a keyboard skip-to-content link: ${JSON.stringify(skipTarget)}`);
         if (route === '/') {
+            await waitFor('document.querySelector("#lives-helped-count")?.dataset.countTo === "10"');
             for (let attempt = 0; attempt < 25 && await evaluate('document.body.classList.contains("loading")'); attempt++) await delay(100);
             const homePreloader = await evaluate('({loading:document.body.classList.contains("loading"),finishing:document.querySelector("#page-loader")?.dataset.finishing,ready:document.readyState,linkVisible:getComputedStyle(document.querySelector(".home-skip-link")).visibility,scripts:[...document.querySelectorAll("script[type=module]")].map(s=>s.src),resources:performance.getEntriesByType("resource").filter(r=>r.name.includes("home-preloader")||r.name.includes("preloader.js")).map(r=>({name:r.name,duration:r.duration,size:r.transferSize}))})');
             if (homePreloader.loading) console.log(`Homepage preloader still active during keyboard audit: ${JSON.stringify({ ...homePreloader, runtimeExceptions, consoleErrors })}`);
@@ -439,6 +444,9 @@ try {
             assert.ok(measured.scroll <= measured.width + 2, `${route} overflow: ${JSON.stringify(measured)}`);
         }
     }
+    await navigate('/pages/admin-recent.html', 'document.querySelector("#admin-recent-donations-list .admin-event-card")');
+    const adminDonationCount = await evaluate('document.querySelector("#admin-recent-donations-list .admin-event-card")?.textContent');
+    assert.match(adminDonationCount || '', /Donations by donor:\s*10/, `Admin recent donations should show the donor's full recorded count: ${adminDonationCount}`);
     await navigate('/pages/admin.html?section=requests', 'document.querySelector("#admin-section-requests:not(.hidden)") && document.querySelector("#admin-blood-request-list .admin-request-card")');
     const requestedAdminModules = await evaluate('JSON.stringify(performance.getEntriesByType("resource").map(item => item.name).filter(name => /(?:pdf-report|blood-request-admin)\.js/.test(name)))');
     assert.ok(requestedAdminModules.includes('pdf-report.js?v=12') && requestedAdminModules.includes('blood-request-admin.js?v=8'), `Admin-only modules did not load on demand: ${requestedAdminModules}`);

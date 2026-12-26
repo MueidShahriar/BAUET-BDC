@@ -11,7 +11,6 @@ const state = {
     eventSearchTerm: '',
     eventFilterMode: 'upcoming',
     recentDonationsList: [],
-    livesHelped: null,
     currentUser: null,
     currentUserProfile: null,
     currentUserRole: 'member',
