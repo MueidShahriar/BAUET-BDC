@@ -95,7 +95,7 @@ function markInitialAdminDataReady(source) {
 function syncDonationReport() {
     donationReport?.setDonations(
         state.currentUser && state.currentUserRole === 'admin' &&
-        adminListStatus.recent === 'ready' && adminListStatus.members !== 'loading'
+        adminListStatus.recent === 'ready'
             ? state.recentDonationsList : null
     );
 }
@@ -103,10 +103,9 @@ function syncDonationReport() {
 function loadDonationReport() {
     const form = document.querySelector('[data-donation-report]');
     if (!form || donationReport) return;
-    import('./modules/pdf-report.js?v=13')
+    import('./modules/pdf-report.js?v=14')
         .then(({ initDonationReport }) => {
             donationReport = initDonationReport(form, {
-                getDonors: () => adminListStatus.members === 'ready' ? state.donorsList : [],
                 onError: message => showModalMessage('success-modal', message, 'Error')
             });
             syncDonationReport();

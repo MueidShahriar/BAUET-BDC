@@ -82,7 +82,7 @@ function donorId(donation) {
     .find(id => Number.isSafeInteger(id) && id > 0);
 }
 
-export function getDonationReportData(donations, period = '', donors = []) {
+export function getDonationReportData(donations, period = '') {
   const rows = donations.filter(donation => donation && typeof donation === 'object').map(donation => {
     const day = getDonationDay(donation);
     return { donation, day, month: day.slice(0, 7), donorId: donorId(donation) };
@@ -94,25 +94,13 @@ export function getDonationReportData(donations, period = '', donors = []) {
     monthRows.push(row);
     byMonth.set(row.month, monthRows);
   }
-  const entries = period ? byMonth.get(period) ?? [] : rows;
   const totalsByDonor = new Map();
-  for (const entry of entries) {
-    if (entry.donorId !== undefined) {
-      totalsByDonor.set(entry.donorId, (totalsByDonor.get(entry.donorId) ?? 0) + 1);
+  for (const row of rows) {
+    if (row.donorId !== undefined) {
+      totalsByDonor.set(row.donorId, (totalsByDonor.get(row.donorId) ?? 0) + 1);
     }
   }
-  if (!period) {
-    // A saved lifetime total can include donations predating the report archive.
-    for (const donor of donors) {
-      if (!donor) continue;
-      const id = donorId(donor);
-      const savedTotal = Number(getTextValue(donor.totalDonations));
-      if (id !== undefined && Number.isSafeInteger(savedTotal) && savedTotal > (totalsByDonor.get(id) ?? 0)) {
-        totalsByDonor.set(id, savedTotal);
-      }
-    }
-  }
-
+  const entries = period ? byMonth.get(period) ?? [] : rows;
   const unique = new Set();
   const groupCounts = Object.fromEntries([...bloodGroups, 'Unknown'].map(group => [group, 0]));
   let missingIds = 0;
@@ -128,6 +116,7 @@ export function getDonationReportData(donations, period = '', donors = []) {
   return {
     period,
     entries,
+    totalDonations: entries.length,
     groups: period ? [[period, entries]] : [...byMonth],
     priorPeriod,
     priorTotal: priorPeriod ? byMonth.get(priorPeriod)?.length ?? 0 : 0,
@@ -331,11 +320,11 @@ export function writeDonationReport(doc, report, { logo = null, generatedOn = re
   }
 
   pageHeader(true);
-  const total = report.entries.length;
+  const total = report.totalDonations;
   const change = total - report.priorTotal;
   const comparison = change === 0 ? 'No change' : `${change > 0 ? '+' : ''}${change} vs previous month`;
   const cards = [
-    ['Total Donations', String(total), period ? 'Selected month' : 'All recorded donations'],
+    ['Total Donations', String(total), period ? periodLabel(period) : 'All recorded donations'],
     ['Unique Donors', String(report.uniqueDonors), 'Distinct Donor IDs'],
     period
       ? ['Previous Month', String(report.priorTotal), `${periodLabel(report.priorPeriod)} | ${comparison}`]
@@ -511,7 +500,7 @@ export function getDonationReportFilename(period = '') {
   return `monthly-donation-report-${month}.pdf`;
 }
 
-export function initDonationReport(form, { getDonors = () => [], onError, onSuccess, onPeriodChange } = {}) {
+export function initDonationReport(form, { onError, onSuccess, onPeriodChange } = {}) {
   if (!form) return;
   const month = form.elements.namedItem('month');
   const year = form.elements.namedItem('year');
@@ -547,7 +536,7 @@ export function initDonationReport(form, { getDonors = () => [], onError, onSucc
 
   async function download(period, trigger) {
     if (downloading || donations === null) return;
-    const report = getDonationReportData(donations, period, getDonors());
+    const report = getDonationReportData(donations, period);
     const generation = accessGeneration;
     downloading = true;
     trigger.setAttribute('aria-busy', 'true');
