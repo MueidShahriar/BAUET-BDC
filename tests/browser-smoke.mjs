@@ -447,9 +447,34 @@ try {
     await navigate('/pages/admin-recent.html', 'document.querySelector("#admin-recent-donations-list .admin-event-card")');
     const adminDonationCount = await evaluate('document.querySelector("#admin-recent-donations-list .admin-event-card")?.textContent');
     assert.match(adminDonationCount || '', /Donations by donor:\s*10/, `Admin recent donations should show the donor's full recorded count: ${adminDonationCount}`);
+    const reportChecks = await evaluate(`(async () => {
+        const { getDonationReportData, getDonationReportFilename } = await import(${JSON.stringify(`${origin}/assets/js/modules/pdf-report.js?v=13`)});
+        const donations = [
+            { date: '2026-03-05', donorId: 'BDC-301', bloodGroup: 'A+' },
+            { date: '2026-03-20', donorId: 301, bloodGroup: 'A+' },
+            { date: '2026-04-02', donorId: 'BDC-301', bloodGroup: 'A+' }
+        ];
+        const donor = [{ donorId: 'BDC-301', totalDonations: 8 }];
+        const monthly = getDonationReportData(donations, '2026-03', donor);
+        const allTime = getDonationReportData(donations, '', donor);
+        return JSON.stringify({
+            monthlyEntries: monthly.entries.length,
+            monthlyDonorCount: monthly.totalsByDonor.get(301),
+            allTimeEntries: allTime.entries.length,
+            allTimeDonorCount: allTime.totalsByDonor.get(301),
+            filename: getDonationReportFilename('2026-03')
+        });
+    })()`);
+    assert.deepEqual(JSON.parse(reportChecks), {
+        monthlyEntries: 2,
+        monthlyDonorCount: 2,
+        allTimeEntries: 3,
+        allTimeDonorCount: 8,
+        filename: 'monthly-donation-report-march-2026.pdf'
+    });
     await navigate('/pages/admin.html?section=requests', 'document.querySelector("#admin-section-requests:not(.hidden)") && document.querySelector("#admin-blood-request-list .admin-request-card")');
     const requestedAdminModules = await evaluate('JSON.stringify(performance.getEntriesByType("resource").map(item => item.name).filter(name => /(?:pdf-report|blood-request-admin)\.js/.test(name)))');
-    assert.ok(requestedAdminModules.includes('pdf-report.js?v=12') && requestedAdminModules.includes('blood-request-admin.js?v=8'), `Admin-only modules did not load on demand: ${requestedAdminModules}`);
+    assert.ok(requestedAdminModules.includes('pdf-report.js?v=13') && requestedAdminModules.includes('blood-request-admin.js?v=8'), `Admin-only modules did not load on demand: ${requestedAdminModules}`);
     await evaluate(`{
         const search = document.querySelector('#admin-request-search');
         search.value = 'NO-SUCH-REQUEST'; search.dispatchEvent(new Event('input', { bubbles: true }));

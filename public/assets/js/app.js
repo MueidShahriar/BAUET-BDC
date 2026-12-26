@@ -103,7 +103,7 @@ function syncDonationReport() {
 function loadDonationReport() {
     const form = document.querySelector('[data-donation-report]');
     if (!form || donationReport) return;
-    import('./modules/pdf-report.js?v=12')
+    import('./modules/pdf-report.js?v=13')
         .then(({ initDonationReport }) => {
             donationReport = initDonationReport(form, {
                 getDonors: () => adminListStatus.members === 'ready' ? state.donorsList : [],

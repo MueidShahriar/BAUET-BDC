@@ -89,26 +89,30 @@ export function getDonationReportData(donations, period = '', donors = []) {
   }).sort((a, b) => b.day.localeCompare(a.day));
 
   const byMonth = new Map();
-  const totalsByDonor = new Map();
   for (const row of rows) {
     const monthRows = byMonth.get(row.month) ?? [];
     monthRows.push(row);
     byMonth.set(row.month, monthRows);
-    if (row.donorId !== undefined) {
-      totalsByDonor.set(row.donorId, (totalsByDonor.get(row.donorId) ?? 0) + 1);
+  }
+  const entries = period ? byMonth.get(period) ?? [] : rows;
+  const totalsByDonor = new Map();
+  for (const entry of entries) {
+    if (entry.donorId !== undefined) {
+      totalsByDonor.set(entry.donorId, (totalsByDonor.get(entry.donorId) ?? 0) + 1);
     }
   }
-  // A saved lifetime total can include donations predating the report archive.
-  for (const donor of donors) {
-    if (!donor) continue;
-    const id = donorId(donor);
-    const savedTotal = Number(getTextValue(donor.totalDonations));
-    if (id !== undefined && Number.isSafeInteger(savedTotal) && savedTotal > (totalsByDonor.get(id) ?? 0)) {
-      totalsByDonor.set(id, savedTotal);
+  if (!period) {
+    // A saved lifetime total can include donations predating the report archive.
+    for (const donor of donors) {
+      if (!donor) continue;
+      const id = donorId(donor);
+      const savedTotal = Number(getTextValue(donor.totalDonations));
+      if (id !== undefined && Number.isSafeInteger(savedTotal) && savedTotal > (totalsByDonor.get(id) ?? 0)) {
+        totalsByDonor.set(id, savedTotal);
+      }
     }
   }
 
-  const entries = period ? byMonth.get(period) ?? [] : rows;
   const unique = new Set();
   const groupCounts = Object.fromEntries([...bloodGroups, 'Unknown'].map(group => [group, 0]));
   let missingIds = 0;
@@ -164,7 +168,7 @@ export function writeDonationReport(doc, report, { logo = null, generatedOn = re
   const panel = [248, 250, 252];
   const line = [221, 226, 233];
   const period = report.period;
-  const title = period ? 'Monthly Blood Donation Report' : 'All-Time Blood Donation Report';
+  const title = period ? `${periodLabel(period)} Blood Donation Report` : 'All-Time Blood Donation Report';
   const firstDay = report.entries.findLast(entry => entry.day)?.day;
   const lastDay = report.entries[0]?.day;
   const coverage = period ? periodLabel(period)
@@ -498,7 +502,13 @@ export function writeDonationReport(doc, report, { logo = null, generatedOn = re
     doc.text('BAUET Blood Donation Club', left, height - 11);
     doc.text(`Page ${page} of ${pages}`, width - left, height - 11, { align: 'right' });
   }
-  return period ? `monthly-donation-report-${period}.pdf` : 'all-time-donation-report.pdf';
+  return getDonationReportFilename(period);
+}
+
+export function getDonationReportFilename(period = '') {
+  if (!period) return 'all-time-donation-report.pdf';
+  const month = periodLabel(period).toLowerCase().replace(/\s+/g, '-');
+  return `monthly-donation-report-${month}.pdf`;
 }
 
 export function initDonationReport(form, { getDonors = () => [], onError, onSuccess, onPeriodChange } = {}) {
