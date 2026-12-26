@@ -214,12 +214,12 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-        import { getDatabase, ref, get, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
         import { firebaseConfig } from "../assets/js/modules/firebase-config.js";
         import { initVisitorTracker } from "../assets/js/modules/visitor-tracker.js?v=2";
         import { finishPreloader as hideLoader } from "../assets/js/modules/preloader.js?v=13";
 
-        import { initDonationReport } from "../assets/js/modules/pdf-report.js?v=11";
+        import { initDonationReport } from "../assets/js/modules/pdf-report.js?v=14";
         import { watchAccountRole } from "../assets/js/modules/auth.js?v=26";
 
         const app = initializeApp(firebaseConfig);
@@ -233,9 +233,7 @@
         let stopRole;
         let stopDonations;
         let statusTimer;
-        let donors = [];
         const report = initDonationReport(document.querySelector('[data-donation-report]'), {
-            getDonors: () => donors,
             onError: message => {
                 clearTimeout(statusTimer);
                 status.textContent = message;
@@ -270,7 +268,6 @@
             stopRole?.();
             stopDonations?.();
             stopRole = stopDonations = undefined;
-            donors = [];
             content.classList.add('hidden');
             access.classList.add('hidden');
             status.classList.remove('show');
@@ -280,16 +277,12 @@
                 return;
             }
             stopRole = watchAccountRole(database, ref, onValue, user.uid, {
-                async onRole(role) {
+                onRole(role) {
                     if (auth.currentUser?.uid !== user.uid) return;
                     if (role !== 'admin') {
                         showAccessMessage('Admin Access Required', 'Only admins can generate monthly PDF reports.');
                         return;
                     }
-                    // If profiles are unavailable, the report still counts the complete donation archive.
-                    const profiles = await get(ref(database, 'donors')).catch(() => null);
-                    if (auth.currentUser?.uid !== user.uid) return;
-                    donors = Object.values(profiles?.val() || {});
                     stopDonations = onValue(ref(database, 'recentDonations'), snapshot => {
                         if (auth.currentUser?.uid !== user.uid) return;
                         report.setDonations(Object.values(snapshot.val() || {}).filter(Boolean));
