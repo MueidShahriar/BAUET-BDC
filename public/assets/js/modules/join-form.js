@@ -131,7 +131,7 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
     function startOtpCountdown(expiresIn = 120) {
         window.clearInterval(otpTimerInterval);
         otpExpiryAt = Date.now() + Math.max(1, Number(expiresIn) || 120) * 1000;
-        otpResendAt = Date.now() + 60 * 1000;
+        otpResendAt = Date.now() + 2 * 60 * 1000;
         updateOtpCountdown();
         otpTimerInterval = window.setInterval(updateOtpCountdown, 1000);
     }
