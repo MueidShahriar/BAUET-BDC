@@ -112,7 +112,6 @@ function renderRecentDonationCardAdmin(d, serial, donorDonationCount) {
                     <span><i class="fa-solid fa-location-dot"></i> ${escapeHtml(getTextValue(d.location, '—'))}</span>
                 </div>
                 ${donorId ? `<div class="admin-event-card__meta"><span><i class="fa-solid fa-id-badge"></i> ID: ${escapeHtml(donorId)}</span></div>` : ''}
-                <div class="admin-event-card__meta"><span><i class="fa-solid fa-droplet"></i> Donations by donor: ${donorDonationCount ?? 'Not linked'}</span></div>
                 ${contactRow}
                 <div class="admin-event-card__meta">
                     <span><i class="fa-solid fa-building-columns"></i> Dept: ${escapeHtml(getTextValue(d.department, '—'))}</span>
@@ -120,6 +119,7 @@ function renderRecentDonationCardAdmin(d, serial, donorDonationCount) {
                     <span><i class="fa-solid fa-user"></i> Age: ${escapeHtml(getTextValue(d.age, '—'))}</span>
                     <span><i class="fa-solid fa-weight-scale"></i> ${getTextValue(d.weight, '') ? `${escapeHtml(getTextValue(d.weight))} kg` : '—'}</span>
                 </div>
+                <div class="admin-event-card__meta" style="color:#dc2626;font-weight:700"><span><i class="fa-solid fa-droplet"></i> Donations by donor: ${donorDonationCount ?? 'Not linked'}</span></div>
                 </div>
                 <div class="recent-patient-info">
                 <div class="admin-event-card__meta" style="color:#dc2626;font-weight:700">
