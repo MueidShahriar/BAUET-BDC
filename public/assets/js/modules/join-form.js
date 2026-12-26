@@ -369,20 +369,29 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
 
         const normalizedEmail = email.toLowerCase();
         if (verifiedOtpEmail !== normalizedEmail) {
+            const shouldSendOtp = otpSentEmail !== normalizedEmail;
             otpPending = true;
             if (submitButton) submitButton.disabled = true;
+            openOtpDialog(normalizedEmail);
+            if (emailOtpFeedback) emailOtpFeedback.textContent = shouldSendOtp
+                ? 'Sending verification code...'
+                : 'Enter the code sent to your email.';
+            if (shouldSendOtp && resendEmailOtpButton) resendEmailOtpButton.disabled = true;
+            if (shouldSendOtp && verifyEmailOtpButton) verifyEmailOtpButton.disabled = true;
             try {
-                if (otpSentEmail !== normalizedEmail) {
+                if (shouldSendOtp) {
                     const result = await requestOtp('/api/signup-otp/send', { email: normalizedEmail, name: donorData.fullName });
                     otpSentEmail = normalizedEmail;
                     startOtpCountdown(result.expiresIn);
+                    if (emailOtpFeedback) emailOtpFeedback.textContent = 'A verification code was sent.';
                 }
-                openOtpDialog(normalizedEmail);
             } catch (error) {
-                setJoinFeedback(error.message, 'error');
+                if (emailOtpFeedback) emailOtpFeedback.textContent = error.message;
             } finally {
                 otpPending = false;
                 if (submitButton) submitButton.disabled = false;
+                if (shouldSendOtp && verifyEmailOtpButton) verifyEmailOtpButton.disabled = false;
+                if (shouldSendOtp) updateOtpCountdown();
             }
             return;
         }
