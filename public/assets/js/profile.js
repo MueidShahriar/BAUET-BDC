@@ -33,7 +33,7 @@ import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js
 import { watchAccountRole } from "./modules/auth.js?v=26";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { initVisitorTracker } from "./modules/visitor-tracker.js?v=3";
-import { initChatbot } from "./modules/chatbot.js?v=22";
+import { initChatbot } from "./modules/chatbot.js?v=24";
 import { updateBirthdayWish } from "./modules/birthday-wish.js?v=7";
 import {
   getDonationCountForDonor,

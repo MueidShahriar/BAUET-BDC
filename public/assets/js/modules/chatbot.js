@@ -1315,6 +1315,10 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             z-index: 45;
             transition: bottom 0.3s ease;
         }
+        #chatbot-fab.chatbot-fab--overlaps-home-actions {
+            visibility: hidden;
+            pointer-events: none;
+        }
         #chatbot-toggle { flex: none; max-width: none; overflow: visible !important; }
         @media (max-width: 767px) {
             #chatbot-fab { width: 48px; }
@@ -1371,4 +1375,22 @@ export function initChatbot({ adminWorkspace = false } = {}) {
         }
     `;
     document.head.appendChild(style);
+
+    const homeActions = isHomePage ? document.querySelector('.home-emergency-banner__actions') : null;
+    if (homeActions) {
+        const updateFabVisibility = () => {
+            const fabRect = fab.getBoundingClientRect();
+            const actionsRect = homeActions.getBoundingClientRect();
+            const overlaps = mobileChat.matches
+                && fabRect.left < actionsRect.right
+                && fabRect.right > actionsRect.left
+                && fabRect.top < actionsRect.bottom
+                && fabRect.bottom > actionsRect.top;
+            fab.classList.toggle('chatbot-fab--overlaps-home-actions', overlaps);
+        };
+
+        document.addEventListener('scroll', updateFabVisibility, { capture: true, passive: true });
+        window.addEventListener('resize', updateFabVisibility);
+        updateFabVisibility();
+    }
 }
