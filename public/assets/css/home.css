@@ -21,6 +21,10 @@ html:has(> body.home-page) {
     color: var(--home-ink);
 }
 
+body.home-page:not(.admin-mode) #fab-wrap {
+    display: none !important;
+}
+
 /* Lift the Home textures without changing their spacing or the shared donor-card finish. */
 body.home-page:not(.admin-mode) {
     --bdc-dot-alpha: 7%;
