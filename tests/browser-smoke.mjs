@@ -521,6 +521,19 @@ try {
         assert.ok(skipTarget.ok, `${route} is missing a keyboard skip-to-content link: ${JSON.stringify(skipTarget)}`);
         if (route === '/') {
             await waitFor('document.querySelector("#lives-helped-count")?.dataset.countTo === "10"');
+            const banner = await evaluate(`(() => {
+                const toggle = document.querySelector('#navbar-language');
+                const card = document.querySelector('.home-emergency-banner');
+                const copy = () => [...card.querySelectorAll('p, h2, a')].map(el => el.textContent.trim());
+                toggle.click();
+                const bn = copy();
+                toggle.click();
+                const links = [...card.querySelectorAll('a')].map(a => [a.getAttribute('href'), !!a.querySelector('i')]);
+                return { bn, en: copy(), links };
+            })()`);
+            assert.deepEqual(banner.bn, ['জরুরি ভিত্তিতে রক্ত প্রয়োজন?', 'আরবিসির জন্য আবেদন করুন ও নিরাপদে আবেদনের অগ্রগতি দেখুন', 'রক্তের আবেদন করুন', 'আবেদনের অবস্থা দেখুন']);
+            assert.deepEqual(banner.en, ['Need blood urgently?', 'Submit and securely track an RBC blood request', 'Request Blood', 'Track Request']);
+            assert.deepEqual(banner.links, [['pages/request-blood.html', true], ['pages/request-blood.html#track-request', true]]);
             for (let attempt = 0; attempt < 25 && await evaluate('document.body.classList.contains("loading")'); attempt++) await delay(100);
             const homePreloader = await evaluate('({loading:document.body.classList.contains("loading"),finishing:document.querySelector("#page-loader")?.dataset.finishing,ready:document.readyState,linkVisible:getComputedStyle(document.querySelector(".home-skip-link")).visibility,scripts:[...document.querySelectorAll("script[type=module]")].map(s=>s.src),resources:performance.getEntriesByType("resource").filter(r=>r.name.includes("home-preloader")||r.name.includes("preloader.js")).map(r=>({name:r.name,duration:r.duration,size:r.transferSize}))})');
             if (homePreloader.loading) console.log(`Homepage preloader still active during keyboard audit: ${JSON.stringify({ ...homePreloader, runtimeExceptions, consoleErrors })}`);
