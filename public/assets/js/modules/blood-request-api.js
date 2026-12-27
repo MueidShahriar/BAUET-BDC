@@ -25,9 +25,9 @@ async function fetchFrom(origin, path, options) {
 export async function fetchWithLocalFallback(path, options, expectJson = false) {
     try {
         const response = await fetchFrom(activeApiOrigin, path, options);
-        const isPreviewHtml = expectJson && response.ok &&
-            !response.headers.get('content-type')?.includes('application/json');
-        if ((!isPreviewHtml && ![404, 405].includes(response.status)) || !canRetryOnLocalNode()) return response;
+        const isJson = response.headers.get('content-type')?.includes('application/json');
+        // A JSON 404 is an API lookup result, not a missing preview server.
+        if (isJson || !canRetryOnLocalNode() || !(expectJson && response.ok || [404, 405].includes(response.status))) return response;
     } catch (error) {
         if (!canRetryOnLocalNode()) throw error;
     }
@@ -54,7 +54,7 @@ export async function requestBloodApi(path = '', options = {}) {
     const normalizedPath = path ? `/${String(path).replace(/^\/+/, '')}` : '';
     let response;
     try {
-        response = await fetchWithLocalFallback(`${API_PATH_PREFIX}${normalizedPath}`, options);
+        response = await fetchWithLocalFallback(`${API_PATH_PREFIX}${normalizedPath}`, options, true);
     } catch (error) {
         if (error?.message?.startsWith('Blood request server')) throw error;
         throw new Error('Could not connect to the blood request service. Check your connection and try again.');
@@ -62,9 +62,12 @@ export async function requestBloodApi(path = '', options = {}) {
 
     const contentType = response.headers.get('content-type') || '';
     const result = contentType.includes('application/json')
-        ? await response.json().catch(() => ({}))
-        : {};
+        ? await response.json().catch(() => null)
+        : null;
 
-    if (!response.ok) throw new Error(result.error || fallbackError(response));
+    if (!response.ok) throw new Error(result?.error || fallbackError(response));
+    if (!result || typeof result !== 'object' || Array.isArray(result)) {
+        throw new Error('Invalid response from the blood request service. Please try again.');
+    }
     return result;
 }

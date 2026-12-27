@@ -44,7 +44,8 @@ import {
     renderAdminRecentDonationsList, renderAdminFeedbackList
 } from "./modules/admin.js?v=26";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
-import { initJoinForm } from "./modules/join-form.js?v=10";
+import { initJoinForm } from "./modules/join-form.js?v=18";
+import { normalizeDonorGender } from "./modules/donor-gender.mjs";
 import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
@@ -685,6 +686,7 @@ function handleDonors(data) {
             .filter(([, donor]) => donor && typeof donor === 'object' && !Array.isArray(donor))
             .map(([key, donor]) => ({ ...donor, id: key }));
         state.donorsList.forEach((donor) => {
+            donor.gender = normalizeDonorGender(donor.gender);
             donor.rawDonorId = donor.donorId;
             donor.donorId = normalizeDonorId(donor.rawDonorId);
         });

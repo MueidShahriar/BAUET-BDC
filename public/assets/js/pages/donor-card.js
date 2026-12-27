@@ -1,66 +1,29 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { firebaseConfig } from "../modules/firebase-config.js";
-import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
-import { finishPreloader as hideLoader } from "../modules/preloader.js?v=13";
+import { initDonorDocumentPage } from '../modules/donor-document-page.js?v=1';
+import { issueVerifiedDocument, verificationData, createVerificationBadge, drawVerificationBadge } from '../modules/document-verification.js?v=3';
+import { formatDateDisplay, getDonorEligibilityStatus, parseDonationDate } from '../modules/utils.js?v=1';
 
-import { issueVerifiedDocument, verificationData, createVerificationBadge, drawVerificationBadge } from "../modules/document-verification.js?v=2";
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const database = getDatabase(app);
-initVisitorTracker(database);
-
-function esc(v) {
-    const t = v == null || v === '' ? '—' : String(v);
-    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function cardDates(value) {
+    const last = parseDonationDate(value);
+    const status = getDonorEligibilityStatus(last);
+    return {
+        lastD: last ? formatDateDisplay(last) : 'Not recorded',
+        nextEligible: !status ? '—' : status.isEligible ? 'Eligible Now' : formatDateDisplay(status.eligibleDate)
+    };
 }
 
-function formatDate(dateStr) {
-    if (!dateStr) return null;
-    const d = new Date(dateStr + 'T00:00:00');
-    const p = n => String(n).padStart(2, '0');
-    return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`;
-}
-
-function addCalendarMonths(dateValue, months) {
-    const date = new Date(dateValue + 'T00:00:00');
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const day = date.getDate();
-    const targetMonthIndex = month + months;
-    const targetYear = year + Math.floor(targetMonthIndex / 12);
-    const targetMonth = ((targetMonthIndex % 12) + 12) % 12;
-    const lastDayOfTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
-    return new Date(targetYear, targetMonth, Math.min(day, lastDayOfTargetMonth));
-}
-
-function populateCard(donorData) {
+function populateCard(donorData, content) {
     const name = donorData.fullName || 'Donor';
     const initials = name.split(/\s+/).filter(Boolean).map(p => p[0]).join('').slice(0,2).toUpperCase();
 
-    document.getElementById('dc-initials').textContent = initials;
-    document.getElementById('dc-name').textContent = name.toUpperCase();
-    document.getElementById('dc-blood').textContent = donorData.bloodGroup || '—';
-    document.getElementById('dc-location').textContent = donorData.location || '—';
-    document.getElementById('dc-phone').textContent = donorData.phone || '—';
+    content.querySelector('#dc-initials').textContent = initials;
+    content.querySelector('#dc-name').textContent = name.toUpperCase();
+    content.querySelector('#dc-blood').textContent = donorData.bloodGroup || '—';
+    content.querySelector('#dc-location').textContent = donorData.location || '—';
+    content.querySelector('#dc-phone').textContent = donorData.phone || '—';
 
-    // Last donation
-    const lastD = donorData.lastDonateDate ? formatDate(donorData.lastDonateDate) : 'Not recorded';
-    document.getElementById('dc-last-donate').textContent = lastD;
-
-    // Next eligible
-    let nextEligible = '—';
-    if (donorData.lastDonateDate) {
-        const nextDate = addCalendarMonths(donorData.lastDonateDate, 4);
-        nextEligible = nextDate <= new Date() ? 'Eligible Now' : formatDate(donorData.lastDonateDate.split('T')[0]);
-        if (nextDate > new Date()) {
-            const p = n => String(n).padStart(2,'0');
-            nextEligible = `${p(nextDate.getDate())}/${p(nextDate.getMonth()+1)}/${nextDate.getFullYear()}`;
-        }
-    }
-    document.getElementById('dc-next-eligible').textContent = nextEligible;
+    const { lastD, nextEligible } = cardDates(donorData.lastDonateDate);
+    content.querySelector('#dc-last-donate').textContent = lastD;
+    content.querySelector('#dc-next-eligible').textContent = nextEligible;
 }
 
 function renderDonorCardCanvas(donorData, photoSrc, badge) {
@@ -175,18 +138,7 @@ function renderDonorCardCanvas(donorData, photoSrc, badge) {
         ctx.fillRect(photoCX-photoR, photoCY-photoR, photoS, photoS);
         ctx.restore();
 
-        // ── Computed values ──
-        let nextEligible = '--';
-        if (donorData.lastDonateDate) {
-            const last = new Date(donorData.lastDonateDate + 'T00:00:00');
-            const nextDate = new Date(last.getTime() + 90*24*60*60*1000);
-            if (nextDate <= new Date()) { nextEligible = 'Eligible Now'; }
-            else { const p = n => String(n).padStart(2,'0'); nextEligible = `${p(nextDate.getDate())}/${p(nextDate.getMonth()+1)}/${nextDate.getFullYear()}`; }
-        }
-        const lastD = donorData.lastDonateDate
-            ? (() => { const d = new Date(donorData.lastDonateDate+'T00:00:00'); const p = n => String(n).padStart(2,'0'); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`; })()
-            : 'Not recorded';
-
+        const { lastD, nextEligible } = cardDates(donorData.lastDonateDate);
         const drawRest = () => {
             const nameText = (donorData.fullName || 'DONOR').toUpperCase();
 
@@ -346,86 +298,62 @@ function renderDonorCardCanvas(donorData, photoSrc, badge) {
     });
 }
 
-/* ══════════════════════════════════════════════════
-   Firebase Auth + Data + Wiring
-   ══════════════════════════════════════════════════ */
-let currentDonorData = null;
-let verificationBadge = null;
+initDonorDocumentPage('card-section', async (donor, content) => {
+    const verification = await issueVerifiedDocument('card');
+    const currentDonorData = verificationData(donor, verification);
+    const verificationBadge = await createVerificationBadge(verification.id);
+    verificationBadge.className = 'dc-verification';
+    verificationBadge.setAttribute('role', 'img');
+    verificationBadge.setAttribute('aria-label', 'Scan to verify donor card');
+    content.querySelector('.dc-footer').append(verificationBadge);
+    populateCard(currentDonorData, content);
 
-onAuthStateChanged(auth, (user) => {
-    if (!user) {
-        hideLoader();
-        document.getElementById('not-logged-in')?.classList.remove('hidden');
-        return;
-    }
+    // Photo upload
+    const photoInput = content.querySelector('#dc-photo-input');
+    const photoRing = content.querySelector('#dc-photo-ring');
+    const photoImg = content.querySelector('#dc-photo-img');
+    const initialsEl = content.querySelector('#dc-initials');
+    const uploadText = content.querySelector('#dc-upload-text');
+    const downloadBtn = content.querySelector('#dc-download-btn');
+    const hint = content.querySelector('#dc-hint');
 
-    const userRef = ref(database, `donors/${user.uid}`);
-    onValue(userRef, async (snapshot) => {
-        try {
-            const verification = await issueVerifiedDocument('card');
-            currentDonorData = verificationData({ ...snapshot.val(), email: user.email, uid: user.uid }, verification);
-            verificationBadge = await createVerificationBadge(verification.id);
-            verificationBadge.className = 'dc-verification';
-            verificationBadge.setAttribute('role', 'img');
-            verificationBadge.setAttribute('aria-label', 'Scan to verify donor card');
-            document.querySelector('.dc-footer').append(verificationBadge);
-            populateCard(currentDonorData);
-        } catch (error) {
-            const message = document.createElement('p');
-            message.textContent = error.message || 'Could not issue verified card.';
-            document.getElementById('card-section').replaceChildren(message);
-        } finally {
-            document.getElementById('card-section').classList.remove('hidden');
-            hideLoader();
+    photoRing?.addEventListener('click', () => photoInput?.click());
+
+    photoInput?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            photoImg.src = ev.target.result;
+            photoImg.style.display = 'block';
+            initialsEl.style.display = 'none';
+            uploadText.textContent = 'Change Photo';
+
+            downloadBtn.disabled = false;
+            hint.className = 'dc-hint success';
+            hint.innerHTML = '<i class="fa-solid fa-circle-check" style="margin-right:3px"></i>Photo uploaded! You can now download your card.';
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // Download
+    downloadBtn?.addEventListener('click', async () => {
+        if (!photoImg?.src || photoImg.style.display === 'none') {
+            hint.className = 'dc-hint';
+            hint.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="margin-right:3px"></i>Photo is required! Please upload your photo first.';
+            return;
         }
-    }, { onlyOnce: true });
-});
 
-// Photo upload
-const photoInput = document.getElementById('dc-photo-input');
-const photoRing = document.getElementById('dc-photo-ring');
-const photoImg = document.getElementById('dc-photo-img');
-const initialsEl = document.getElementById('dc-initials');
-const uploadText = document.getElementById('dc-upload-text');
-const downloadBtn = document.getElementById('dc-download-btn');
-const hint = document.getElementById('dc-hint');
-
-photoRing?.addEventListener('click', () => photoInput?.click());
-
-photoInput?.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-        photoImg.src = ev.target.result;
-        photoImg.style.display = 'block';
-        initialsEl.style.display = 'none';
-        uploadText.textContent = 'Change Photo';
-
-        downloadBtn.disabled = false;
-        hint.className = 'dc-hint success';
-        hint.innerHTML = '<i class="fa-solid fa-circle-check" style="margin-right:3px"></i>Photo uploaded! You can now download your card.';
-    };
-    reader.readAsDataURL(file);
-});
-
-// Download
-downloadBtn?.addEventListener('click', async () => {
-    if (!photoImg?.src || photoImg.style.display === 'none') {
-        hint.className = 'dc-hint';
-        hint.innerHTML = '<i class="fa-solid fa-triangle-exclamation" style="margin-right:3px"></i>Photo is required! Please upload your photo first.';
-        return;
-    }
-    if (!currentDonorData) return;
-
-    downloadBtn.disabled = true;
-    try {
-        const canvas = await renderDonorCardCanvas(currentDonorData, photoImg.src, verificationBadge);
-        const link = document.createElement('a');
-        link.download = `Donor_Card_${(currentDonorData.fullName || 'card').replace(/\s+/g, '_')}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-    } catch (error) {
-        hint.textContent = error.message || 'Could not issue verified card.';
-    } finally { downloadBtn.disabled = false; }
+        downloadBtn.disabled = true;
+        try {
+            const canvas = await renderDonorCardCanvas(currentDonorData, photoImg.src, verificationBadge);
+            if (!content.isConnected) return;
+            const link = document.createElement('a');
+            link.download = `Donor_Card_${(currentDonorData.fullName || 'card').replace(/\s+/g, '_')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } catch (error) {
+            hint.textContent = error.message || 'Could not issue verified card.';
+        } finally { downloadBtn.disabled = false; }
+    });
 });

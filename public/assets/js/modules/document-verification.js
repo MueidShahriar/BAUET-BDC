@@ -1,5 +1,6 @@
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { donorApi } from './donor-api.js';
+import { normalizeDonorGender } from './donor-gender.mjs';
 
 let library;
 function loadQrLibrary() {
@@ -23,7 +24,7 @@ export async function issueVerifiedDocument(type) {
 }
 
 export function verificationData(donor, document) {
-    const contactHidden = donor.isPhoneHidden || String(donor.gender || '').toLowerCase() === 'female';
+    const contactHidden = donor.isPhoneHidden || normalizeDonorGender(donor.gender) === 'Female';
     return { ...donor, fullName: document.name, donorId: document.donorId, bloodGroup: document.bloodGroup, lastDonateDate: document.lastDonation, totalDonations: document.total, verificationId: document.id, verificationIssuedAt: document.issuedAt, ...(contactHidden ? { phone: '', email: '' } : {}) };
 }
 

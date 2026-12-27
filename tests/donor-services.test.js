@@ -8,6 +8,7 @@ const data = {
         member: { donorId: 'BDC-301', fullName: 'Test Donor', bloodGroup: 'A+', phone: '01234567890', totalDonations: 2, lastDonateDate: '2020-10-31', donationReminderEnabled: true },
         hidden: { donorId: 'BDC-302', fullName: 'Hidden Donor', phone: '01900000000', isPhoneHidden: true },
         paused: { donorId: 'BDC-303', fullName: 'Paused Donor', phone: '01800000000', availableForDonation: false },
+        localized: { donorId: 'BDC-304', fullName: 'Localized Donor', gender: 'মহিলা', phone: '01700000000', contact: '01700000000', isPhoneHidden: false },
     },
     recentDonations: { a: { donorId: 301, date: '2020-10-31', location: 'Campus' }, b: { donorId: 'bdc 301', date: '2019-01-01' }, c: { donorId: 'BDC-302', date: '2021-01-01' } }
 };
@@ -144,10 +145,17 @@ test('private history, idempotent reminders, device alerts, document verificatio
         assert.equal((await call(`/api/verify-document/${issued.data.id}`)).status, 404);
         const page = await call('/api/public/donors?limit=2&offset=1');
         assert.equal(page.status, 200);
-        assert.equal(page.data.total, 3);
+        assert.equal(page.data.total, 4);
         assert.equal(page.data.records.length, 2);
-        assert.equal(page.data.nextOffset, null);
+        assert.equal(page.data.nextOffset, 3);
         assert.ok(page.data.records.every(record => !record.phone));
+        const next = await call(`/api/public/donors?limit=2&offset=${page.data.nextOffset}`);
+        assert.equal(next.data.nextOffset, null);
+        const [localized] = next.data.records;
+        assert.equal(localized.gender, 'Female');
+        assert.equal(localized.isPhoneHidden, true);
+        assert.equal(localized.phone, undefined);
+        assert.equal(localized.contact, undefined);
         assert.equal((await call('/api/donor/reminders/run')).status, 401);
     } finally { await new Promise(resolve => server.close(resolve)); }
 });

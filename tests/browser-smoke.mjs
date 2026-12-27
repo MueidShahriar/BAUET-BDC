@@ -46,11 +46,13 @@ const stubs = {
         export const signOut=async()=>{},deleteUser=async()=>{},updatePassword=async()=>{},
             signInWithEmailAndPassword=async()=>({user}),sendPasswordResetEmail=async()=>{},
             createUserWithEmailAndPassword=async()=>({user});`,
-    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':window.location.pathname.includes('/admin'),'stats':{livesHelped:3},'recentDonations':${JSON.stringify(Object.fromEntries(history.map((record, index) => [`donation-${index}`, record])))},'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}},'adminNotifications':{},'bloodRequests':{fixture:{requestId:'BAUET BDC-1234',status:'Pending',bloodGroup:'O+',requiredUnits:1,urgency:'Scheduled',requiredDate:'2030-05-01',requiredTime:'18:00',createdAt:Date.now(),updatedAt:Date.now(),hospitalInformation:{name:'Fixture Hospital',district:'Rajshahi'},requesterInformation:{name:'Fixture Requester',primaryContact:'+8801712345678'}}}}; const listeners={}; window.__fixtureDatabaseData=data; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); window.__notifyFixturePath=path=>(listeners[path]||[]).forEach(fn=>queueMicrotask(()=>fn(snap(data[path])))); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{(listeners[r.path]||=[]).push(fn);queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;window.__notifyFixturePath(r.path);},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
+    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':location.pathname.includes('/admin') || location.search === '?fixture-admin','stats':{livesHelped:3},'recentDonations':${JSON.stringify(Object.fromEntries(history.map((record, index) => [`donation-${index}`, record])))},'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}},'adminNotifications':{},'bloodRequests':{fixture:{requestId:'BAUET BDC-1234',status:'Pending',bloodGroup:'O+',requiredUnits:1,urgency:'Scheduled',requiredDate:'2030-05-01',requiredTime:'18:00',createdAt:Date.now(),updatedAt:Date.now(),hospitalInformation:{name:'Fixture Hospital',district:'Rajshahi'},requesterInformation:{name:'Fixture Requester',primaryContact:'+8801712345678'}}}}; const listeners={}; window.__fixtureDatabaseData=data; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); window.__notifyFixturePath=path=>(listeners[path]||[]).forEach(fn=>queueMicrotask(()=>fn(snap(data[path])))); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{(listeners[r.path]||=[]).push(fn);queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;window.__notifyFixturePath(r.path);},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
     'firebase-app-check.js': `export const initializeAppCheck=()=>({}),ReCaptchaV3Provider=class{},getToken=async()=>({token:'fixture'});`,
     'firebase-analytics.js': `export const getAnalytics=()=>({}),isSupported=async()=>false;`
 };
 const publicRoot = resolve('public');
+const config = JSON.parse(await readFile('vercel.json', 'utf8'));
+const siteHeaders = config.headers.find(rule => rule.source === '/(.*)').headers;
 const serviceWorkerSource = await readFile(resolve(publicRoot, 'service-worker.js'), 'utf8');
 const cacheVersion = /const CACHE_VERSION = '([^']+)'/.exec(serviceWorkerSource)?.[1];
 assert.ok(cacheVersion, 'Service worker cache version is defined');
@@ -110,6 +112,9 @@ const server = createServer(async (req, res) => {
     try {
         let body = await readFile(file);
         const ext = extname(file);
+        if (ext === '.html') {
+            for (const { key, value } of siteHeaders) res.setHeader(key, value);
+        }
         if (['.html', '.js'].includes(ext)) body = body.toString().replaceAll('https://www.gstatic.com/firebasejs/10.12.2/', '/__firebase/');
         res.setHeader('Content-Type', mime[ext] || 'application/octet-stream');
         res.end(body);
@@ -134,9 +139,18 @@ try {
     const pending = new Map();
     const runtimeExceptions = [];
     const consoleErrors = [];
+    const assetErrors = new Set();
     socket.addEventListener('message', event => {
         const packet = JSON.parse(event.data);
-        if (packet.method === 'Runtime.exceptionThrown') {
+        if (packet.method === 'Log.entryAdded') {
+            const { source, level, text, url } = packet.params.entry;
+            if (source === 'security' && level === 'error') assetErrors.add(`${url}: ${text}`);
+        } else if (packet.method === 'Network.responseReceived') {
+            const { url, status } = packet.params.response;
+            if (url.startsWith(origin + '/') && !url.startsWith(origin + '/api/') && status >= 400) {
+                assetErrors.add(`${status} ${url}`);
+            }
+        } else if (packet.method === 'Runtime.exceptionThrown') {
             const exception = packet.params.exceptionDetails;
             if (exception.exception?.description?.includes('ViewTransition opt-in disabled')) return;
             const frames = (exception.stackTrace?.callFrames || []).slice(0, 3).map(frame => `${frame.functionName || '(anonymous)'}@${frame.url}:${frame.lineNumber + 1}`).join(' <- ');
@@ -154,6 +168,7 @@ try {
         throw Error(`Timed out: ${expression}`);
     }
     await cdp('Page.enable');
+    await cdp('Log.enable');
     await cdp('Runtime.enable');
     await cdp('Network.enable');
     // Use actual local site assets and block unrelated remote requests in fixtures.
@@ -205,11 +220,16 @@ try {
     await waitFor("window.__unsubscribed && localStorage.getItem('bdc-push-owner') === 'off'");
     const reminder = await evaluate(`(async () => {
         const {calendarReminder} = await import('/assets/js/modules/push-notifications.js?v=1');
-        const original = HTMLAnchorElement.prototype.click;
-        let contents;
-        HTMLAnchorElement.prototype.click = function () { contents = fetch(this.href).then(res => res.text()); };
-        try { calendarReminder(new Date(2030, 4, 1)); } finally { HTMLAnchorElement.prototype.click = original; }
-        return contents;
+        const originalClick = HTMLAnchorElement.prototype.click;
+        const originalUrl = URL.createObjectURL;
+        let calendar;
+        HTMLAnchorElement.prototype.click = () => {};
+        URL.createObjectURL = blob => { calendar = blob; return originalUrl(blob); };
+        try { calendarReminder(new Date(2030, 4, 1)); } finally {
+            HTMLAnchorElement.prototype.click = originalClick;
+            URL.createObjectURL = originalUrl;
+        }
+        return calendar.text();
     })()`);
     assert.match(reminder, /BEGIN:VALARM\r\nACTION:DISPLAY/);
     assert.match(reminder, /TRIGGER:PT0S/);
@@ -412,6 +432,11 @@ try {
         await cdp('Page.navigate', { url: origin + route });
         await waitFor(`document.readyState === 'complete' && performance.timeOrigin > ${previousTimeOrigin} && location.origin === ${JSON.stringify(origin)}`);
         await delay(250);
+        assert.deepEqual([...assetErrors], [], `Asset or policy errors on ${route}: ${[...assetErrors].join('; ')}`);
+        if (route === '/pages/pdf.html') {
+            await waitFor('!document.body.classList.contains("loading") && !document.querySelector("#not-logged-in").classList.contains("hidden")');
+            assert.equal(await evaluate('document.querySelector("#not-logged-in h2").textContent'), 'Admin Access Required');
+        }
         if (route === '/pages/search.html') {
             const eagerAdminModules = await evaluate('JSON.stringify(performance.getEntriesByType("resource").map(item => item.name).filter(name => /(?:pdf-report|blood-request-admin)\.js/.test(name)))');
             assert.equal(eagerAdminModules, '[]', 'Public search should not download admin-only modules');
@@ -443,6 +468,32 @@ try {
             const measured = await evaluate('({ width: innerWidth, scroll: document.documentElement.scrollWidth })');
             assert.ok(measured.scroll <= measured.width + 2, `${route} overflow: ${JSON.stringify(measured)}`);
         }
+    }
+    await navigate('/pages/pdf.html?fixture-admin', 'document.querySelector("#pdf-content:not(.hidden) #pdf-generate-btn:enabled") && !document.body.classList.contains("loading")');
+    const pdfSummary = await evaluate(`(() => {
+        const form = document.querySelector('[data-donation-report]');
+        form.elements.year.value = '2024';
+        form.elements.month.value = '03';
+        form.dispatchEvent(new Event('change'));
+        return ['pdf-period', 'pdf-total-count', 'pdf-unique-donors', 'pdf-blood-groups']
+            .map(id => document.getElementById(id).textContent);
+    })()`);
+    assert.deepEqual(pdfSummary, ['March 2024', '1', '1', '1']);
+    await viewports('Admin PDF report');
+    if (process.env.TEST_QR_CDN === '1') {
+        await evaluate(`(async () => {
+            const { loadJsPdf } = await import('/assets/js/modules/pdf-report.js?v=14');
+            const Pdf = await loadJsPdf();
+            window.__downloads = [];
+            Pdf.API.save = function (name) {
+                if (this.output().startsWith('%PDF-')) window.__downloads.push(name);
+            };
+            document.querySelector('#pdf-generate-btn').click();
+        })()`);
+        await waitFor('window.__downloads.length === 1');
+        await evaluate('document.querySelector("[data-report-all-time]").click()');
+        await waitFor('window.__downloads.length === 2');
+        assert.deepEqual(await evaluate('window.__downloads'), ['monthly-donation-report-march-2024.pdf', 'all-time-donation-report.pdf']);
     }
     await navigate('/pages/admin-recent.html', 'document.querySelector("#admin-recent-donations-list .admin-event-card")');
     const adminDonationCount = await evaluate('document.querySelector("#admin-recent-donations-list .admin-event-card")?.textContent');
@@ -521,6 +572,7 @@ try {
         document.querySelector('#request-tracking-form').requestSubmit();`);
     await waitFor('document.querySelector("#tracking-result .status-pill")?.textContent === "Pending"');
     assert.deepEqual(runtimeExceptions, [], `Uncaught browser exceptions: ${runtimeExceptions.join('; ')}`);
+    assert.deepEqual([...assetErrors], []);
     console.log(`Passed all ${routes.length} route/viewport smoke checks, blood request submit/retry/tracking and admin status flow, keyboard skip navigation, control alignment, push enrollment and recovery, verified email changes, pagination and document verification.`);
     if (consoleErrors.length) console.log(`Console error diagnostics (${consoleErrors.length}):\n${consoleErrors.join('\n')}`);
 } finally {

@@ -11,6 +11,7 @@ const { registerCommunityChatRoutes } = require('./community-chat-service');
 const { registerDonorRoutes } = require('./donor-services');
 const { registerCommitteeRoutes } = require('./committee-service');
 const { registerSignupOtpRoutes } = require('./signup-otp-service');
+const { normalizeDonorGender } = require('./public/assets/js/modules/donor-gender.mjs');
 const { headers: [{ headers: securityHeaders }] } = require('./vercel.json');
 
 dotenv.config();
@@ -247,7 +248,8 @@ app.get('/api/public/donors', servePublicRecords('donors', (donor, key) => {
   }
   const ageGroup = getPublicAgeGroup(donor);
   if (ageGroup) record.ageGroup = ageGroup;
-  record.isPhoneHidden = donor.availableForDonation === false || Boolean(donor.isPhoneHidden) || String(donor.gender || '').trim().toLowerCase() === 'female';
+  record.gender = normalizeDonorGender(record.gender);
+  record.isPhoneHidden = donor.availableForDonation === false || Boolean(donor.isPhoneHidden) || record.gender === 'Female';
   if (!record.isPhoneHidden && donor.isActive !== false && donor.availableForDonation !== false) {
     Object.assign(record, pickPublicFields(donor, ['phone', 'contact']));
   }

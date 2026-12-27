@@ -125,6 +125,7 @@ export const translations = {
 
         eventsTitle: "Upcoming Events",
         eventsDescription: "Join our community drives and help save lives - see the event details and register to participate.",
+        eventsSearchLabel: "Search events",
         eventsSearchPlaceholder: "Search by title or location",
         eventsFilterShow: "Show",
         eventsFilterUpcoming: "Upcoming",
@@ -184,13 +185,10 @@ export const translations = {
         joinRegister: "Register",
         joinClear: "Clear",
 
-        howEligibilityTitle: "Check Eligibility",
         howEligibilityDesc: "Be 18–60 years old, 50kg+, feeling well and fever‑free, with at least 4 months since your last donation. Certain medicines, recent travel and illnesses may defer donation.",
         howEligibilityLink: "Learn more →",
-        howRegisterTitle: "Register",
         howRegisterDesc: "Create your donor profile in minutes and keep your details up to date. Choose privacy options (e.g., hide phone), track donations and get notified about nearby needs and events.",
         howRegisterLink: "Register now →",
-        howDonateTitle: "Donate & Save",
         howDonateDesc: "Book a slot, bring a photo ID, eat light, stay hydrated and rest for a short while after. Safe, professional teams guide you through a 8–10 minute donation.",
         howDonateLink: "See events →",
 
@@ -621,6 +619,7 @@ export const translations = {
 
         eventsTitle: "আসন্ন ইভেন্ট",
         eventsDescription: "আমাদের কমিউনিটি ড্রাইভে যোগ দিন এবং জীবন বাঁচাতে সাহায্য করুন - ইভেন্টের বিবরণ দেখুন এবং অংশগ্রহণের জন্য নিবন্ধন করুন।",
+        eventsSearchLabel: "ইভেন্ট খুঁজুন",
         eventsSearchPlaceholder: "শিরোনাম বা অবস্থান দ্বারা অনুসন্ধান করুন",
         eventsFilterShow: "দেখান",
         eventsFilterUpcoming: "আসন্ন",
@@ -680,13 +679,10 @@ export const translations = {
         joinRegister: "নিবন্ধন করুন",
         joinClear: "পরিষ্কার করুন",
 
-        howEligibilityTitle: "যোগ্যতা পরীক্ষা করুন",
         howEligibilityDesc: "১৮-৬০ বছর বয়সী, ৫০ কেজি+, সুস্থ এবং জ্বরমুক্ত থাকুন, আপনার শেষ রক্তদানের পর থেকে কমপক্ষে ৪ মাস পার হতে হবে। নির্দিষ্ট ওষুধ, সাম্প্রতিক ভ্রমণ এবং অসুস্থতা রক্তদান স্থগিত করতে পারে।",
         howEligibilityLink: "আরও জানুন →",
-        howRegisterTitle: "নিবন্ধন করুন",
         howRegisterDesc: "মিনিটের মধ্যে আপনার দাতা প্রোফাইল তৈরি করুন এবং আপনার বিবরণ আপডেট রাখুন। গোপনীয়তা বিকল্প চয়ন করুন (যেমন ফোন লুকান), রক্তদান ট্র্যাক করুন এবং কাছাকাছি চাহিদা এবং ইভেন্ট সম্পর্কে বিজ্ঞপ্তি পান।",
         howRegisterLink: "এখনই নিবন্ধন করুন →",
-        howDonateTitle: "রক্তদান করুন এবং বাঁচান",
         howDonateDesc: "একটি স্লট বুক করুন, একটি ফটো আইডি আনুন, হালকা খাবার খান, হাইড্রেটেড থাকুন এবং পরে কিছুক্ষণ বিশ্রাম নিন। নিরাপদ, পেশাদার দল আপনাকে ৮-১০ মিনিটের রক্তদানের মাধ্যমে গাইড করবে।",
         howDonateLink: "ইভেন্ট দেখুন →",
 
@@ -709,8 +705,6 @@ export const translations = {
         certGenerate: "সার্টিফিকেট তৈরি করুন",
         certSuccess: "সার্টিফিকেট সফলভাবে তৈরি হয়েছে!",
         certError: "সার্টিফিকেট তৈরি করতে অক্ষম। অনুগ্রহ করে আবার চেষ্টা করুন।",
-
-        contactJoinDonor: "দাতা হিসেবে যোগ দিন",
 
         footerCopyright: "© ২০২৫ জীবন সুন্দর 💜",
         footerFeedback: "প্রতিক্রিয়া শেয়ার করুন",
@@ -997,7 +991,7 @@ export const translations = {
 };
 
 export function getCurrentLanguage() {
-    return localStorage.getItem('language') || 'en';
+    return localStorage.getItem('language') === 'bn' ? 'bn' : 'en';
 }
 
 export function setLanguage(lang) {

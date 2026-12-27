@@ -4,9 +4,8 @@ import { firebaseConfig } from '../modules/firebase-config.js';
 import { requestBloodApi } from '../modules/blood-request-api.js?v=2';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const REQUEST_ID_PATTERN = /^BAUET BDC-\d{4}$/;
-const PREVIOUS_REQUEST_ID_PATTERN = /^BAUET BDC-\d{12}$/;
-const LEGACY_REQUEST_ID_PATTERN = /^BR-\d{8}-[A-F0-9]{10}$/;
+// Match current and legacy IDs accepted by the tracking and approved-request APIs.
+const REQUEST_ID_PATTERN = /^(?:BAUET BDC-(?:\d{4}|\d{12})|BR-\d{8}-[A-F0-9]{10})$/;
 let stopTracking = null;
 let activeIdempotencyKey = '';
 let appCheck = null;
@@ -212,8 +211,9 @@ async function submitRequest(event) {
     }
     form.dataset.submitting = 'true';
     setSubmitting(true);
-    activeIdempotencyKey ||= crypto.randomUUID().replace(/-/g, '');
     try {
+        activeIdempotencyKey ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),
+            byte => byte.toString(16).padStart(2, '0')).join('');
         await appCheckReady;
         payload.requisitionSlip = await fileToPayload(form.elements.requisitionSlip.files[0]);
         const appCheckToken = appCheck ? (await getToken(appCheck)).token : '';
@@ -227,6 +227,9 @@ async function submitRequest(event) {
             },
             body: JSON.stringify(payload)
         });
+        if (!REQUEST_ID_PATTERN.test(result.requestId)) {
+            throw new Error('No valid Request ID was received. Please retry your submission.');
+        }
         showMessage('Request submitted successfully. Save your Request ID to track its status.', 'success');
         showSuccess(result);
         form.reset();
@@ -338,7 +341,10 @@ async function startTracking(event) {
     event.preventDefault();
     const requestId = document.getElementById('tracking-request-id').value.trim().toUpperCase();
     const box = document.getElementById('tracking-result');
-    if (!REQUEST_ID_PATTERN.test(requestId) && !PREVIOUS_REQUEST_ID_PATTERN.test(requestId)) {
+    stopTracking?.();
+    stopTracking = null;
+    if (!REQUEST_ID_PATTERN.test(requestId)) {
+        setTrackingLoading(false);
         box.hidden = false;
         box.dataset.type = 'error';
         box.textContent = 'Enter a valid Request ID, for example BAUET BDC-1234.';
@@ -348,28 +354,22 @@ async function startTracking(event) {
     box.removeAttribute('data-type');
     box.innerHTML = '<div class="tracking-loading"><span></span><div><strong>Checking your request</strong><small>Connecting securely…</small></div></div>';
     setTrackingLoading(true);
-    try {
-        if (stopTracking) stopTracking();
-        let active = true;
-        const refresh = async () => {
-            try {
-                const result = await requestBloodApi(`${encodeURIComponent(requestId)}/track`);
-                if (active) renderTracking(result, requestId);
-            } catch (error) {
-                if (!active) return;
-                box.dataset.type = 'error';
-                box.innerHTML = `<div class="tracking-error"><i class="fa-solid fa-circle-exclamation"></i><div><strong>Request not found</strong><p>${escapeHtml(error.message || 'Check the Request ID and try again.')}</p></div></div>`;
-            }
-        };
-        await refresh();
-        const timer = window.setInterval(refresh, 15000);
-        stopTracking = () => { active = false; window.clearInterval(timer); };
-    } catch (error) {
-        box.dataset.type = 'error';
-        box.textContent = error.message || 'Could not check the request status.';
-    } finally {
-        setTrackingLoading(false);
-    }
+    let active = true;
+    let timer;
+    stopTracking = () => { active = false; window.clearTimeout(timer); };
+    const refresh = async () => {
+        try {
+            const result = await requestBloodApi(`${encodeURIComponent(requestId)}/track`);
+            if (active) renderTracking(result, requestId);
+        } catch (error) {
+            if (!active) return;
+            box.dataset.type = 'error';
+            box.innerHTML = `<div class="tracking-error"><i class="fa-solid fa-circle-exclamation"></i><div><strong>Could not check request</strong><p>${escapeHtml(error.message || 'Check the Request ID and try again.')}</p></div></div>`;
+        }
+        if (active) timer = window.setTimeout(refresh, 15000);
+    };
+    await refresh();
+    if (active) setTrackingLoading(false);
 }
 
 function showCopyToast() {
@@ -447,12 +447,12 @@ function init() {
         if (option) option.checked = true;
     }
     const trackRequestId = params.get('track')?.trim().toUpperCase();
-    if (REQUEST_ID_PATTERN.test(trackRequestId || '') || PREVIOUS_REQUEST_ID_PATTERN.test(trackRequestId || '')) {
+    if (REQUEST_ID_PATTERN.test(trackRequestId || '')) {
         document.getElementById('tracking-request-id').value = trackRequestId;
         window.setTimeout(() => document.getElementById('request-tracking-form')?.requestSubmit(), 0);
     }
     const approvedRequestId = params.get('approved')?.trim().toUpperCase();
-    if (REQUEST_ID_PATTERN.test(approvedRequestId || '') || PREVIOUS_REQUEST_ID_PATTERN.test(approvedRequestId || '') || LEGACY_REQUEST_ID_PATTERN.test(approvedRequestId || '')) {
+    if (REQUEST_ID_PATTERN.test(approvedRequestId || '')) {
         if (stopTracking) stopTracking();
         let active = true;
         const refreshApproved = async () => {

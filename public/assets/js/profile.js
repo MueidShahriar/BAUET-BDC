@@ -1,5 +1,6 @@
 import { disconnectPush } from './modules/push-notifications.js?v=1';
 import { initProfileUpgrades } from "./modules/profile-upgrades.js?v=2";
+import { normalizeDonorGender } from "./modules/donor-gender.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth,
@@ -577,7 +578,8 @@ onAuthStateChanged(auth, (user) => {
       finishRoleCheck();
     },
     onError: finishRoleCheck,
-    onProfile(data) {
+    onProfile(profile) {
+      const data = { ...profile, gender: normalizeDonorGender(profile.gender) };
       state.currentUserProfile = {
         ...data,
         uid: user.uid,

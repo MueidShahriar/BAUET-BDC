@@ -47,7 +47,6 @@ function registerSignupOtpRoutes(app) {
       const otp = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
       const salt = crypto.randomBytes(16).toString('hex');
       const digest = crypto.createHash('sha256').update(`${salt}:${otp}`).digest('hex');
-      const sentAt = Date.now();
       const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -63,6 +62,7 @@ function registerSignupOtpRoutes(app) {
           ? `EmailJS rejected the request (${response.status}): ${details}`
           : `EmailJS rejected the request (${response.status}). Check the template settings.`);
       }
+      const sentAt = Date.now();
       await recordRef.set({ salt, digest, sentAt, expiresAt: sentAt + OTP_TTL_MS, attempts: 0 });
       res.json({ ok: true, expiresIn: OTP_TTL_MS / 1000 });
     } catch (error) {

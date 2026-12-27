@@ -85,12 +85,14 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
                 lastError = error;
                 continue;
             }
-            if ([404, 405].includes(response.status) && index < origins.length - 1) {
+            const isJson = response.headers.get('content-type')?.includes('application/json');
+            if (([404, 405].includes(response.status) || (response.ok && !isJson)) && index < origins.length - 1) {
                 lastError = new Error(`OTP API is not available at ${origin}.`);
                 continue;
             }
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(result.error || `Email verification service returned HTTP ${response.status}. Please try again.`);
+            const result = isJson ? await response.json().catch(() => null) : null;
+            if (!response.ok) throw new Error(result?.error || `Email verification service returned HTTP ${response.status}. Please try again.`);
+            if (result?.ok !== true) throw new Error('Email verification could not be confirmed. Please try again.');
             return result;
         }
         if (localPreview) {
@@ -119,15 +121,20 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
             resendEmailOtpButton.disabled = resendWait > 0 || otpPending;
             resendEmailOtpButton.textContent = resendWait > 0 ? `Resend code in ${formatOtpTime(resendWait)}` : 'Resend code';
         }
-        if (remaining === 0) {
+        if (otpExpiryAt && remaining === 0 && !otpPending) {
+            otpExpiryAt = 0;
+            if (emailOtpFeedback) emailOtpFeedback.textContent = 'This code expired. Request a new one to continue.';
+        }
+        if (!otpExpiryAt && resendWait === 0) {
             window.clearInterval(otpTimerInterval);
             otpTimerInterval = 0;
-            if (emailOtpFeedback && !emailOtpFeedback.textContent) emailOtpFeedback.textContent = 'This code expired. Request a new one to continue.';
         }
     }
 
-    function startOtpCountdown(expiresIn = 120) {
+    function startOtpCountdown(email, expiresIn = 120) {
         window.clearInterval(otpTimerInterval);
+        otpSentEmail = email;
+        if (emailOtpInput) emailOtpInput.value = '';
         otpExpiryAt = Date.now() + Math.max(1, Number(expiresIn) || 120) * 1000;
         otpResendAt = Date.now() + 2 * 60 * 1000;
         updateOtpCountdown();
@@ -367,7 +374,7 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
 
         const normalizedEmail = email.toLowerCase();
         if (verifiedOtpEmail !== normalizedEmail) {
-            const shouldSendOtp = otpSentEmail !== normalizedEmail;
+            const shouldSendOtp = otpSentEmail !== normalizedEmail || Date.now() >= otpResendAt;
             otpPending = true;
             if (submitButton) submitButton.disabled = true;
             openOtpDialog(normalizedEmail);
@@ -379,8 +386,8 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
             try {
                 if (shouldSendOtp) {
                     const result = await requestOtp('/api/signup-otp/send', { email: normalizedEmail, name: donorData.fullName });
-                    otpSentEmail = normalizedEmail;
-                    startOtpCountdown(result.expiresIn);
+                    if (emailInput.value.trim().toLowerCase() !== normalizedEmail) return;
+                    startOtpCountdown(normalizedEmail, result.expiresIn);
                     if (emailOtpFeedback) emailOtpFeedback.textContent = 'A verification code was sent.';
                 }
             } catch (error) {
@@ -389,7 +396,7 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
                 otpPending = false;
                 if (submitButton) submitButton.disabled = false;
                 if (shouldSendOtp && verifyEmailOtpButton) verifyEmailOtpButton.disabled = false;
-                if (shouldSendOtp) updateOtpCountdown();
+                updateOtpCountdown();
             }
             return;
         }
@@ -486,9 +493,9 @@ export function initJoinForm({ auth, database, ref, set, runTransaction, createU
         resendEmailOtpButton.disabled = true;
         try {
             const result = await requestOtp('/api/signup-otp/send', { email, name: document.getElementById('fullName')?.value.trim() });
-            if (emailOtpInput) emailOtpInput.value = '';
+            if (emailInput.value.trim().toLowerCase() !== email) return;
             if (emailOtpFeedback) emailOtpFeedback.textContent = 'A new verification code was sent.';
-            startOtpCountdown(result.expiresIn);
+            startOtpCountdown(email, result.expiresIn);
             emailOtpInput?.focus();
         } catch (error) {
             if (emailOtpFeedback) emailOtpFeedback.textContent = error.message;
