@@ -2,7 +2,7 @@ import { prepareRequisition } from '../modules/image-compression.js?v=1';
 import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 import { firebaseConfig } from '../modules/firebase-config.js';
-import { requestBloodApi } from '../modules/blood-request-api.js?v=3';
+import { requestBloodApi } from '../modules/blood-request-api.js?v=4';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 // Match current and legacy IDs accepted by the tracking and approved-request APIs.

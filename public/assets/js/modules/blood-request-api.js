@@ -1,15 +1,20 @@
 const API_PATH_PREFIX = '/api/blood-requests';
-const LOCAL_API_ORIGIN = 'http://localhost:3000';
+const EDITOR_API_ORIGIN = 'http://127.0.0.1:3010';
+const LEGACY_API_ORIGIN = 'http://localhost:3000';
 
-let activeApiOrigin = '';
+let activeApiOrigin = null;
 
 function isLocalPreview() {
     return ['localhost', '127.0.0.1', '0.0.0.0'].includes(window.location.hostname);
 }
-function canRetryOnLocalNode() {
-    return isLocalPreview()
-        && activeApiOrigin === ''
-        && window.location.origin !== LOCAL_API_ORIGIN;
+
+function candidateOrigins() {
+    const { hostname, origin, pathname } = window.location;
+    if (!['localhost', '127.0.0.1', '0.0.0.0'].includes(hostname)) return [origin];
+    const origins = pathname.startsWith('/public/')
+        ? [EDITOR_API_ORIGIN, origin, LEGACY_API_ORIGIN]
+        : [origin, LEGACY_API_ORIGIN, EDITOR_API_ORIGIN];
+    return [...new Set(origins)];
 }
 
 async function fetchFrom(origin, path, options) {
@@ -23,23 +28,32 @@ async function fetchFrom(origin, path, options) {
 }
 
 export async function fetchWithLocalFallback(path, options, expectJson = false) {
-    try {
-        const response = await fetchFrom(activeApiOrigin, path, options);
+    const origins = [...new Set([...(activeApiOrigin ? [activeApiOrigin] : []), ...candidateOrigins()])];
+    let lastError;
+    for (let index = 0; index < origins.length; index += 1) {
+        const origin = origins[index];
+        let response;
+        try {
+            response = await fetchFrom(origin, path, options);
+        } catch (error) {
+            lastError = error;
+            continue;
+        }
         const isJson = response.headers.get('content-type')?.includes('application/json');
         // A JSON 404 is an API lookup result, not a missing preview server.
-        const missingRoute = [404, 405].includes(response.status) || (expectJson && response.ok && !isJson);
-        if (isJson || !missingRoute || !canRetryOnLocalNode()) return response;
-    } catch (error) {
-        if (!canRetryOnLocalNode()) throw error;
-    }
-
-    try {
-        const response = await fetchFrom(LOCAL_API_ORIGIN, path, options);
-        activeApiOrigin = LOCAL_API_ORIGIN;
+        const missingLocalRoute = isLocalPreview() && !isJson &&
+            ([404, 405].includes(response.status) || (expectJson && response.ok));
+        if (missingLocalRoute) {
+            lastError = new Error(`No API route at ${origin}.`);
+            continue;
+        }
+        activeApiOrigin = origin;
         return response;
-    } catch (_) {
-        throw new Error('Blood request server is not running. Start it with npm start, then try again.');
     }
+    if (isLocalPreview()) {
+        throw new Error('Blood request server is unavailable in this preview. Start npm run dev:preview (port 3010) or npm start (port 3000), then try again.');
+    }
+    throw lastError || new Error('Could not connect to the blood request service.');
 }
 
 function fallbackError(response) {

@@ -1,5 +1,5 @@
 import state from './state.js';
-import { fetchWithLocalFallback } from './blood-request-api.js?v=3';
+import { fetchWithLocalFallback } from './blood-request-api.js?v=4';
 import { escapeHtml } from './utils.js?v=1';
 import { t } from './language-ui.js?v=10';
 

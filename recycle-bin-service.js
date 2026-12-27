@@ -42,14 +42,26 @@ async function withLock(db, type, id, action) {
   const token = lock.push().key;
   const now = Date.now();
   const result = await lock.transaction(current => {
-    if (current?.expiresAt > now) return;
-    return { token, expiresAt: now + 120000 };
+    if (current?.expiresAt > now && current.completed !== true) return;
+    return { token, expiresAt: now + 120000, completed: false };
   }, undefined, false);
-  if (!result.committed) fail(409, 'Another admin is updating this record. Please retry.');
+  if (!result.committed) fail(409, 'This record is still being processed. Please retry shortly.');
+  let completed = false;
   try {
-    return await action();
+    const value = await action();
+    completed = true;
+    return value;
   } finally {
-    await lock.transaction(current => current?.token === token ? null : undefined).catch(() => {});
+    if (completed) {
+      await lock.transaction(current => current?.token === token
+        ? { ...current, completed: true }
+        : undefined, undefined, false).catch(error => {
+        console.error('Recycle Bin lock completion update failed:', error.code || error.name);
+      });
+    }
+    await lock.transaction(current => current?.token === token ? null : undefined, undefined, false).catch(error => {
+      console.error('Recycle Bin lock release failed:', error.code || error.name);
+    });
   }
 }
 

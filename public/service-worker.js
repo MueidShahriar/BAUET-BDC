@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v471';
+const CACHE_VERSION = 'v472';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -49,7 +49,7 @@ const PRECACHE_URLS = [
   '/assets/js/pages/join.js?v=43',
   '/assets/js/modules/chatbot.js?v=22',
   '/assets/js/modules/community-chat.js?v=7',
-  '/assets/js/modules/blood-request-api.js?v=3',
+  '/assets/js/modules/blood-request-api.js?v=4',
   '/assets/js/modules/chat-intents.js?v=1',
   '/assets/js/modules/search.js?v=50',
   '/assets/css/request-blood.css?v=8',

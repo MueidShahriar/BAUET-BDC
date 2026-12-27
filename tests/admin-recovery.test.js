@@ -37,6 +37,7 @@ function write(path, value) {
 }
 let counter = 0;
 let failNextWrite = false;
+let failNextLockRelease = false;
 const snapshot = value => ({ val: () => value });
 const db = { ref(path) {
     return {
@@ -44,6 +45,10 @@ const db = { ref(path) {
         push: () => ({ key: 'k' + (++counter) }),
         transaction: async fn => {
             const next = fn(read(path));
+            if (path.startsWith('adminRecycleBin/locks/') && next === null && failNextLockRelease) {
+                failNextLockRelease = false;
+                throw Error('Offline');
+            }
             if (next !== undefined) write(path, next);
             return { committed: next !== undefined };
         },
@@ -101,6 +106,7 @@ test('admin-only archive and recovery: authorization, safe failures, conflicts a
     for (const [type, id, path] of [['members', 'alice', 'donors/alice'], ['events', 'e', 'events/e'],
         ['donations', 'd', 'recentDonations/d'], ['feedback', 'f', 'feedback/f']]) {
         const before = read(path);
+        if (type === 'members') failNextLockRelease = true;
         const entry = await move(type, id);
         assert.equal(read(path), null);
         const { items } = await api('GET');
