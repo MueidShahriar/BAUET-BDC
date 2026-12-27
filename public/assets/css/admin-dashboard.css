@@ -2084,7 +2084,7 @@ body.admin-dashboard-page #admin-panel .search-empty-state .ui-button {
     color: #fff !important;
 }
 #admin-panel .admin-bin-open:hover { background: rgb(255 255 255 / 22%) !important; }
-#admin-panel .member-duplicate-filter { margin: 0 0 .85rem; max-width: 100%; }
+#admin-panel .member-duplicate-filter { margin: .75rem 0 .85rem; max-width: 100%; }
 #admin-panel .admin-member-search-panel__header,
 #admin-panel .admin-member-search-panel__title,
 #admin-panel .admin-member-search-panel__title > div {
