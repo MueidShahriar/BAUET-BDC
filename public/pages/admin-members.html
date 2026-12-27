@@ -15,7 +15,7 @@
         crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="../assets/css/common.css?v=162">
     <link rel="stylesheet" href="../assets/css/index.css?v=130">
-    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=86">
+    <link rel="stylesheet" href="../assets/css/admin-dashboard.css?v=87">
     <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
 
     <meta name="description"
@@ -35,7 +35,7 @@
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="members">
     <script src="../assets/js/viewport.js" defer></script>
-    <script type="module" src="../assets/js/app.js?v=165"></script>
+    <script type="module" src="../assets/js/app.js?v=166"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -185,6 +185,11 @@
                                     </div>
                                     <span id="admin-member-search-status" class="admin-member-search-panel__status" hidden></span>
                                 </div>
+                                <button type="button" id="admin-duplicate-toggle" class="member-duplicate-filter" aria-controls="admin-members-list" aria-pressed="false" disabled>
+                                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                                    <span data-i18n="duplicateMembers">Possible duplicates</span>
+                                    <output>—</output>
+                                </button>
                                 <div class="admin-member-search-panel__grid">
                                     <div class="field-icon-left">
                                         <i class="fi fa-solid fa-user"></i>

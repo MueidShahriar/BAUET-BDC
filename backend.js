@@ -7,6 +7,7 @@ const dotenv = require('dotenv');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp, registerBloodRequestRoutes } = require('./blood-request-service');
+const { registerRecycleBinRoutes } = require('./recycle-bin-service');
 const { registerCommunityChatRoutes } = require('./community-chat-service');
 const { registerDonorRoutes } = require('./donor-services');
 const { registerCommitteeRoutes } = require('./committee-service');
@@ -104,6 +105,7 @@ app.use((error, _req, res, next) => {
   res.status(status).json({ error: status === 413 ? 'Request is too large.' : 'Invalid request body.' });
 });
 registerBloodRequestRoutes(app);
+registerRecycleBinRoutes(app);
 registerCommunityChatRoutes(app);
 registerCommitteeRoutes(app);
 registerDonorRoutes(app);

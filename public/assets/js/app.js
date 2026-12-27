@@ -5,7 +5,7 @@ import {
     signOut, onAuthStateChanged, sendPasswordResetEmail, deleteUser
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getDatabase, ref, push, set, onValue, remove, update, query, limitToLast, runTransaction
+    getDatabase, ref, push, set, onValue, update, query, limitToLast, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "./modules/firebase-config.js";
@@ -28,7 +28,7 @@ import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3
 import {
     refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=13";
+} from "./modules/dashboard.js?v=14";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
@@ -42,7 +42,7 @@ import {
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
     renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=26";
+} from "./modules/admin.js?v=27";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
 import { initJoinForm } from "./modules/join-form.js?v=18";
 import { normalizeDonorGender } from "./modules/donor-gender.mjs";
@@ -116,7 +116,7 @@ function loadDonationReport() {
 
 function loadBloodRequestAdmin() {
     if (!document.getElementById('admin-section-requests')) return;
-    import('./modules/blood-request-admin.js?v=8')
+    import('./modules/blood-request-admin.js?v=9')
         .then(({ initBloodRequestAdmin }) => initBloodRequestAdmin({ database, auth, ref, onValue, update }))
         .catch(error => {
             console.error('Failed to load blood request administration:', error);
@@ -263,6 +263,7 @@ function resetAdminMemberSearchInputs() {
 }
 
 function applyAdminMemberRoleFilter(role) {
+    state.memberDuplicatesOnly = false;
     state.memberSearchRole = role || '';
     state.memberSearchName = '';
     state.memberSearchPhone = '';
@@ -317,31 +318,39 @@ function saveEvent(eventData) {
     clearAdminEventForm();
 }
 
-function deleteEvent(eventId) {
-    if (!state.currentUser || state.currentUserRole !== 'admin') {
-        showModalMessage('success-modal', 'You do not have permission to perform this action.', 'Permission Denied');
-        return;
-    }
-    attachConfirmHandler(() => {
+const recycleTools = () => import('./modules/recycle-bin.js?v=1');
+
+function confirmArchive(type, id, label) {
+    if (state.currentUserRole !== 'admin') return;
+    const bn = document.documentElement.lang === 'bn';
+    attachConfirmHandler(async () => {
         const modal = document.getElementById('delete-confirm-modal');
-        remove(ref(database, 'events/' + eventId))
-            .then(() => { closeModal(modal); showAdminSuccessToast('Event deleted successfully!'); })
-            .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete event: ${error.message}`, 'Error'); });
-    }, { title: 'Delete Event', message: 'Deleting this event is permanent and cannot be undone.' });
+        document.getElementById('delete-confirm').disabled = true;
+        try {
+            const { archiveRecord } = await recycleTools();
+            await archiveRecord(type, id);
+            if (type === 'members' && document.getElementById('admin-member-id')?.value === id) clearAdminMemberForm();
+            if (type === 'events' && document.getElementById('admin-event-id')?.value === id) clearAdminEventForm();
+            if (type === 'donations' && document.getElementById('admin-recent-donor-id')?.value === id) clearAdminRecentDonorForm();
+            closeModal(modal);
+            showAdminSuccessToast(bn ? 'রিসাইকেল বিনে সরানো হয়েছে।' : label + ' moved to the Recycle Bin.');
+        } catch (error) {
+            closeModal(modal);
+            showModalMessage('success-modal', error.message, bn ? 'সরানো যায়নি' : 'Could not move record');
+        } finally {
+            document.getElementById('delete-confirm').disabled = false;
+        }
+    }, {
+        title: bn ? 'রিসাইকেল বিনে সরাবেন?' : 'Move ' + label + ' to Recycle Bin?',
+        message: bn ? 'পরে রিসাইকেল বিন থেকে এটি ফিরিয়ে আনতে পারবেন।' : 'You can restore this record from the Recycle Bin later.',
+        confirmText: bn ? 'বিনে সরান' : 'Move to bin'
+    });
 }
 
-function deleteMember(memberId) {
-    if (!state.currentUser || state.currentUserRole !== 'admin') {
-        showModalMessage('success-modal', 'You do not have permission to perform this action.', 'Permission Denied');
-        return;
-    }
-    attachConfirmHandler(() => {
-        const modal = document.getElementById('delete-confirm-modal');
-        remove(ref(database, 'donors/' + memberId))
-            .then(() => { closeModal(modal); showAdminSuccessToast('Member profile deleted successfully!'); })
-            .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete member data: ${error.message}`, 'Error'); });
-    }, { title: 'Delete Member', message: 'Deleting this member profile is permanent and cannot be undone.' });
-}
+const deleteEvent = id => confirmArchive('events', id, 'Event');
+const deleteMember = id => confirmArchive('members', id, 'Member');
+const deleteRecentDonation = id => confirmArchive('donations', id, 'Donation');
+const deleteFeedback = id => confirmArchive('feedback', id, 'Feedback');
 
 function toggleMemberStatus(memberId, memberData) {
     if (!state.currentUser || state.currentUserRole !== 'admin') {
@@ -491,35 +500,6 @@ function demoteAdminToMember(memberId, memberData) {
     });
 }
 
-function deleteRecentDonation(donationId) {
-    if (!state.currentUser || state.currentUserRole !== 'admin') {
-        showModalMessage('success-modal', 'You do not have permission to perform this action.', 'Permission Denied');
-        return;
-    }
-    attachConfirmHandler(() => {
-        const modal = document.getElementById('delete-confirm-modal');
-        remove(ref(database, 'recentDonations/' + donationId))
-            .then(() => {
-                closeModal(modal);
-                showAdminSuccessToast('Recent donation deleted successfully!');
-            })
-            .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete donation: ${error.message}`, 'Error'); });
-    }, { title: 'Delete Recent Donation', message: 'Deleting this donation record is permanent and cannot be undone.' });
-}
-
-function deleteFeedback(feedbackId) {
-    if (!state.currentUser || state.currentUserRole !== 'admin') {
-        showModalMessage('success-modal', 'You do not have permission to perform this action.', 'Permission Denied');
-        return;
-    }
-    attachConfirmHandler(() => {
-        const modal = document.getElementById('delete-confirm-modal');
-        remove(ref(database, 'feedback/' + feedbackId))
-            .then(() => { closeModal(modal); showAdminSuccessToast('Feedback deleted successfully!'); })
-            .catch(error => { closeModal(modal); showModalMessage('success-modal', `Failed to delete feedback: ${error.message}`, 'Error'); });
-    }, { title: 'Delete Feedback', message: 'Deleting this feedback entry is permanent and cannot be undone.' });
-}
-
 function callUpdateLogin() {
     if (!state.currentUser) syncDonationReport();
     if (!state.currentUser && adminRoster) {
@@ -548,6 +528,7 @@ function callUpdateLogin() {
                 });
             }
             loadBloodRequestAdmin();
+            recycleTools().then(module => module.initRecycleBin()).catch(error => console.error('Recycle Bin unavailable:', error));
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
             adminRoster?.stop();
             adminRoster = undefined;
@@ -1107,6 +1088,13 @@ function initPage() {
     });
     document.getElementById('clear-member-btn')?.addEventListener('click', clearAdminMemberForm);
 
+    document.getElementById('admin-duplicate-toggle')?.addEventListener('click', () => {
+        if (state.currentUserRole !== 'admin') return;
+        state.memberDuplicatesOnly = !state.memberDuplicatesOnly;
+        applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus);
+        document.getElementById('admin-members-list')?.scrollIntoView({ block: 'start' });
+    });
+
     document.getElementById('admin-roster-toggle')?.addEventListener('click', () => {
         if (state.currentUserRole !== 'admin') return;
         const showAdmins = state.memberSearchRole !== 'admin';
@@ -1157,7 +1145,7 @@ if (committeeCountEl) {
 }
 
 if (document.body.dataset.adminSection === 'committee') {
-    import("./modules/admin-committee.js?v=12")
+    import("./modules/admin-committee.js?v=13")
         .then(({ initAdminCommittee }) => initAdminCommittee({
             database,
             onReady: () => markInitialAdminDataReady('committee')

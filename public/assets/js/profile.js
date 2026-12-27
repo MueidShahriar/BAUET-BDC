@@ -1,3 +1,4 @@
+import { compressAvatar } from './modules/image-compression.js?v=1';
 import { disconnectPush } from './modules/push-notifications.js?v=1';
 import { initProfileUpgrades } from "./modules/profile-upgrades.js?v=2";
 import { normalizeDonorGender } from "./modules/donor-gender.mjs";
@@ -26,7 +27,7 @@ import {
   initLanguageSystem,
   updatePageLanguage,
 } from "./modules/language-ui.js?v=10";
-import { getCurrentLanguage } from "./modules/language-config.js?v=15";
+import { getCurrentLanguage } from "./modules/language-config.js?v=16";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=24";
 import { watchAccountRole } from "./modules/auth.js?v=26";
@@ -816,26 +817,24 @@ profilePhotoInput?.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   if (!file || !currentUser) return;
 
-  if (!["image/png", "image/jpeg"].includes(file.type)) {
-    showToast("Only PNG or JPEG images are allowed.", "error");
-    profilePhotoInput.value = "";
-    return;
-  }
+  const owner = currentUser;
+  profilePhotoInput.disabled = true;
+  if (profilePhotoRemoveBtn) profilePhotoRemoveBtn.disabled = true;
   try {
-    const base64 = await resizeAndCompressPhoto(file, 300, 300, 100 * 1024);
-    const userRef = ref(
-      database,
-      "donors/" + currentUser.uid + "/profilePhoto",
-    );
-    await set(userRef, base64);
-    currentDonorData.profilePhoto = base64;
-    renderProfilePhoto(base64, currentDonorData.fullName);
+    const { dataUrl } = await compressAvatar(file, 384);
+    if (currentUser !== owner) return;
+    await set(ref(database, 'donors/' + owner.uid + '/profilePhoto'), dataUrl);
+    if (currentUser !== owner) return;
+    currentDonorData.profilePhoto = dataUrl;
+    renderProfilePhoto(dataUrl, currentDonorData.fullName);
     showToast("Profile photo updated!", "success");
-  } catch (err) {
-    console.error("Photo upload failed:", err);
-    showToast("Failed to upload photo.", "error");
+  } catch {
+    showToast("Could not save the photo. Try a JPG, PNG or WebP image.", "error");
+  } finally {
+    profilePhotoInput.value = "";
+    profilePhotoInput.disabled = false;
+    if (profilePhotoRemoveBtn) profilePhotoRemoveBtn.disabled = false;
   }
-  profilePhotoInput.value = "";
 });
 
 profilePhotoRemoveBtn?.addEventListener("click", async () => {
@@ -853,58 +852,6 @@ profilePhotoRemoveBtn?.addEventListener("click", async () => {
     showToast("Failed to remove photo.", "error");
   }
 });
-
-function getDataUrlSize(dataUrl) {
-  const base64 = dataUrl.split(",")[1] || "";
-  return Math.floor((base64.length * 3) / 4);
-}
-
-function resizeAndCompressPhoto(file, maxW, maxH, targetBytes) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-
-        const side = Math.min(img.width, img.height);
-        const sx = (img.width - side) / 2;
-        const sy = (img.height - side) / 2;
-        let curW = maxW;
-        let curH = maxH;
-        let quality = 0.85;
-        let lastDataUrl = "";
-
-        for (let i = 0; i < 10; i += 1) {
-          canvas.width = curW;
-          canvas.height = curH;
-          ctx.clearRect(0, 0, curW, curH);
-          ctx.drawImage(img, sx, sy, side, side, 0, 0, curW, curH);
-          const dataUrl = canvas.toDataURL("image/jpeg", quality);
-          lastDataUrl = dataUrl;
-          const size = getDataUrlSize(dataUrl);
-          if (size <= targetBytes) {
-            resolve(dataUrl);
-            return;
-          }
-          if (quality > 0.45) {
-            quality = Math.max(0.45, quality - 0.1);
-          } else {
-            curW = Math.max(200, Math.floor(curW * 0.9));
-            curH = curW;
-            quality = 0.75;
-          }
-        }
-        resolve(lastDataUrl);
-      };
-      img.onerror = reject;
-      img.src = ev.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
 
 async function handleLogout() {
   await disconnectPush(auth.currentUser).catch(() => {});

@@ -1,4 +1,4 @@
-import { getCurrentLanguage, t } from '../modules/language-config.js?v=15';
+import { getCurrentLanguage, t } from '../modules/language-config.js?v=16';
 
 const ADMIN_STARTUP_TIMEOUT_MS = 12000;
 

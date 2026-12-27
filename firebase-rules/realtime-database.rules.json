@@ -106,12 +106,14 @@
         "requiredAt"
       ]
     },
+    "adminRecycleBin": { ".read": false, ".write": false },
     "adminNotifications": {
       ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
       ".indexOn": [
         "createdAt",
         "read",
+        "requestId",
         "type"
       ]
     },
@@ -141,6 +143,7 @@
       }
     },
     "bloodRequestIdempotency": {
+      ".indexOn": ["requestId"],
       ".read": false,
       ".write": false
     },

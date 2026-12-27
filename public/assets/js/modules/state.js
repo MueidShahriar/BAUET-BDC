@@ -8,6 +8,7 @@ const state = {
     memberSearchPhone: '',
     memberSearchBlood: '',
     memberSearchRole: '',
+    memberDuplicatesOnly: false,
     eventSearchTerm: '',
     eventFilterMode: 'upcoming',
     recentDonationsList: [],

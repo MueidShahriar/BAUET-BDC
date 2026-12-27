@@ -1,3 +1,4 @@
+import { compressAvatar } from '../modules/image-compression.js?v=1';
 import { initDonorDocumentPage } from '../modules/donor-document-page.js?v=1';
 import { issueVerifiedDocument, verificationData, createVerificationBadge, drawVerificationBadge } from '../modules/document-verification.js?v=3';
 import { formatDateDisplay, getDonorEligibilityStatus, parseDonationDate } from '../modules/utils.js?v=1';
@@ -319,21 +320,27 @@ initDonorDocumentPage('card-section', async (donor, content) => {
 
     photoRing?.addEventListener('click', () => photoInput?.click());
 
-    photoInput?.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
+    photoInput?.addEventListener('change', async () => {
+        const file = photoInput.files?.[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-            photoImg.src = ev.target.result;
+        photoInput.disabled = downloadBtn.disabled = true;
+        hint.className = 'dc-hint';
+        hint.textContent = 'Preparing photo…';
+        try {
+            const { dataUrl } = await compressAvatar(file);
+            photoImg.src = dataUrl;
             photoImg.style.display = 'block';
             initialsEl.style.display = 'none';
             uploadText.textContent = 'Change Photo';
-
-            downloadBtn.disabled = false;
             hint.className = 'dc-hint success';
-            hint.innerHTML = '<i class="fa-solid fa-circle-check" style="margin-right:3px"></i>Photo uploaded! You can now download your card.';
-        };
-        reader.readAsDataURL(file);
+            hint.textContent = 'Photo ready! You can now download your card.';
+        } catch {
+            hint.textContent = 'Could not read that photo. Try a JPG or PNG image.';
+        } finally {
+            photoInput.value = '';
+            photoInput.disabled = false;
+            downloadBtn.disabled = !photoImg.getAttribute('src') || photoImg.style.display === 'none';
+        }
     });
 
     // Download

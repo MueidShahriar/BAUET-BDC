@@ -66,6 +66,8 @@ assert.ok(cacheVersion, 'Service worker cache version is defined');
 const pushRegistrations = [];
 const bloodRequestId = 'BAUET BDC-1234';
 const legacyRequestId = 'BR-20241231-123456ABCD';
+const binActions = [];
+const binItems = [];
 const otpRequests = [];
 const bloodRequestAttempts = [];
 const bloodRequestStatusChanges = [];
@@ -76,6 +78,18 @@ const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     const json = value => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); };
     if (path === '/__fixture/fail-next-blood-request') { failNextBloodRequest = true; return json({ ok: true }); }
+    if (path.startsWith('/api/admin/recycle-bin')) {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        binActions.push({ path, method: req.method, token: req.headers.authorization, body: body && JSON.parse(body) });
+        if (req.method === 'GET') return json({ items: binItems });
+        if (path.endsWith('/restore') || req.method === 'DELETE') {
+            binItems.pop();
+            return json({ restored: req.method === 'POST', purged: req.method === 'DELETE' });
+        }
+        binItems.push({ entryId: 'bin1', label: 'Fixture Donor · BDC-302', deletedAt: Date.now(), type: 'members' });
+        return json({ archived: true });
+    }
     if (path === '/api/signup-otp/send' || path === '/api/signup-otp/verify') {
         let body = '';
         for await (const chunk of req) body += chunk;
@@ -208,6 +222,19 @@ try {
     }
     await navigate('/pages/profile.html', 'document.querySelector("#donation-timeline")?.children.length === 8 && !document.querySelector("#profile-upgrades").hidden');
     await viewports('Profile');
+    async function choosePhoto(selector) {
+        await evaluate(`(async () => {
+            const input = document.querySelector(${JSON.stringify(selector)});
+            const file = await (await fetch('/image/blood-drop.png')).blob();
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([file], 'photo.png', {type: 'image/png'}));
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('change'));
+        })()`);
+    }
+    await choosePhoto('#profile-photo-input');
+    await waitFor('window.__fixtureDatabaseData["donors/fixture/profilePhoto"]?.startsWith("data:image/jpeg;base64,")');
+    assert.ok(await evaluate('window.__fixtureDatabaseData["donors/fixture/profilePhoto"].length < 140000'));
     // Exercise the real settings UI and HTTP flow without subscribing a real phone.
     await waitFor('!!navigator.serviceWorker.controller');
     await evaluate(`{
@@ -602,6 +629,40 @@ try {
         await waitFor('window.__downloads.length === 2');
         assert.deepEqual(await evaluate('window.__downloads'), ['monthly-donation-report-march-2024.pdf', 'all-time-donation-report.pdf']);
     }
+    await navigate('/pages/admin-committee.html', 'document.querySelector(".admin-bin-open") && !document.body.classList.contains("loading")');
+    await choosePhoto('#committee-photo-input');
+    await waitFor('document.querySelector("#committee-photo-note")?.textContent.startsWith("Ready:")');
+    assert.ok(await evaluate('document.querySelector("#committee-photo-preview img").src.length < 140000'));
+
+    await navigate('/pages/admin-members.html', 'document.querySelector(".admin-bin-open") && !document.body.classList.contains("loading")');
+    await evaluate(`{
+        const base = window.__fixtureDatabaseData['donors/fixture'];
+        window.__fixtureDatabaseData.donors = {
+            fixture: base,
+            second: {...base, donorId: 'BDC-302', phone: '+88' + base.phone, email: 'second@example.org'},
+            third: {...base, donorId: 'BDC-303', phone: '01800000000', email: 'third@example.org'}
+        };
+        window.__notifyFixturePath('donors');
+    }`);
+    await waitFor('document.querySelector("#admin-duplicate-toggle output").textContent === "2"');
+    await evaluate('document.querySelector("#admin-duplicate-toggle").click()');
+    assert.equal(await evaluate('document.querySelectorAll("#admin-members-list .admin-member-card").length'), 2);
+    assert.ok(await evaluate('document.querySelector(".member-duplicate-note").textContent.includes("Same phone")'));
+    await viewports('Duplicate review');
+    await evaluate('document.querySelector(".delete-member-btn[data-member-id=second]").click(); document.querySelector("#delete-confirm").click()');
+    await waitFor('!document.querySelector("#delete-confirm").disabled');
+    assert.deepEqual(binActions[0]?.body, { type: 'members', id: 'second' });
+    await evaluate('document.querySelector(".admin-bin-open").click()');
+    await waitFor('document.querySelector("#admin-recycle-bin[open] [data-restore]")');
+    await viewports('Recycle Bin');
+    assert.ok(await evaluate('document.querySelector("#admin-recycle-bin").scrollWidth <= document.querySelector("#admin-recycle-bin").clientWidth'));
+    await evaluate('document.querySelector("#admin-recycle-bin [data-restore]").click()');
+    await waitFor('document.querySelector("#admin-recycle-bin [role=status]").textContent.includes("restored")');
+    assert.equal(binActions.at(-1).path, '/api/admin/recycle-bin/bin1/restore');
+    assert.ok(binActions.every(action => action.token === 'Bearer fixture'));
+    await evaluate('document.querySelector("#admin-recycle-bin [data-close]").click(); document.querySelector("#admin-member-search-reset").click()');
+    assert.equal(await evaluate('document.querySelectorAll("#admin-members-list .admin-member-card").length'), 3);
+
     await navigate('/pages/admin-recent.html', 'document.querySelector("#admin-recent-donations-list .admin-event-card")');
     const adminDonationCount = await evaluate('document.querySelector("#admin-recent-donations-list .admin-event-card")?.textContent');
     assert.match(adminDonationCount || '', /Donations by donor:\s*10/, `Admin recent donations should show the donor's full recorded count: ${adminDonationCount}`);
@@ -635,7 +696,7 @@ try {
     });
     await navigate('/pages/admin.html?section=requests', 'document.querySelector("#admin-section-requests:not(.hidden)") && document.querySelector("#admin-blood-request-list .admin-request-card")');
     const requestedAdminModules = await evaluate('JSON.stringify(performance.getEntriesByType("resource").map(item => item.name).filter(name => /(?:pdf-report|blood-request-admin)\.js/.test(name)))');
-    assert.ok(requestedAdminModules.includes('pdf-report.js?v=14') && requestedAdminModules.includes('blood-request-admin.js?v=8'), `Admin-only modules did not load on demand: ${requestedAdminModules}`);
+    assert.ok(requestedAdminModules.includes('pdf-report.js?v=14') && requestedAdminModules.includes('blood-request-admin.js?v=9'), `Admin-only modules did not load on demand: ${requestedAdminModules}`);
     await evaluate(`{
         const search = document.querySelector('#admin-request-search');
         search.value = 'NO-SUCH-REQUEST'; search.dispatchEvent(new Event('input', { bubbles: true }));
@@ -667,8 +728,42 @@ try {
     }`);
     await evaluate('document.querySelector("#blood-request-form").requestSubmit()');
     await waitFor('document.querySelector("#blood-request-form [name=primaryContact]").getAttribute("aria-invalid") === "true" && document.querySelector("#request-form-message").textContent.trim().length > 0');
+    const slip = await evaluate(`(async () => {
+        const { prepareRequisition } = await import('/assets/js/modules/image-compression.js?v=1');
+        const pdf = await prepareRequisition(new File(['%PDF-test'], 'slip.pdf', {type:'application/pdf'}));
+        const canvas = document.createElement('canvas');
+        canvas.width = 2200;
+        canvas.height = 1200;
+        const ctx = canvas.getContext('2d');
+        const pixels = ctx.createImageData(canvas.width, canvas.height);
+        for (let i = 0; i < pixels.data.length; i += 65536) crypto.getRandomValues(pixels.data.subarray(i, i + 65536));
+        ctx.putImageData(pixels, 0, 0);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const input = document.querySelector('#requisition-slip');
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([blob], 'slip.png', {type: 'image/png'}));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change'));
+        return [blob.size, atob(pdf.data.split(',')[1])];
+    })()`);
+    assert.ok(slip[0] > 5 * 1024 * 1024);
+    assert.equal(slip[1], '%PDF-test');
+    await waitFor('document.querySelector("#requisition-file-name").textContent.includes("→")');
     await evaluate('document.querySelector("#blood-request-form").elements.primaryContact.value = "01712345678"; document.querySelector("#blood-request-form").requestSubmit()');
     await waitFor('document.querySelector("#request-form-message").textContent.includes("Fixture temporary failure") && !document.querySelector("#request-submit").disabled');
+    const attachment = bloodRequestAttempts[0].body.requisitionSlip;
+    assert.equal(attachment.type, 'image/jpeg');
+    assert.equal(attachment.name, 'slip.jpg');
+    assert.ok(attachment.size < 2.5 * 1024 * 1024);
+    const dimensions = await evaluate(`(async () => {
+        const { prepareRequisition } = await import('/assets/js/modules/image-compression.js?v=1');
+        const file = document.querySelector('#requisition-slip').files[0];
+        const image = new Image();
+        image.src = (await prepareRequisition(file)).data;
+        await image.decode();
+        return [image.width, image.height];
+    })()`);
+    assert.ok(Math.abs(dimensions[0] / dimensions[1] - 2200 / 1200) < 0.01, 'Do not crop the slip');
     const firstIdempotencyKey = bloodRequestAttempts[0]?.key;
     assert.ok(firstIdempotencyKey, 'Failed request carries an idempotency key');
     await evaluate('document.querySelector("#blood-request-form").requestSubmit()');
@@ -718,7 +813,7 @@ try {
     assert.equal(saved.donorId, 'BDC-301');
     assert.deepEqual(runtimeExceptions, [], `Uncaught browser exceptions: ${runtimeExceptions.join('; ')}`);
     assert.deepEqual([...assetErrors], []);
-    console.log(`Passed ${routes.length} routes at 5 widths with site headers, BN/EN navigation, Bengali signup and OTP, blood request retry/tracking, admin actions, PDF controls, document loading, keyboard navigation, push, email and pagination.`);
+    console.log(`Passed ${routes.length} routes at 5 widths with site headers, BN/EN navigation, Bengali signup and OTP, blood request retry/tracking, duplicate review, recycle and restore, photo and document compression, admin actions, PDF controls, document loading, keyboard navigation, push, email and pagination.`);
     if (consoleErrors.length) console.log(`Console error diagnostics (${consoleErrors.length}):\n${consoleErrors.join('\n')}`);
 } finally {
     socket?.close();

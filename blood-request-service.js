@@ -629,50 +629,6 @@ async function getApprovedRequest(req) {
   return approvedProjection(request);
 }
 
-async function deleteRequest(req) {
-  const admin = await verifyAdmin(req);
-  const requestId = validateRequestId(req.params.requestId);
-  const app = getAdminApp();
-  const db = getDatabase(app);
-  const requestKey = (await db.ref(`bloodRequestLookup/${requestId}`).get()).val() || requestId;
-  const request = (await db.ref(`bloodRequests/${requestKey}`).get()).val();
-  if (!request) throw createHttpError(404, 'Blood request was not found.');
-  if (!['Fulfilled', 'Cancelled', 'Expired'].includes(request.status)) {
-    throw createHttpError(409, 'Only closed blood requests can be deleted.');
-  }
-
-  if (request.requisitionSlip?.storagePath) {
-    await getStorage(app).bucket().file(request.requisitionSlip.storagePath).delete({ ignoreNotFound: true });
-  }
-
-  const [notificationSnapshot, idempotencySnapshot] = await Promise.all([
-    db.ref('adminNotifications').get(),
-    db.ref('bloodRequestIdempotency').get()
-  ]);
-  const updates = {
-    [`bloodRequests/${requestKey}`]: null,
-    [`bloodRequestLookup/${requestId}`]: null,
-    [`bloodRequestTracking/${requestId}`]: null,
-    [`approvedBloodRequests/${requestId}`]: null
-  };
-  if (request.trackingTokenHash) updates[`bloodRequestTracking/${request.trackingTokenHash}`] = null;
-  if (request.duplicateFingerprint) updates[`bloodRequestDedup/${request.duplicateFingerprint}`] = null;
-  if (request.idempotencyKeyHash) updates[`bloodRequestIdempotency/${request.idempotencyKeyHash}`] = null;
-
-  for (const [notificationId, notification] of Object.entries(notificationSnapshot.val() || {})) {
-    if (notification?.requestId === requestId) updates[`adminNotifications/${notificationId}`] = null;
-  }
-  for (const [key, reservation] of Object.entries(idempotencySnapshot.val() || {})) {
-    if (reservation?.requestId === requestId) updates[`bloodRequestIdempotency/${key}`] = null;
-  }
-  for (const [uid, notificationId] of Object.entries(request.donorNotificationRefs || {})) {
-    if (uid && notificationId) updates[`donorNotifications/${uid}/${notificationId}`] = null;
-  }
-
-  await db.ref().update(updates);
-  return { requestId, deleted: true, deletedBy: admin.uid };
-}
-
 async function markExpiredRequests() {
   const db = getDatabase(getAdminApp());
   const snapshot = await db.ref('bloodRequests').get();
@@ -743,7 +699,6 @@ function registerBloodRequestRoutes(app) {
   app.get('/api/blood-requests/:requestId/track', asyncRoute(trackRequest));
   app.get('/api/blood-requests/:requestId/approved', asyncRoute(getApprovedRequest));
   app.post('/api/blood-requests/:requestId/status', asyncRoute(updateStatus));
-  app.delete('/api/blood-requests/:requestId', asyncRoute(deleteRequest));
   app.get('/api/blood-requests/:requestId/requisition', asyncRoute(getRequisitionUrl));
 }
 
@@ -753,6 +708,7 @@ module.exports = {
   verifyAdmin,
   registerBloodRequestRoutes,
   validateSubmission,
+  validateRequestId,
   normalizePhone,
   trackingProjection,
   approvedProjection,

@@ -241,19 +241,20 @@ export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) 
             return;
         }
         if (actionButton.dataset.requestAction === 'delete') {
-            const confirmed = window.confirm(`Permanently delete closed request ${requestId}?\n\nThis removes its tracking record, notifications and uploaded document. This action cannot be undone.`);
+            const confirmed = window.confirm(`Move closed request ${requestId} to the Recycle Bin? Its document will be kept for recovery.`);
             if (!confirmed) return;
             const message = card.querySelector('.admin-request-action-message');
             message.removeAttribute('data-type');
-            message.textContent = 'Deleting closed request…';
+            message.textContent = 'Moving to Recycle Bin…';
             actionButton.disabled = true;
             try {
-                await authorizedFetch(encodeURIComponent(requestId), { method: 'DELETE' });
+                const result = await authorizedFetch(encodeURIComponent(requestId), { method: 'DELETE' });
+                if (!result.archived) throw new Error('Move could not be confirmed. Refresh the request list.');
                 requests = requests.filter(item => item.requestId !== requestId);
                 notifications = notifications.filter(item => item.requestId !== requestId);
                 renderRequests();
                 renderNotifications();
-                showAdminSuccessToast(`Closed request ${requestId} deleted successfully.`);
+                showAdminSuccessToast(`Closed request ${requestId} moved to the Recycle Bin.`);
             } catch (error) {
                 message.dataset.type = 'error';
                 message.textContent = error.message;

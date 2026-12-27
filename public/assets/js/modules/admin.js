@@ -1,3 +1,4 @@
+import { findDuplicateDonors } from './duplicate-donors.mjs?v=1';
 import state from './state.js';
 import { t } from './language-ui.js?v=10';
 import {
@@ -200,7 +201,18 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
     });
 }
 
-function renderDonorCardAdmin(d, latestDonationByDonor, serial) {
+function duplicateDetails(donor, groups) {
+    if (!groups) return '';
+    const rows = groups.map(({ reason, members }) => {
+        const others = members.filter(member => member.id !== donor.id);
+        const names = others.slice(0, 3).map(member => escapeHtml(member.donorId || member.fullName || member.name || '—'));
+        if (others.length > 3) names.push('+' + (others.length - 3));
+        return `<span><strong data-i18n="duplicate_${reason}">${t('duplicate_' + reason)}</strong>: ${names.join(', ')}</span>`;
+    });
+    return `<div class="member-duplicate-note"><i class="fa-solid fa-user-group" aria-hidden="true"></i><div>${rows.join('')}</div></div>`;
+}
+
+function renderDonorCardAdmin(d, latestDonationByDonor, serial, matches) {
     const donorName = getTextValue(d.fullName || d.name, 'Unknown');
     const phone = formatPhoneForDisplay(getTextValue(d.phone, '—'));
     const note = getTextValue(d.notes, '');
@@ -285,6 +297,7 @@ function renderDonorCardAdmin(d, latestDonationByDonor, serial) {
                     <div class="admin-member-card__id">Donor ID: ${escapeHtml(donorId)}</div>
                 </div>
             </div>
+            ${duplicateDetails(d, matches)}
             <div class="admin-member-card__info" aria-label="Donor information">
                 ${detailRow('fa-solid fa-envelope', 'Email', getTextValue(d.email, '—'))}
                 ${detailRow('fa-solid fa-phone', 'Mobile No.', phone)}
@@ -430,13 +443,14 @@ function isFuzzyNameMatch(query, target) {
     return queryTokens.some(token => targetTokens.some(word => isFuzzyTokenMatch(token, word)));
 }
 
-function getFilteredAdminMembers() {
+function getFilteredAdminMembers(duplicates) {
     const nameFilter = state.memberSearchName.trim();
     const donorIdFilter = getDonorIdNumber(nameFilter);
     const phoneFilter = state.memberSearchPhone.replace(/\D/g, '');
     const bloodFilter = state.memberSearchBlood.trim().toUpperCase();
     const roleFilter = state.memberSearchRole || '';
     const filtered = state.donorsList.filter(member => {
+        if (state.memberDuplicatesOnly && !duplicates.has(member.id)) return false;
         const memberName = getTextValue(member.fullName || member.name, '');
         const memberPhone = getTextValue(member.phone || member.contact, '').replace(/\D/g, '');
         const memberBloodGroup = getTextValue(member.bloodGroup, '').toUpperCase();
@@ -492,7 +506,17 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
     const rosterFeedback = document.getElementById('admin-roster-feedback');
     if (rosterFeedback) rosterFeedback.hidden = !adminOnly;
     updateAdminMemberSearchStatus();
-    if (!canRenderAdminList(membersListDiv, 'members')) return;
+    const toggle = document.getElementById('admin-duplicate-toggle');
+    if (!canRenderAdminList(membersListDiv, 'members')) {
+        if (toggle) toggle.disabled = true;
+        return;
+    }
+    const duplicates = findDuplicateDonors(state.donorsList);
+    if (toggle) {
+        toggle.disabled = false;
+        toggle.setAttribute('aria-pressed', String(state.memberDuplicatesOnly));
+        toggle.querySelector('output').textContent = duplicates.size;
+    }
     if (!state.donorsList.length) {
         const emptyMessage = adminOnly
             ? 'No registered administrator profiles to show.'
@@ -500,9 +524,10 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
         membersListDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">${emptyMessage}</div>`;
         return;
     }
-    const filteredMembers = getFilteredAdminMembers();
+    const filteredMembers = getFilteredAdminMembers(duplicates);
     if (!filteredMembers.length) {
-        const emptyMessage = adminOnly && !state.memberSearchName && !state.memberSearchPhone && !state.memberSearchBlood
+        const emptyMessage = state.memberDuplicatesOnly ? t('duplicateEmpty')
+            : adminOnly && !state.memberSearchName && !state.memberSearchPhone && !state.memberSearchBlood
             ? 'No registered administrator profiles to show.'
             : 'No members match your search. Check the name, donor ID, phone number, or blood group, or reset the search to view all members.';
         membersListDiv.innerHTML = `<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">${emptyMessage}</div>`;
@@ -517,13 +542,13 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
         if (!latest || date > latest) latestDonationByDonor.set(donorId, date);
     }
     const count = filteredMembers.length;
-    const filterKey = JSON.stringify([state.memberSearchName, state.memberSearchPhone, state.memberSearchBlood, state.memberSearchRole]);
+    const filterKey = JSON.stringify([state.memberSearchName, state.memberSearchPhone, state.memberSearchBlood, state.memberSearchRole, state.memberDuplicatesOnly]);
     if (filterKey !== memberFilterKey) { memberPage = 1; memberFilterKey = filterKey; }
     const pages = Math.max(1, Math.ceil(count / MEMBER_PAGE_SIZE));
     memberPage = Math.min(memberPage, pages);
     const offset = (memberPage - 1) * MEMBER_PAGE_SIZE;
     membersListDiv.innerHTML = filteredMembers.slice(offset, offset + MEMBER_PAGE_SIZE)
-        .map((member, index) => renderDonorCardAdmin(member, latestDonationByDonor, count - offset - index)).join('') + (pages > 1 ? `<nav class="record-pagination" aria-label="Members pagination"><button type="button" data-page="${memberPage - 1}" ${memberPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${memberPage} of ${pages}</span><button type="button" data-page="${memberPage + 1}" ${memberPage === pages ? 'disabled' : ''}>Next</button></nav>` : '');
+        .map((member, index) => renderDonorCardAdmin(member, latestDonationByDonor, count - offset - index, duplicates.get(member.id))).join('') + (pages > 1 ? `<nav class="record-pagination" aria-label="Members pagination"><button type="button" data-page="${memberPage - 1}" ${memberPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${memberPage} of ${pages}</span><button type="button" data-page="${memberPage + 1}" ${memberPage === pages ? 'disabled' : ''}>Next</button></nav>` : '');
     membersListDiv.querySelectorAll('.record-pagination button').forEach(button => button.addEventListener('click', () => {
         memberPage = Number(button.dataset.page);
         renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMemberFn, toggleMemberStatusFn);
@@ -600,6 +625,7 @@ export function resetAdminMemberSearchFilters(deleteMemberFn, promoteMemberFn, d
     state.memberSearchPhone = '';
     state.memberSearchBlood = '';
     state.memberSearchRole = '';
+    state.memberDuplicatesOnly = false;
     const nameInput = document.getElementById('admin-member-search-name');
     const phoneInput = document.getElementById('admin-member-search-phone');
     const bloodSelect = document.getElementById('admin-member-search-blood');

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v469';
+const CACHE_VERSION = 'v470';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -11,7 +11,7 @@ const PRECACHE_URLS = [
   '/image/bauet-bdc-logo.webp',
   '/assets/css/common.css?v=162',
   '/assets/css/index.css?v=135',
-  '/assets/css/admin-dashboard.css?v=86',
+  '/assets/css/admin-dashboard.css?v=87',
   '/assets/css/admin-toast.css?v=1',
   '/assets/css/home.css?v=22',
   '/assets/css/home-sections.css?v=17',
@@ -23,9 +23,11 @@ const PRECACHE_URLS = [
   '/assets/js/modules/header.js?v=24',
   '/assets/js/modules/pwa-ui.js?v=7',
   '/assets/js/modules/language-ui.js?v=10',
-  '/assets/js/modules/language-config.js?v=15',
+  '/assets/js/modules/language-config.js?v=16',
   '/assets/js/modules/visitor-tracker.js?v=2',
   '/assets/js/modules/donor-gender.mjs',
+  '/assets/js/modules/duplicate-donors.mjs?v=1',
+  '/assets/js/modules/image-compression.js?v=1',
   '/assets/js/modules/donor-activity.js?v=3',
   '/assets/js/modules/push-notifications.js?v=1',
   '/assets/js/pages/admin-progress.js?v=13',
@@ -37,7 +39,7 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=9',
   '/assets/js/viewport.js',
-  '/assets/js/app.js?v=165',
+  '/assets/js/app.js?v=166',
   '/assets/js/modules/bangladesh-locations.js?v=4',
   '/assets/js/modules/join-form.js?v=18',
   '/assets/js/modules/admin-toast.js?v=1',
@@ -52,7 +54,7 @@ const PRECACHE_URLS = [
   '/assets/js/modules/search.js?v=50',
   '/assets/css/request-blood.css?v=8',
   '/assets/js/pages/static-page.js?v=34',
-  '/assets/js/pages/blood-request.js?v=8',
+  '/assets/js/pages/blood-request.js?v=9',
   '/assets/css/donationGuide.css?v=3'
 ];
 

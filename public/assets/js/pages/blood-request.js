@@ -1,3 +1,4 @@
+import { prepareRequisition } from '../modules/image-compression.js?v=1';
 import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 import { firebaseConfig } from '../modules/firebase-config.js';
@@ -59,18 +60,12 @@ function clearMessage() {
     if (box) box.hidden = true;
 }
 
+// Reuse the exact encoded file on retries; never submit a failed upload as an empty slip.
+const preparedFiles = new WeakMap();
 function fileToPayload(file) {
-    if (!file) return Promise.resolve(null);
-    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) {
-        return Promise.reject(new Error('Upload a PDF, JPG, or PNG requisition slip.'));
-    }
-    if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('Requisition slip must be no larger than 5 MB.'));
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve({ name: file.name, type: file.type, size: file.size, data: reader.result });
-        reader.onerror = () => reject(new Error('Could not read the selected document.'));
-        reader.readAsDataURL(file);
-    });
+    if (!file) return null;
+    if (!preparedFiles.has(file)) preparedFiles.set(file, prepareRequisition(file));
+    return preparedFiles.get(file);
 }
 
 function formPayload(form) {
@@ -215,7 +210,10 @@ async function submitRequest(event) {
         activeIdempotencyKey ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),
             byte => byte.toString(16).padStart(2, '0')).join('');
         await appCheckReady;
-        payload.requisitionSlip = await fileToPayload(form.elements.requisitionSlip.files[0]);
+        const input = form.elements.requisitionSlip;
+        const selected = input.files[0];
+        payload.requisitionSlip = await fileToPayload(selected);
+        if (input.files[0] !== selected) throw new Error('The document changed. Please submit again.');
         const appCheckToken = appCheck ? (await getToken(appCheck)).token : '';
         if (appCheckRequired && !appCheckToken) throw new Error('App verification could not start. Refresh the page and try again.');
         const result = await requestBloodApi('', {
@@ -424,9 +422,25 @@ function init() {
     };
     middlemanToggle?.addEventListener('change', syncMiddlemanFields);
     syncMiddlemanFields();
-    document.getElementById('requisition-slip')?.addEventListener('change', event => {
-        const file = event.target.files[0];
-        document.getElementById('requisition-file-name').textContent = file ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB` : 'Choose a secure document';
+    document.getElementById('requisition-slip')?.addEventListener('change', async event => {
+        const input = event.target;
+        const file = input.files[0];
+        const label = document.getElementById('requisition-file-name');
+        const bn = document.documentElement.lang === 'bn';
+        input.setCustomValidity('');
+        label.textContent = file ? (bn ? 'প্রস্তুত হচ্ছে…' : 'Preparing…') : 'Choose a secure document';
+        if (!file) return;
+        try {
+            const result = await fileToPayload(file);
+            if (input.files[0] !== file) return;
+            const kb = bytes => Math.ceil(bytes / 1024) + ' KB';
+            const size = result.size < file.size ? kb(file.size) + ' → ' + kb(result.size) : kb(result.size);
+            label.textContent = result.name + ' · ' + size;
+        } catch (error) {
+            if (input.files[0] !== file) return;
+            label.textContent = bn ? 'ছবি বা ৫ এমবি পর্যন্ত পিডিএফ বেছে নিন।' : error.message;
+            input.setCustomValidity(label.textContent);
+        }
     });
     document.querySelectorAll('[data-copy-target]').forEach(button => button.addEventListener('click', async () => {
         const target = document.getElementById(button.dataset.copyTarget);

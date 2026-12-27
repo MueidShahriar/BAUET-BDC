@@ -1,3 +1,5 @@
+import { archiveRecord } from './recycle-bin.js?v=1';
+import { compressAvatar } from './image-compression.js?v=1';
 import {
     ref, onValue, update, push, get
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -15,10 +17,6 @@ import {
     fetchCommitteeFromServer, saveCommitteeOnServer, committeePhotoUrl, isPermissionError
 } from './committee-api.js?v=2';
 
-// Photos are stored as data URLs; anything the admin picks is shrunk to fit this.
-const PHOTO_TARGET_BYTES = 95 * 1024;
-const PHOTO_START_SIZE = 512;
-const PHOTO_MIN_SIZE = 160;
 const KNOWN_DEPARTMENTS = ['CSE', 'EEE', 'ICE', 'ME', 'CE', 'BBA', 'LLB', 'ELL', 'PHY', 'MATH', 'CHEM'];
 
 let database;
@@ -136,83 +134,8 @@ function reorderUpdates(list, index, direction, pathPrefix) {
 
 /* ---------- photo compression ---------- */
 
-async function decodeImage(file) {
-    if ('createImageBitmap' in window) {
-        try {
-            return await createImageBitmap(file, { imageOrientation: 'from-image' });
-        } catch {
-            // Fall back to <img> decoding below.
-        }
-    }
-    const url = URL.createObjectURL(file);
-    try {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = url;
-        await img.decode();
-        return img;
-    } finally {
-        URL.revokeObjectURL(url);
-    }
-}
-
-function canvasToBlob(canvas, quality) {
-    return new Promise((resolve, reject) => {
-        canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('Image encoding failed'))), 'image/jpeg', quality);
-    });
-}
-
-function blobToDataUrl(blob) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(blob);
-    });
-}
-
-/**
- * Crops to a square (biased toward the top, where faces usually are) and
- * re-encodes as JPEG until the result is under PHOTO_TARGET_BYTES.
- */
-export async function compressCommitteePhoto(file) {
-    const image = await decodeImage(file);
-    const width = image.width || image.naturalWidth;
-    const height = image.height || image.naturalHeight;
-    if (!width || !height) throw new Error('This image could not be read');
-    const side = Math.min(width, height);
-    const sx = (width - side) / 2;
-    const sy = height > width ? (height - side) * 0.3 : (height - side) / 2;
-
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    let size = Math.min(PHOTO_START_SIZE, side);
-    let quality = 0.86;
-    let best = null;
-
-    for (let attempt = 0; attempt < 16; attempt += 1) {
-        canvas.width = size;
-        canvas.height = size;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, size, size);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(image, sx, sy, side, side, 0, 0, size, size);
-        const blob = await canvasToBlob(canvas, quality);
-        best = blob;
-        if (blob.size <= PHOTO_TARGET_BYTES) break;
-        if (quality > 0.58) {
-            quality = Math.max(0.58, quality - 0.08);
-        } else if (size > PHOTO_MIN_SIZE) {
-            size = Math.max(PHOTO_MIN_SIZE, Math.round(size * 0.82));
-            quality = 0.8;
-        } else {
-            quality = Math.max(0.35, quality - 0.08);
-        }
-    }
-    image.close?.();
-    if (!best || best.size > PHOTO_TARGET_BYTES) throw new Error('The photo could not be compressed under 100 KB');
-    return { dataUrl: await blobToDataUrl(best), bytes: best.size, size: canvas.width };
+export function compressCommitteePhoto(file) {
+    return compressAvatar(file, 512, 0.3);
 }
 
 /* ---------- avatars ---------- */
@@ -500,17 +423,18 @@ function deletePosition(positionId) {
     }
     attachConfirmHandler(() => {
         const modal = document.getElementById('delete-confirm-modal');
-        write({ [`positions/${positionId}`]: null })
+        archiveRecord('committeePositions', positionId)
+            .then(() => viaServer && refreshFromServer())
             .then(() => {
                 closeModal(modal);
                 if (els.positionForm.elements.id.value === positionId) resetPositionForm();
-                showAdminSuccessToast('Position deleted.');
+                showAdminSuccessToast('Position moved to the Recycle Bin.');
             })
             .catch(error => {
                 closeModal(modal);
                 reportError('delete the position', error);
             });
-    }, { title: 'Delete Position', message: `Delete the “${position.title}” position? This cannot be undone.`, confirmText: 'Delete' });
+    }, { title: 'Delete Position', message: `Move the “${position.title}” position to the Recycle Bin?`, confirmText: 'Move to bin' });
 }
 
 function movePosition(positionId, direction) {
@@ -753,6 +677,8 @@ async function handlePhotoChoice() {
         showModalMessage('success-modal', 'Please choose an image file (JPG, PNG, WebP…).', 'Unsupported File');
         return;
     }
+    els.photoChoose.disabled = true;
+    els.memberSubmit.disabled = true;
     els.photoChoose.classList.add('is-busy');
     els.photoNote.textContent = `Compressing ${formatBytes(file.size)} photo…`;
     try {
@@ -764,6 +690,8 @@ async function handlePhotoChoice() {
         console.error('Committee photo compression failed:', error);
         setPhotoPreview(null, 'That image could not be processed. Try a JPG or PNG file.');
     } finally {
+        els.photoChoose.disabled = false;
+        els.memberSubmit.disabled = memberForm.busy;
         els.photoChoose.classList.remove('is-busy');
     }
 }
@@ -851,17 +779,18 @@ function deleteMember(memberId) {
     if (!member) return;
     attachConfirmHandler(() => {
         const modal = document.getElementById('delete-confirm-modal');
-        write({ [`members/${memberId}`]: null, [`photos/${memberId}`]: null })
+        archiveRecord('committeeMembers', memberId)
+            .then(() => viaServer && refreshFromServer())
             .then(() => {
                 closeModal(modal);
                 if (memberForm.editingId === memberId) resetMemberForm();
-                showAdminSuccessToast(`${member.name} removed from the committee.`);
+                showAdminSuccessToast(`${member.name} moved to the Recycle Bin.`);
             })
             .catch(error => {
                 closeModal(modal);
                 reportError('remove the member', error);
             });
-    }, { title: 'Remove Member', message: `Remove ${member.name} and their photo from the committee? This cannot be undone.`, confirmText: 'Remove' });
+    }, { title: 'Remove Member', message: `Move ${member.name} and their photo to the Recycle Bin?`, confirmText: 'Move to bin' });
 }
 
 function moveMember(memberId, direction) {
@@ -1053,6 +982,9 @@ export function initAdminCommittee({ database: db, onReady } = {}) {
         }
     };
 
+    window.addEventListener('recycle-restored', event => {
+        if (viaServer && event.detail.type.startsWith('committee')) refreshFromServer().catch(error => reportError('reload the committee', error));
+    });
     onValue(ref(database, `${COMMITTEE_ROOT}/meta`), snapshot => {
         data.meta = snapshot.val();
         renderMetaForm();
