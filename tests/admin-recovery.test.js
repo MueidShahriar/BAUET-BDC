@@ -116,8 +116,15 @@ test('admin-only archive and recovery: authorization, safe failures, conflicts a
         await restore(entry, 409);
         assert.equal(read(path).name, 'New data');
         write(path, null);
+        if (type === 'members') failNextLockRelease = true;
         await restore(entry);
         assert.deepEqual(read(path), before);
+        if (type === 'members') {
+            const archivedAgain = await move(type, id);
+            assert.equal(read(path), null);
+            await restore(archivedAgain);
+            assert.deepEqual(read(path), before);
+        }
         await restore(entry, 404);
     }
     await move('committeePositions', 'p', 409);
