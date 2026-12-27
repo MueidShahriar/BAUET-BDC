@@ -9,11 +9,11 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "./modules/firebase-config.js";
-import { initLanguageSystem, t } from "./modules/language-ui.js?v=9";
+import { initLanguageSystem, t } from "./modules/language-ui.js?v=10";
 
 import state from "./modules/state.js";
 import { finishPreloader } from "./modules/preloader.js?v=13";
-import { initHeader, initMobileMenu } from "./modules/header.js?v=23";
+import { initHeader, initMobileMenu } from "./modules/header.js?v=24";
 import { initFloatObserver } from "./modules/float-observer.js";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import {

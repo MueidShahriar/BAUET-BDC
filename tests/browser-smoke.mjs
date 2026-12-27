@@ -457,6 +457,21 @@ try {
         await waitFor(`document.readyState === 'complete' && performance.timeOrigin > ${previousTimeOrigin} && location.origin === ${JSON.stringify(origin)}`);
         await delay(250);
         assert.deepEqual([...assetErrors], [], `Asset or policy errors on ${route}: ${[...assetErrors].join('; ')}`);
+        if (await evaluate('!!document.querySelector(".site-navbar")')) {
+            const languages = await evaluate(`(() => {
+                const buttons = document.querySelectorAll('.navbar-actions > #navbar-language');
+                const state = () => [buttons[0].textContent, document.documentElement.lang,
+                    document.querySelector('#nav-home-link').textContent.trim(),
+                    document.querySelector('#mobile-request-link').textContent.trim()];
+                const english = state();
+                buttons[0].click();
+                const bengali = state();
+                buttons[0].click();
+                return [buttons.length, english, bengali, state()];
+            })()`);
+            const english = ['BN', 'en', 'Home', 'Request Blood'];
+            assert.deepEqual(languages, [1, english, ['EN', 'bn', 'হোম', 'রক্তের আবেদন'], english], `Language switch on ${route}`);
+        }
         if (route === '/pages/pdf.html') {
             await waitFor('!document.body.classList.contains("loading") && !document.querySelector("#not-logged-in").classList.contains("hidden")');
             assert.equal(await evaluate('document.querySelector("#not-logged-in h2").textContent'), 'Admin Access Required');
@@ -517,10 +532,20 @@ try {
             const firstTab = await evaluate('({ tag: document.activeElement.tagName, className: document.activeElement.className })');
             assert.ok(firstTab.className === 'offline-skip-link', `The first keyboard Tab should reach skip-to-content: ${JSON.stringify(firstTab)}`);
         }
-        for (const width of [320, 390, 768, 1440]) {
+        for (const width of [320, 390, 768, 1024, 1440]) {
             await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
             const measured = await evaluate('({ width: innerWidth, scroll: document.documentElement.scrollWidth })');
             assert.ok(measured.scroll <= measured.width + 2, `${route} overflow: ${JSON.stringify(measured)}`);
+            if (route === '/') {
+                const placement = await evaluate(`(() => {
+                    const rect = selector => document.querySelector(selector).getBoundingClientRect();
+                    const language = rect('#navbar-language');
+                    const profile = rect(innerWidth >= 1024 ? '#login-btn' : '#mobile-profile-btn');
+                    return language.width >= 40 && profile.width > 0 && language.right < profile.left &&
+                        Math.abs(language.top - profile.top) < 2 && rect('#desktop-nav-menu').right < language.left;
+                })()`);
+                assert.ok(placement, `Language button must be visible immediately left of profile at ${width}px`);
+            }
         }
     }
     for (const page of ['certificate', 'donor', 'donor-card']) {
@@ -634,8 +659,9 @@ try {
     await waitFor('document.querySelector("#tracking-result .status-pill")?.textContent === "Pending"');
     await navigate(`/pages/request-blood.html?track=${legacyRequestId}`, 'document.querySelector("#tracking-result .status-pill")?.textContent === "Fulfilled"');
 
-    await evaluate('localStorage.setItem("language", "bn")');
+    await evaluate('document.querySelector("#navbar-language").click()');
     await navigate('/pages/join.html', 'document.querySelector("#gender")?.options[2].textContent === "মহিলা" && !document.body.classList.contains("loading")');
+    assert.equal(await evaluate('document.querySelector("#navbar-language").textContent'), 'EN');
     await evaluate(`{
         const form = document.querySelector('#join-form');
         for (const [key, value] of Object.entries({
@@ -667,7 +693,7 @@ try {
     assert.equal(saved.donorId, 'BDC-301');
     assert.deepEqual(runtimeExceptions, [], `Uncaught browser exceptions: ${runtimeExceptions.join('; ')}`);
     assert.deepEqual([...assetErrors], []);
-    console.log(`Passed ${routes.length} routes at 4 widths with site headers, Bengali signup and OTP, blood request retry/tracking, admin actions, PDF controls, document loading, keyboard navigation, push, email and pagination.`);
+    console.log(`Passed ${routes.length} routes at 5 widths with site headers, BN/EN navigation, Bengali signup and OTP, blood request retry/tracking, admin actions, PDF controls, document loading, keyboard navigation, push, email and pagination.`);
     if (consoleErrors.length) console.log(`Console error diagnostics (${consoleErrors.length}):\n${consoleErrors.join('\n')}`);
 } finally {
     socket?.close();

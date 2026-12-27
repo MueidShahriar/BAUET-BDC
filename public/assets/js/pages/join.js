@@ -12,12 +12,12 @@ import {
 import { firebaseConfig } from "../modules/firebase-config.js";
 import state from "../modules/state.js";
 import { initPreloader } from "../modules/preloader.js?v=13";
-import { initHeader, initMobileMenu } from "../modules/header.js?v=23";
+import { initHeader, initMobileMenu } from "../modules/header.js?v=24";
 import { initFloatObserver } from "../modules/float-observer.js";
 import { initBackToTop } from "../modules/back-to-top.js?v=11";
 import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
 import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
-import { initLanguageSystem } from "../modules/language-ui.js?v=9";
+import { initLanguageSystem } from "../modules/language-ui.js?v=10";
 import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
 import { initJoinForm } from "../modules/join-form.js?v=18";
 

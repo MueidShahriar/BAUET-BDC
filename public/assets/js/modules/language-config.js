@@ -9,6 +9,8 @@ export const translations = {
         navJoin: "Join",
         navSearch: "Search",
         navLeaderboard: "Leaderboard",
+        navRequest: "Request Blood",
+        adminBloodRequests: "Blood Requests",
         navCommittee: "Executive Committee",
         adminCommittee: "Committee",
         committeeLead: "The team behind our blood drives and donor support.",
@@ -503,6 +505,8 @@ export const translations = {
         navJoin: "যোগ দিন",
         navSearch: "খুঁজুন",
         navLeaderboard: "লিডারবোর্ড",
+        navRequest: "রক্তের আবেদন",
+        adminBloodRequests: "রক্তের আবেদনসমূহ",
         navCommittee: "কার্যনির্বাহী কমিটি",
         adminCommittee: "কমিটি",
         committeeLead: "রক্তদান কর্মসূচি ও রক্তদাতা সহায়তার পেছনের দল।",
@@ -991,7 +995,11 @@ export const translations = {
 };
 
 export function getCurrentLanguage() {
-    return localStorage.getItem('language') === 'bn' ? 'bn' : 'en';
+    try {
+        return localStorage.getItem('language') === 'bn' ? 'bn' : 'en';
+    } catch {
+        return document.documentElement.lang === 'bn' ? 'bn' : 'en';
+    }
 }
 
 export function setLanguage(lang) {
@@ -999,8 +1007,8 @@ export function setLanguage(lang) {
         console.warn('Invalid language code. Using English as default.');
         lang = 'en';
     }
-    localStorage.setItem('language', lang);
-    document.documentElement.setAttribute('lang', lang === 'bn' ? 'bn' : 'en');
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('language', lang); } catch { /* Storage can be disabled. */ }
     return lang;
 }
 

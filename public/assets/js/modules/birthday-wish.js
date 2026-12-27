@@ -1,4 +1,4 @@
-import { t } from './language-ui.js?v=9';
+import { t } from './language-ui.js?v=10';
 
 let currentDonor = null;
 let dayChangeTimer = null;

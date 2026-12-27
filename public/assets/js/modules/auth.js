@@ -1,11 +1,11 @@
 import { disconnectPush } from './push-notifications.js?v=1';
 import state from './state.js';
 import { openModal, closeModal, showModalMessage } from './modals.js';
-import { t } from './language-ui.js?v=9';
+import { t } from './language-ui.js?v=10';
 import { getDefaultAvatarImageUrl } from './utils.js?v=1';
 import { updateBirthdayWish } from './birthday-wish.js?v=7';
 import { getFriendlyAuthError } from './auth-errors.js?v=2';
-import { syncAdminNavbar } from './header.js?v=23';
+import { syncAdminNavbar } from './header.js?v=24';
 
 const ROLE_CHECK_TIMEOUT_MS = 10000;
 

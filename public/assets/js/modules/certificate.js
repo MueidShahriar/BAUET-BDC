@@ -1,7 +1,7 @@
 import { issueVerifiedDocument, verificationData, createVerificationBadge, drawVerificationBadge } from "./document-verification.js?v=3";
 import { loadJsPdf } from './pdf-report.js?v=2';
 
-import { t } from './language-ui.js?v=9';
+import { t } from './language-ui.js?v=10';
 import {
     formatPhoneForDisplay,
     getDonorEligibilityStatus,

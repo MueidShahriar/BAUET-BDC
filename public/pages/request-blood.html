@@ -16,13 +16,13 @@
     <link rel="stylesheet" href="../assets/css/index.css?v=130" />
     <link rel="stylesheet" href="../assets/css/request-blood.css?v=8" />
     <link rel="stylesheet" href="../assets/css/footer.css?v=6" />
-    <link rel="stylesheet" href="../assets/css/site-navbar.css?v=17" />
+    <link rel="stylesheet" href="../assets/css/site-navbar.css?v=18" />
     <link rel="stylesheet" href="../assets/css/login.css?v=18" />
     <style>
         #page-loader{position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;justify-content:center;align-items:center}
         body.loading>*:not(#page-loader):not(script){opacity:0!important;visibility:hidden!important}
     </style>
-    <script type="module" src="../assets/js/modules/header.js?v=23"></script>
+    <script type="module" src="../assets/js/modules/header.js?v=24"></script>
     <link rel="stylesheet" href="../assets/css/tailwind.css?v=1">
     <link rel="stylesheet" href="../assets/css/card-textures.css?v=9">
     <link rel="stylesheet" href="../assets/css/polish.css?v=7">
@@ -52,21 +52,21 @@
             <div class="navbar-brand-group">
                 <a class="navbar-brand" href="../index.html">
                     <img src="../image/bauet-bdc-logo.webp" width="36" height="36" alt="" />
-                    <span>BAUET BDC</span>
+                    <span data-i18n="siteTitle">BAUET BDC</span>
                 </a>
                 <span id="admin-badge" class="navbar-badge hidden" data-i18n="adminBadge">Admin</span>
             </div>
             <div id="desktop-nav-menu" class="navbar-desktop-links">
-                <a id="nav-home-link" href="../index.html">Home</a>
-                <a id="nav-about-link" href="about.html">About</a>
+                <a id="nav-home-link" data-i18n="navHome" href="../index.html">Home</a>
+                <a id="nav-about-link" data-i18n="navAbout" href="about.html">About</a>
                 <a id="nav-committee-link" href="committee.html" data-i18n="navCommittee">Executive Committee</a>
-                <a id="nav-how-link" href="donationGuide.html">Donation Guide</a>
-                <a id="nav-events-link" href="events.html">Events</a>
-                <a id="nav-join-link" href="join.html">Join</a>
-                <a id="nav-search-link" href="search.html">Search</a>
-                <a id="nav-leaderboard-link" href="leaderboard.html">Leaderboard</a>
-                <a id="nav-request-link" href="request-blood.html" aria-current="page">Request Blood</a>
-                <a id="nav-contact-link" href="../index.html#contact">Contact</a>
+                <a id="nav-how-link" data-i18n="navHow" href="donationGuide.html">Donation Guide</a>
+                <a id="nav-events-link" data-i18n="navEvents" href="events.html">Events</a>
+                <a id="nav-join-link" data-i18n="navJoin" href="join.html">Join</a>
+                <a id="nav-search-link" data-i18n="navSearch" href="search.html">Search</a>
+                <a id="nav-leaderboard-link" data-i18n="navLeaderboard" href="leaderboard.html">Leaderboard</a>
+                <a id="nav-request-link" data-i18n="navRequest" href="request-blood.html" aria-current="page">Request Blood</a>
+                <a id="nav-contact-link" data-i18n="navContact" href="../index.html#contact">Contact</a>
                 <a id="nav-dashboard-link" href="admin.html" class="hidden"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span data-i18n="navDashboard">Dashboard</span></a>
                 <a id="nav-admin-profile-link" href="profile.html" class="hidden"><i class="fa-solid fa-user" aria-hidden="true"></i><span data-i18n="profileTitle">My Profile</span></a>
             </div>
@@ -74,7 +74,7 @@
                 <button id="login-btn" class="navbar-account-button" type="button"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span data-i18n="btnLogin">Login</span></button>
                 <button id="navbar-logout-btn" class="navbar-account-button navbar-logout hidden" type="button"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span data-i18n="profileLogout">Logout</span></button>
                 <button id="mobile-profile-btn" class="mobile-profile-btn hidden" type="button" aria-label="Profile"><span class="mobile-profile-btn__initials">U</span></button>
-                <button id="menu-toggle" class="navbar-menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menu">
+                <button id="menu-toggle" class="navbar-menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Menu" data-i18n="desktopMenuLabel">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path class="navbar-menu-icon" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
                         <path class="navbar-close-icon" stroke-linecap="round" d="m6 6 12 12M18 6 6 18" />
@@ -85,18 +85,18 @@
         <div id="mobile-menu" class="navbar-popover hidden" role="navigation" aria-label="Menu">
             <div class="navbar-panel">
                 <div class="navbar-mobile-links">
-                    <a id="mobile-home-link" href="../index.html"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></a>
-                    <a id="mobile-about-link" href="about.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>About</span></a>
+                    <a id="mobile-home-link" href="../index.html"><i class="fa-solid fa-house" aria-hidden="true"></i><span data-i18n="navHome">Home</span></a>
+                    <a id="mobile-about-link" href="about.html"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span data-i18n="navAbout">About</span></a>
                     <a id="mobile-committee-link" href="committee.html">
                         <i class="fa-solid fa-people-group" aria-hidden="true"></i>
                         <span data-i18n="navCommittee">Executive Committee</span>
                     </a>
-                    <a id="mobile-how-link" href="donationGuide.html"><i class="fa-solid fa-hand-holding-droplet" aria-hidden="true"></i><span>Donation Guide</span></a>
-                    <a id="mobile-events-link" href="events.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>Events</span></a>
-                    <a id="mobile-join-link" href="join.html"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><span>Join</span></a>
-                    <a id="mobile-search-link" href="search.html"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Search</span></a>
-                    <a id="mobile-leaderboard-link" href="leaderboard.html"><i class="fa-solid fa-trophy" aria-hidden="true"></i><span>Leaderboard</span></a>
-                    <a id="mobile-request-link" href="request-blood.html" aria-current="page"><i class="fa-solid fa-droplet" aria-hidden="true"></i><span>Request Blood</span></a>
+                    <a id="mobile-how-link" href="donationGuide.html"><i class="fa-solid fa-hand-holding-droplet" aria-hidden="true"></i><span data-i18n="navHow">Donation Guide</span></a>
+                    <a id="mobile-events-link" href="events.html"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span data-i18n="navEvents">Events</span></a>
+                    <a id="mobile-join-link" href="join.html"><i class="fa-solid fa-user-plus" aria-hidden="true"></i><span data-i18n="navJoin">Join</span></a>
+                    <a id="mobile-search-link" href="search.html"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span data-i18n="navSearch">Search</span></a>
+                    <a id="mobile-leaderboard-link" href="leaderboard.html"><i class="fa-solid fa-trophy" aria-hidden="true"></i><span data-i18n="navLeaderboard">Leaderboard</span></a>
+                    <a id="mobile-request-link" href="request-blood.html" aria-current="page"><i class="fa-solid fa-droplet" aria-hidden="true"></i><span data-i18n="navRequest">Request Blood</span></a>
                     <a id="admin-mobile-link" href="admin.html" class="hidden"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span data-i18n="navDashboard">Dashboard</span></a>
                     <a id="admin-mobile-profile-link" href="profile.html" class="hidden"><i class="fa-solid fa-user" aria-hidden="true"></i><span data-i18n="profileTitle">My Profile</span></a>
                 </div>

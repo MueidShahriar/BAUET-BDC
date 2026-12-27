@@ -1,4 +1,4 @@
-import { initLanguageSystem, t } from './language-ui.js?v=9';
+import { initLanguageSystem, initNavbarLanguage, t } from './language-ui.js?v=10';
 import { initMobileQuickActions, initPwaExperience } from './pwa-ui.js?v=7';
 
 const wideViewport = window.matchMedia('(min-width: 1024px)');
@@ -14,7 +14,7 @@ const adminSectionLinks = [
     ['search', 'fa-magnifying-glass', 'searchTitle', 'Find Donors'],
     ['feedback', 'fa-comment-dots', 'adminFeedback', 'Feedback'],
     ['committee', 'fa-people-group', 'adminCommittee', 'Committee'],
-    ['requests', 'fa-hand-holding-medical', '', 'Blood Requests', `${dashboardHref}?section=requests`]
+    ['requests', 'fa-hand-holding-medical', 'adminBloodRequests', 'Blood Requests', `${dashboardHref}?section=requests`]
 ];
 
 function ensureAdminMobileSections(header) {
@@ -47,7 +47,7 @@ function ensureBloodRequestLinks(header) {
         const link = document.createElement('a');
         link.id = 'nav-request-link';
         link.href = requestHref;
-        link.innerHTML = '<i class="fa-solid fa-droplet" aria-hidden="true"></i><span>Request Blood</span>';
+        link.innerHTML = '<i class="fa-solid fa-droplet" aria-hidden="true"></i><span data-i18n="navRequest">Request Blood</span>';
         desktopLinks.insertBefore(link, desktopLinks.querySelector('#nav-contact-link'));
     }
     const mobileLinks = header.querySelector('.navbar-mobile-links');
@@ -55,7 +55,7 @@ function ensureBloodRequestLinks(header) {
         const link = document.createElement('a');
         link.id = 'mobile-request-link';
         link.href = requestHref;
-        link.innerHTML = '<i class="fa-solid fa-droplet" aria-hidden="true"></i><span>Request Blood</span>';
+        link.innerHTML = '<i class="fa-solid fa-droplet" aria-hidden="true"></i><span data-i18n="navRequest">Request Blood</span>';
         mobileLinks.insertBefore(link, mobileLinks.querySelector('#admin-mobile-link, #admin-mobile-profile-link'));
     }
 }
@@ -121,6 +121,7 @@ export function initHeader() {
     if (!header || header.dataset.navbarInitialized) return;
     header.dataset.navbarInitialized = 'true';
     ensureBloodRequestLinks(header);
+    initNavbarLanguage(header.querySelector('.navbar-actions'));
 
     const syncHeaderHeight = () => {
         if (header.offsetHeight) {

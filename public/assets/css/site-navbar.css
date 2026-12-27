@@ -103,6 +103,7 @@ body:has(> .site-navbar--error) > .error-container {
 }
 
 .site-navbar .navbar-brand {
+    margin-right: 0;
     color: var(--navbar-accent) !important;
     font-size: 1.125rem;
     font-weight: 800;
@@ -135,6 +136,36 @@ body:has(> .site-navbar--error) > .error-container {
 
 .site-navbar .navbar-actions {
     flex: none;
+}
+
+.site-navbar #navbar-language {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid var(--navbar-border);
+    border-radius: 0.65rem;
+    background: var(--navbar-control);
+    color: var(--navbar-accent);
+    font: 800 0.85rem/1 Inter, system-ui, sans-serif;
+    letter-spacing: 0.025em;
+    cursor: pointer;
+    transition: color 150ms ease, background-color 150ms ease;
+}
+
+.site-navbar #navbar-language:is(:hover, :focus-visible) {
+    background-color: var(--navbar-tint);
+}
+
+@media (max-width: 389px) {
+    body > header.site-navbar { --navbar-gutter: 0.625rem; }
+    .site-navbar .navbar-row,
+    .site-navbar .navbar-actions,
+    .site-navbar .navbar-brand { gap: 0.3rem; }
+    .site-navbar .navbar-brand { font-size: 0.95rem; }
+    .site-navbar .navbar-brand img { width: 1.9rem; height: 1.9rem; }
 }
 
 .site-navbar .navbar-row > .navbar-actions:has(> #login-btn) {
@@ -406,10 +437,30 @@ body > header.site-navbar #mobile-menu .navbar-panel .hidden {
         padding-inline: 0.85rem;
     }
 
+    .site-navbar .navbar-row .navbar-account-button.nav-avatar-btn {
+        padding-inline: 0;
+    }
+
     body > header.site-navbar #menu-toggle,
     body > header.site-navbar #mobile-menu,
     body > header.site-navbar .mobile-profile-btn {
         display: none !important;
+    }
+}
+
+@media (min-width: 1024px) and (max-width: 1399px) {
+    body > header.site-navbar { --navbar-gutter: clamp(0.75rem, 2vw, 1.5rem); }
+    .site-navbar .navbar-row,
+    .site-navbar .navbar-actions { gap: 0.45rem; }
+    .site-navbar .navbar-brand-group { flex: none; }
+    .site-navbar .navbar-brand { font-size: 1rem; }
+    .site-navbar .navbar-row #desktop-nav-menu > a {
+        font-size: clamp(0.75rem, 1.06vw, 0.86rem);
+        text-align: center;
+        white-space: normal;
+        text-wrap: balance;
+        line-height: 1.25;
+        padding-inline: clamp(0.22rem, calc(2vw - 1.08rem), 0.6rem);
     }
 }
 

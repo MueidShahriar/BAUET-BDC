@@ -1,9 +1,32 @@
 
-import { t as translate, getCurrentLanguage, setLanguage } from './language-config.js?v=13';
+import { t as translate, getCurrentLanguage, setLanguage } from './language-config.js?v=14';
 
 export const t = translate;
 
+function syncLanguageButton() {
+    const button = document.getElementById('navbar-language');
+    if (!button) return;
+    const isBangla = getCurrentLanguage() === 'bn';
+    button.textContent = isBangla ? 'EN' : 'BN';
+    button.title = isBangla ? 'Switch to English' : 'বাংলায় দেখুন';
+    button.setAttribute('aria-label', button.title);
+}
+
+export function initNavbarLanguage(actions) {
+    if (!actions || document.getElementById('navbar-language')) return;
+    const button = document.createElement('button');
+    button.id = 'navbar-language';
+    button.type = 'button';
+    button.addEventListener('click', toggleLanguage);
+    actions.prepend(button);
+    syncLanguageButton();
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) selectLanguage(getCurrentLanguage());
+    });
+}
+
 export function updatePageLanguage() {
+    syncLanguageButton();
     const elements = document.querySelectorAll('[data-i18n]');
     elements.forEach(el => {
         const key = el.getAttribute('data-i18n');
@@ -40,21 +63,20 @@ export function updatePageLanguage() {
     });
 }
 
-export function toggleLanguage() {
-    const currentLang = getCurrentLanguage();
-    const newLang = currentLang === 'en' ? 'bn' : 'en';
-    
-    setLanguage(newLang);
-    
+function selectLanguage(language) {
+    if (getCurrentLanguage() === language && document.documentElement.lang === language) return;
+    setLanguage(language);
     updatePageLanguage();
-    
-    window.dispatchEvent(new CustomEvent('languageChanged', { detail: { language: newLang } }));
+    window.dispatchEvent(new CustomEvent('languageChanged', { detail: { language } }));
+}
+
+export function toggleLanguage() {
+    selectLanguage(getCurrentLanguage() === 'en' ? 'bn' : 'en');
 }
 
 export function initLanguageSystem() {
     const savedLang = getCurrentLanguage();
     setLanguage(savedLang);
-    document.getElementById('language-toggle')?.remove();
     updatePageLanguage();
 }
 
