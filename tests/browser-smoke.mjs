@@ -457,7 +457,9 @@ try {
         await waitFor(`document.readyState === 'complete' && performance.timeOrigin > ${previousTimeOrigin} && location.origin === ${JSON.stringify(origin)}`);
         await delay(250);
         assert.deepEqual([...assetErrors], [], `Asset or policy errors on ${route}: ${[...assetErrors].join('; ')}`);
-        if (await evaluate('!!document.querySelector(".site-navbar")')) {
+        const hasNavbar = await evaluate('!!document.querySelector(".site-navbar")');
+        if (hasNavbar) {
+            if (route.startsWith('/pages/admin')) await waitFor('document.body.classList.contains("admin-mode")');
             const languages = await evaluate(`(() => {
                 const buttons = document.querySelectorAll('.navbar-actions > #navbar-language');
                 const state = () => [buttons[0].textContent, document.documentElement.lang,
@@ -549,6 +551,16 @@ try {
             await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
             const measured = await evaluate('({ width: innerWidth, scroll: document.documentElement.scrollWidth })');
             assert.ok(measured.scroll <= measured.width + 2, `${route} overflow: ${JSON.stringify(measured)}`);
+            if (hasNavbar) {
+                const readable = await evaluate(`(() => {
+                    const button = document.querySelector('#navbar-language');
+                    const brand = document.querySelector('.navbar-brand');
+                    const rect = button.getBoundingClientRect();
+                    return rect.width >= 40 && rect.height >= 40 && rect.left >= 0 && rect.right <= innerWidth &&
+                        getComputedStyle(button).color === getComputedStyle(brand).color;
+                })()`);
+                assert.ok(readable, `Language toggle should be visible in the navbar accent color on ${route} at ${width}px`);
+            }
             if (route === '/') {
                 const placement = await evaluate(`(() => {
                     const rect = selector => document.querySelector(selector).getBoundingClientRect();

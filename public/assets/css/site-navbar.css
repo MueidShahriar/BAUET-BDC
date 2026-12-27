@@ -148,7 +148,7 @@ body:has(> .site-navbar--error) > .error-container {
     border: 1px solid var(--navbar-border);
     border-radius: 0.65rem;
     background: var(--navbar-control);
-    color: var(--navbar-accent);
+    color: var(--navbar-accent) !important;
     font: 800 0.85rem/1 Inter, system-ui, sans-serif;
     letter-spacing: 0.025em;
     cursor: pointer;
