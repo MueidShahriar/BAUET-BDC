@@ -11,7 +11,6 @@ const { registerCommunityChatRoutes } = require('./community-chat-service');
 const { registerDonorRoutes } = require('./donor-services');
 const { registerCommitteeRoutes } = require('./committee-service');
 const { registerSignupOtpRoutes } = require('./signup-otp-service');
-const { normalizeDonorGender } = require('./public/assets/js/modules/donor-gender.mjs');
 const { headers: [{ headers: securityHeaders }] } = require('./vercel.json');
 
 dotenv.config();
@@ -175,10 +174,15 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
     if (!pending || Date.now() >= expiresAt) {
       expiresAt = Infinity;
       pending = Promise.resolve().then(async () => {
+        // The Vercel CommonJS runtime cannot require an ES module directly.
+        const { normalizeDonorGender } = await import('./public/assets/js/modules/donor-gender.mjs');
         const snapshot = await getDatabase(getAdminApp()).ref(databasePath).get();
         const records = Object.entries(snapshot.val() || {})
           .filter(([, record]) => record && typeof record === 'object' && !Array.isArray(record))
-          .map(([key, record]) => project(record, key));
+          .map(([key, record]) => {
+            if (record.gender) record.gender = normalizeDonorGender(record.gender);
+            return project(record, key);
+          });
         expiresAt = Date.now() + 15000;
         return records;
       }).catch(error => {
@@ -248,7 +252,6 @@ app.get('/api/public/donors', servePublicRecords('donors', (donor, key) => {
   }
   const ageGroup = getPublicAgeGroup(donor);
   if (ageGroup) record.ageGroup = ageGroup;
-  record.gender = normalizeDonorGender(record.gender);
   record.isPhoneHidden = donor.availableForDonation === false || Boolean(donor.isPhoneHidden) || record.gender === 'Female';
   if (!record.isPhoneHidden && donor.isActive !== false && donor.availableForDonation !== false) {
     Object.assign(record, pickPublicFields(donor, ['phone', 'contact']));

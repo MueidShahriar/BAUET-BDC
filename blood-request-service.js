@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const fs = require('node:fs');
 const { pushBloodRequest } = require('./web-push-service');
 const {
   getApps,
@@ -66,6 +67,17 @@ function getAdminApp() {
   );
   if (!serviceAccount && !supportsApplicationDefault) {
     throw createHttpError(503, 'Firebase Admin is not configured on the server. Add the Firebase service account environment variables.');
+  }
+  // The SDK resolves file credentials lazily. A missing file otherwise leaves
+  // database reads retrying indefinitely, even after the HTTP client times out.
+  const credentialPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  if (!serviceAccount && credentialPath) {
+    try {
+      fs.accessSync(credentialPath, fs.constants.R_OK);
+      if (!fs.statSync(credentialPath).isFile()) throw new Error('Not a file');
+    } catch {
+      throw createHttpError(503, 'Firebase Admin credentials are unavailable. Check GOOGLE_APPLICATION_CREDENTIALS on the server.', 'firebase/credentials-unavailable');
+    }
   }
   return initializeApp({
     credential: serviceAccount ? cert(serviceAccount) : applicationDefault(),

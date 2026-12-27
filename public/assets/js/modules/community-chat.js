@@ -1,5 +1,5 @@
 import state from './state.js';
-import { fetchWithLocalFallback } from './blood-request-api.js?v=2';
+import { fetchWithLocalFallback } from './blood-request-api.js?v=3';
 
 const API_PATH = '/api/community-chat';
 const REFRESH_MS = 5000;

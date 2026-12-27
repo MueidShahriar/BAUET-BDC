@@ -27,7 +27,8 @@ export async function fetchWithLocalFallback(path, options, expectJson = false) 
         const response = await fetchFrom(activeApiOrigin, path, options);
         const isJson = response.headers.get('content-type')?.includes('application/json');
         // A JSON 404 is an API lookup result, not a missing preview server.
-        if (isJson || !canRetryOnLocalNode() || !(expectJson && response.ok || [404, 405].includes(response.status))) return response;
+        const missingRoute = [404, 405].includes(response.status) || (expectJson && response.ok && !isJson);
+        if (isJson || !missingRoute || !canRetryOnLocalNode()) return response;
     } catch (error) {
         if (!canRetryOnLocalNode()) throw error;
     }

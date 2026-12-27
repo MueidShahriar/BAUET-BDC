@@ -35,7 +35,7 @@ function ensureAdminMobileSections(header) {
         || requestedSection
         || (window.location.pathname.endsWith('/profile.html') ? 'profile' : '')
         || (window.location.pathname.endsWith('/admin.html') ? 'dashboard' : '');
-    if (currentSection) {
+    if (adminSectionLinks.some(([page]) => page === currentSection)) {
         group.querySelector(`#admin-section-mobile-${currentSection}-link`)?.setAttribute('aria-current', 'page');
     }
 }

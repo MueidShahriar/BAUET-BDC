@@ -46,7 +46,14 @@ const stubs = {
         export const signOut=async()=>{},deleteUser=async()=>{},updatePassword=async()=>{},
             signInWithEmailAndPassword=async()=>({user}),sendPasswordResetEmail=async()=>{},
             createUserWithEmailAndPassword=async()=>({user});`,
-    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':location.pathname.includes('/admin') || location.search === '?fixture-admin','stats':{livesHelped:3},'recentDonations':${JSON.stringify(Object.fromEntries(history.map((record, index) => [`donation-${index}`, record])))},'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}},'adminNotifications':{},'bloodRequests':{fixture:{requestId:'BAUET BDC-1234',status:'Pending',bloodGroup:'O+',requiredUnits:1,urgency:'Scheduled',requiredDate:'2030-05-01',requiredTime:'18:00',createdAt:Date.now(),updatedAt:Date.now(),hospitalInformation:{name:'Fixture Hospital',district:'Rajshahi'},requesterInformation:{name:'Fixture Requester',primaryContact:'+8801712345678'}}}}; const listeners={}; window.__fixtureDatabaseData=data; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); window.__notifyFixturePath=path=>(listeners[path]||[]).forEach(fn=>queueMicrotask(()=>fn(snap(data[path])))); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{(listeners[r.path]||=[]).push(fn);queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>snap(data[r.path]),update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{data[r.path]=v;window.__notifyFixturePath(r.path);},remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
+    'firebase-database.js': `const profile=${JSON.stringify(donor)}; const data={ 'donors/fixture':profile,'admins/fixture':location.pathname.includes('/admin') || location.search === '?fixture-admin','stats':{livesHelped:3},'recentDonations':${JSON.stringify(Object.fromEntries(history.map((record, index) => [`donation-${index}`, record])))},'.info/connected':true,'.info/serverTimeOffset':0,'donorAlerts/fixture':{one:{type:'login',createdAt:Date.now(),read:false}},'adminNotifications':{},'bloodRequests':{fixture:{requestId:'BAUET BDC-1234',status:'Pending',bloodGroup:'O+',requiredUnits:1,urgency:'Scheduled',requiredDate:'2030-05-01',requiredTime:'18:00',createdAt:Date.now(),updatedAt:Date.now(),hospitalInformation:{name:'Fixture Hospital',district:'Rajshahi'},requesterInformation:{name:'Fixture Requester',primaryContact:'+8801712345678'}}}}; const listeners={}; window.__fixtureDatabaseData=data; const db={app:{}}; const snap=v=>({val:()=>v??null,exists:()=>v!=null}); window.__notifyFixturePath=path=>(listeners[path]||[]).forEach(fn=>queueMicrotask(()=>fn(snap(data[path])))); export const getDatabase=()=>db,ref=(db,path)=>({path}),onValue=(r,fn)=>{(listeners[r.path]||=[]).push(fn);queueMicrotask(()=>fn(snap(data[r.path])));return ()=>{};},get=async r=>{
+            if (location.search === '?fixture-read-error' && r.path === 'donors/fixture') throw Error('Fixture read failed');
+            return snap(data[r.path]);
+        },update=async(r,v)=>{Object.assign(data[r.path]||{},v);window.__fixtureUpdates={...window.__fixtureUpdates,...v};},set=async(r,v)=>{
+            if (r.path === 'donors/fixture') sessionStorage.setItem('fixture-registration', JSON.stringify(v));
+            data[r.path]=v;
+            window.__notifyFixturePath(r.path);
+        },remove=async()=>{},runTransaction=async(r,fn)=>({snapshot:snap(fn(data[r.path])),committed:true}),serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=r=>r,orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
     'firebase-app-check.js': `export const initializeAppCheck=()=>({}),ReCaptchaV3Provider=class{},getToken=async()=>({token:'fixture'});`,
     'firebase-analytics.js': `export const getAnalytics=()=>({}),isSupported=async()=>false;`
 };
@@ -58,15 +65,25 @@ const cacheVersion = /const CACHE_VERSION = '([^']+)'/.exec(serviceWorkerSource)
 assert.ok(cacheVersion, 'Service worker cache version is defined');
 const pushRegistrations = [];
 const bloodRequestId = 'BAUET BDC-1234';
+const legacyRequestId = 'BR-20241231-123456ABCD';
+const otpRequests = [];
 const bloodRequestAttempts = [];
 const bloodRequestStatusChanges = [];
 let failNextBloodRequest = true;
 let bloodRequestStatus = 'Pending';
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname;
     const json = value => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); };
     if (path === '/__fixture/fail-next-blood-request') { failNextBloodRequest = true; return json({ ok: true }); }
+    if (path === '/api/signup-otp/send' || path === '/api/signup-otp/verify') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        const request = JSON.parse(body);
+        otpRequests.push(request);
+        if (path.endsWith('/send')) return json({ ok: true, expiresIn: 120 });
+        return json(request.otp === '123456' ? { ok: true } : {});
+    }
     if (path === '/api/blood-requests/config') return json({ appCheckSiteKey: '', appCheckEnforced: false });
     if (path === '/api/blood-requests' && req.method === 'POST') {
         let body = '';
@@ -77,10 +94,14 @@ const server = createServer(async (req, res) => {
             res.writeHead(503, { 'Content-Type': 'application/json' });
             return res.end(JSON.stringify({ error: 'Fixture temporary failure. Please retry.' }));
         }
+        if (bloodRequestAttempts.length === 2) return json({ status: 'Pending' });
         bloodRequestStatus = 'Pending';
         return json({ requestId: bloodRequestId, status: bloodRequestStatus });
     }
     const decodedPath = decodeURIComponent(path);
+    if (decodedPath === `/api/blood-requests/${legacyRequestId}/track`) {
+        return json({ requestId: legacyRequestId, status: 'Fulfilled', updatedAt: Date.now() });
+    }
     if (decodedPath === `/api/blood-requests/${bloodRequestId}/track`) {
         return json({ requestId: bloodRequestId, status: bloodRequestStatus, bloodGroup: 'O+', requiredUnits: 1, requiredDate: '2030-05-01', requiredTime: '18:00', updatedAt: Date.now() });
     }
@@ -93,7 +114,10 @@ const server = createServer(async (req, res) => {
     }
     if (path === '/api/public/donors') return json(donors);
     if (path === '/api/public/recent-donations') return json(history);
-    if (path === '/api/donor/documents') return json({ id: documentId, name: donor.fullName, donorId: donor.donorId, bloodGroup: donor.bloodGroup, total: 10, lastDonation: donor.lastDonateDate, issuedAt: Date.now() });
+    if (path === '/api/donor/documents') {
+        const lastDonation = req.headers.referer?.endsWith('/donor-card.html') ? '2099-10-31' : donor.lastDonateDate;
+        return json({ id: documentId, name: donor.fullName, donorId: donor.donorId, bloodGroup: donor.bloodGroup, total: 10, lastDonation, issuedAt: Date.now() });
+    }
     if (path === '/api/donor/history') return json({ records: history });
     if (path === '/api/donor/push-key') return json({ publicKey: Buffer.alloc(65, 4).toString('base64url') });
     if (path === '/api/donor/push') {
@@ -437,6 +461,36 @@ try {
             await waitFor('!document.body.classList.contains("loading") && !document.querySelector("#not-logged-in").classList.contains("hidden")');
             assert.equal(await evaluate('document.querySelector("#not-logged-in h2").textContent'), 'Admin Access Required');
         }
+        if (route === '/pages/events.html') {
+            assert.equal(await evaluate('document.querySelector("label[for=event-search]").textContent'), 'Search events');
+        }
+        if (process.env.TEST_QR_CDN === '1' && route === '/pages/donor-card.html') {
+            await waitFor('document.querySelector("#dc-name")?.textContent === "FIXTURE DONOR" && !document.body.classList.contains("loading")');
+            assert.ok(await evaluate('!!document.querySelector(".dc-footer canvas.dc-verification")'));
+            const nextDate = await evaluate('document.querySelector("#dc-next-eligible").textContent');
+            assert.equal(nextDate, '28/02/2100');
+            await evaluate(`(async () => {
+                const file = await (await fetch('/image/blood-drop.png')).blob();
+                const transfer = new DataTransfer();
+                transfer.items.add(new File([file], 'photo.png', { type: 'image/png' }));
+                const input = document.querySelector('#dc-photo-input');
+                input.files = transfer.files;
+                input.dispatchEvent(new Event('change'));
+                const draw = CanvasRenderingContext2D.prototype.fillText;
+                window.__cardText = [];
+                CanvasRenderingContext2D.prototype.fillText = function(...args) {
+                    window.__cardText.push(args[0]);
+                    return draw.apply(this, args);
+                };
+                HTMLAnchorElement.prototype.click = function() {
+                    window.__cardDownloaded = this.href.startsWith('data:image/png') && this.download.endsWith('.png');
+                };
+            })()`);
+            await waitFor('document.querySelector("#dc-download-btn:enabled")');
+            await evaluate('document.querySelector("#dc-download-btn").click()');
+            await waitFor('window.__cardDownloaded');
+            assert.ok((await evaluate('window.__cardText')).includes(nextDate), 'Downloaded card must match the preview date');
+        }
         if (route === '/pages/search.html') {
             const eagerAdminModules = await evaluate('JSON.stringify(performance.getEntriesByType("resource").map(item => item.name).filter(name => /(?:pdf-report|blood-request-admin)\.js/.test(name)))');
             assert.equal(eagerAdminModules, '[]', 'Public search should not download admin-only modules');
@@ -468,6 +522,9 @@ try {
             const measured = await evaluate('({ width: innerWidth, scroll: document.documentElement.scrollWidth })');
             assert.ok(measured.scroll <= measured.width + 2, `${route} overflow: ${JSON.stringify(measured)}`);
         }
+    }
+    for (const page of ['certificate', 'donor', 'donor-card']) {
+        await navigate(`/pages/${page}.html?fixture-read-error`, 'document.querySelector("main [role=alert]")?.textContent.includes("donor profile") && !document.body.classList.contains("loading")');
     }
     await navigate('/pages/pdf.html?fixture-admin', 'document.querySelector("#pdf-content:not(.hidden) #pdf-generate-btn:enabled") && !document.body.classList.contains("loading")');
     const pdfSummary = await evaluate(`(() => {
@@ -565,15 +622,52 @@ try {
     const firstIdempotencyKey = bloodRequestAttempts[0]?.key;
     assert.ok(firstIdempotencyKey, 'Failed request carries an idempotency key');
     await evaluate('document.querySelector("#blood-request-form").requestSubmit()');
+    await waitFor('document.querySelector("#request-form-message").textContent.includes("No valid Request ID") && !document.querySelector("#request-submit").disabled');
+    assert.equal(await evaluate('document.querySelector("#blood-request-form").elements.hospitalName.value'), 'Fixture Hospital');
+    assert.ok(await evaluate('document.querySelector("#request-success").hidden'));
+    await evaluate('document.querySelector("#blood-request-form").requestSubmit()');
     await waitFor('!document.querySelector("#request-success").hidden && document.querySelector("#success-request-id").textContent === "BAUET BDC-1234"');
-    assert.equal(bloodRequestAttempts.length, 2);
-    assert.equal(bloodRequestAttempts[1].key, firstIdempotencyKey, 'Retry reuses the original idempotency key');
+    assert.equal(bloodRequestAttempts.length, 3);
+    assert.ok(bloodRequestAttempts.every(attempt => attempt.key === firstIdempotencyKey), 'Retries reuse the original idempotency key');
     await evaluate(`document.querySelector('#tracking-request-id').value = 'BAUET BDC-1234';
         document.querySelector('#request-tracking-form').requestSubmit();`);
     await waitFor('document.querySelector("#tracking-result .status-pill")?.textContent === "Pending"');
+    await navigate(`/pages/request-blood.html?track=${legacyRequestId}`, 'document.querySelector("#tracking-result .status-pill")?.textContent === "Fulfilled"');
+
+    await evaluate('localStorage.setItem("language", "bn")');
+    await navigate('/pages/join.html', 'document.querySelector("#gender")?.options[2].textContent === "মহিলা" && !document.body.classList.contains("loading")');
+    await evaluate(`{
+        const form = document.querySelector('#join-form');
+        for (const [key, value] of Object.entries({
+            fullName:'Fixture Donor', email:'fixture@gmail.com', gender:'Female', phone:'01700000000',
+            bloodGroup:'A+', locationDistrict:'Natore', locationUpazila:'Baraigram',
+            password:'fixture-password', confirmPassword:'fixture-password'
+        })) {
+            const field = form.elements.namedItem(key);
+            field.value = value;
+            field.dispatchEvent(new Event('input', { bubbles:true }));
+        }
+        form.requestSubmit();
+    }`);
+    await waitFor('document.querySelector("#email-otp-feedback").textContent === "A verification code was sent."');
+    assert.deepEqual(otpRequests[0], { email: 'fixture@gmail.com', name: 'Fixture Donor' });
+    await evaluate('const now = Date.now(); Date.now = () => now + 121000;');
+    await waitFor('document.querySelector("#email-otp-feedback").textContent.includes("expired") && !document.querySelector("#resend-email-otp").disabled');
+    await evaluate('document.querySelector("#resend-email-otp").click()');
+    await waitFor('document.querySelector("#email-otp-feedback").textContent.includes("new verification code")');
+    assert.deepEqual(otpRequests[1], otpRequests[0]);
+    await evaluate('document.querySelector("#email-otp").value="000000"; document.querySelector("#verify-email-otp").click()');
+    await waitFor('document.querySelector("#email-otp-feedback")?.textContent.includes("could not be confirmed")');
+    assert.equal(await evaluate('sessionStorage.getItem("fixture-registration")'), null);
+    await evaluate('document.querySelector("#email-otp").value="123456"; document.querySelector("#verify-email-otp").click()');
+    await waitFor('location.pathname === "/pages/profile.html" && document.querySelector("label[for=profile-department]")?.textContent === "বিভাগ"');
+    const saved = JSON.parse(await evaluate('sessionStorage.getItem("fixture-registration")'));
+    assert.equal(saved.gender, 'Female');
+    assert.equal(saved.isPhoneHidden, true);
+    assert.equal(saved.donorId, 'BDC-301');
     assert.deepEqual(runtimeExceptions, [], `Uncaught browser exceptions: ${runtimeExceptions.join('; ')}`);
     assert.deepEqual([...assetErrors], []);
-    console.log(`Passed all ${routes.length} route/viewport smoke checks, blood request submit/retry/tracking and admin status flow, keyboard skip navigation, control alignment, push enrollment and recovery, verified email changes, pagination and document verification.`);
+    console.log(`Passed ${routes.length} routes at 4 widths with site headers, Bengali signup and OTP, blood request retry/tracking, admin actions, PDF controls, document loading, keyboard navigation, push, email and pagination.`);
     if (consoleErrors.length) console.log(`Console error diagnostics (${consoleErrors.length}):\n${consoleErrors.join('\n')}`);
 } finally {
     socket?.close();

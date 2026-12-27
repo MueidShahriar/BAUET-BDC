@@ -1,7 +1,7 @@
 import { initializeApp, getApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getToken, initializeAppCheck, ReCaptchaV3Provider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 import { firebaseConfig } from '../modules/firebase-config.js';
-import { requestBloodApi } from '../modules/blood-request-api.js?v=2';
+import { requestBloodApi } from '../modules/blood-request-api.js?v=3';
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 // Match current and legacy IDs accepted by the tracking and approved-request APIs.
@@ -447,11 +447,11 @@ function init() {
         if (option) option.checked = true;
     }
     const trackRequestId = params.get('track')?.trim().toUpperCase();
-    if (REQUEST_ID_PATTERN.test(trackRequestId || '')) {
+    const approvedRequestId = params.get('approved')?.trim().toUpperCase();
+    if (REQUEST_ID_PATTERN.test(trackRequestId || '') && !REQUEST_ID_PATTERN.test(approvedRequestId || '')) {
         document.getElementById('tracking-request-id').value = trackRequestId;
         window.setTimeout(() => document.getElementById('request-tracking-form')?.requestSubmit(), 0);
     }
-    const approvedRequestId = params.get('approved')?.trim().toUpperCase();
     if (REQUEST_ID_PATTERN.test(approvedRequestId || '')) {
         if (stopTracking) stopTracking();
         let active = true;
