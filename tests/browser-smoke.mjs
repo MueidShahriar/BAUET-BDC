@@ -649,6 +649,16 @@ try {
     assert.equal(await evaluate('document.querySelectorAll("#admin-members-list .admin-member-card").length'), 2);
     assert.ok(await evaluate('document.querySelector(".member-duplicate-note").textContent.includes("Same phone")'));
     await viewports('Duplicate review');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 900, deviceScaleFactor: 1, mobile: false });
+    assert.ok(await evaluate(`(() => {
+        const panel = document.querySelector('.admin-member-search-panel');
+        const hint = document.querySelector('.admin-member-search-panel__hint');
+        const title = document.querySelector('.admin-member-search-panel__title');
+        const duplicates = document.querySelector('.member-duplicate-filter');
+        return hint.scrollWidth <= hint.clientWidth + 1 &&
+            title.getBoundingClientRect().right <= panel.getBoundingClientRect().right &&
+            duplicates.getBoundingClientRect().right <= panel.getBoundingClientRect().right;
+    })()`), 'Member search header and duplicate filter fit on narrow screens');
     await evaluate('document.querySelector(".delete-member-btn[data-member-id=second]").click(); document.querySelector("#delete-confirm").click()');
     await waitFor('!document.querySelector("#delete-confirm").disabled');
     assert.deepEqual(binActions[0]?.body, { type: 'members', id: 'second' });

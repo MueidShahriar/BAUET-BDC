@@ -2085,6 +2085,20 @@ body.admin-dashboard-page #admin-panel .search-empty-state .ui-button {
 }
 #admin-panel .admin-bin-open:hover { background: rgb(255 255 255 / 22%) !important; }
 #admin-panel .member-duplicate-filter { margin: 0 0 .85rem; max-width: 100%; }
+#admin-panel .admin-member-search-panel__header,
+#admin-panel .admin-member-search-panel__title,
+#admin-panel .admin-member-search-panel__title > div {
+    min-width: 0;
+}
+#admin-panel .admin-member-search-panel__title { flex: 1 1 16rem; }
+#admin-panel .admin-member-search-panel__hint {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+#admin-panel .member-duplicate-filter {
+    box-sizing: border-box;
+    white-space: normal;
+}
 #admin-panel .member-duplicate-filter output {
     min-width: 1.6rem;
     padding: .1rem .38rem;
