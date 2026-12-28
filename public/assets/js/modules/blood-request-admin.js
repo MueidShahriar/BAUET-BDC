@@ -127,7 +127,7 @@ function shareText(request) {
     ].join('\n');
 }
 
-export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) {
+export function initBloodRequestAdmin({ database, auth, ref, onValue, update, query, orderByChild, equalTo, overview, onReady }) {
     const panel = document.getElementById('admin-section-requests');
     if (!panel || panel.dataset.initialized === 'true') return;
     panel.dataset.initialized = 'true';
@@ -308,15 +308,23 @@ export function initBloodRequestAdmin({ database, auth, ref, onValue, update }) 
         await markNotificationRead([item.dataset.notificationId]);
     });
 
-    onValue(ref(database, 'bloodRequests'), snapshot => {
+    const requestsRef = ref(database, 'bloodRequests');
+    const feed = overview ? query(requestsRef, orderByChild('status'), equalTo('Pending')) : requestsRef;
+    onValue(feed, snapshot => {
+        if (overview) {
+            document.getElementById('admin-overview-pending-requests').textContent = String(Object.keys(snapshot.val() || {}).length);
+            return;
+        }
         requestsLoaded = true;
         requests = objectValuesWithIds(snapshot.val()).map(item => ({ ...item, requestId: item.requestId || item.id }));
         renderRequests();
+        onReady?.();
     }, error => {
+        onReady?.();
         requestsLoaded = false;
         listElement.innerHTML = `<div class="admin-request-empty admin-request-empty--error"><strong>Could not load blood requests.</strong><span>${escapeHtml(error.message)}</span></div>`;
     });
-    onValue(ref(database, 'adminNotifications'), snapshot => {
+    onValue(query(ref(database, 'adminNotifications'), orderByChild('read'), equalTo(false)), snapshot => {
         notifications = objectValuesWithIds(snapshot.val())
             .filter(item => item.type === 'bloodRequest')
             .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));

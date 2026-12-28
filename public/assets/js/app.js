@@ -5,14 +5,14 @@ import {
     signOut, onAuthStateChanged, sendPasswordResetEmail, deleteUser
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getDatabase, ref, push, set, onValue, update, query, limitToLast, runTransaction
+    getDatabase, ref, push, set, onValue, update, query, orderByChild, equalTo, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "./modules/firebase-config.js";
 import { initLanguageSystem, t } from "./modules/language-ui.js?v=10";
 
 import state from "./modules/state.js";
-import { finishPreloader } from "./modules/preloader.js?v=13";
+import { finishPreloader } from "./modules/preloader.js?v=14";
 import { initHeader, initMobileMenu } from "./modules/header.js?v=24";
 import { initFloatObserver } from "./modules/float-observer.js";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
@@ -50,7 +50,7 @@ import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=4";
-import { watchPublicRecords } from "./modules/public-records.js?v=6";
+import { watchPublicRecords } from "./modules/public-records.js?v=7";
 
 const app = initializeApp(firebaseConfig);
 const loadAnalytics = () => {
@@ -80,9 +80,15 @@ const standaloneAdminSources = {
     feedback: ['feedback'],
     committee: ['committee']
 };
-const adminSources = standaloneAdminSources[document.body.dataset.adminSection] ||
-    ['donors', 'events', 'recentDonations', 'feedback'];
-const initialAdminDataPending = new Set(adminSources);
+const sectionName = document.body.dataset.adminSection || new URLSearchParams(location.search).get('section');
+const adminSection = isAdminRoute && document.getElementById('admin-section-' + sectionName) &&
+    (Object.hasOwn(standaloneAdminSources, sectionName) || sectionName === 'requests')
+    ? sectionName : '';
+// A dashboard request only needs its own feed. Do not stream all donor profiles,
+// donations and feedback into hidden panels on each admin navigation.
+const adminSources = !isAdminRoute || adminSection === 'requests' ? [] :
+    standaloneAdminSources[adminSection] || ['donors', 'events', 'recentDonations'];
+const initialAdminDataPending = new Set(adminSection === 'requests' ? ['requests'] : adminSources);
 let stopAdminDonors;
 let stopAdminRecent;
 let stopAdminFeedback;
@@ -115,10 +121,14 @@ function loadDonationReport() {
 }
 
 function loadBloodRequestAdmin() {
-    if (!document.getElementById('admin-section-requests')) return;
-    import('./modules/blood-request-admin.js?v=9')
-        .then(({ initBloodRequestAdmin }) => initBloodRequestAdmin({ database, auth, ref, onValue, update }))
+    if (!document.getElementById('admin-section-requests') || (adminSection && adminSection !== 'requests')) return;
+    import('./modules/blood-request-admin.js?v=10')
+        .then(({ initBloodRequestAdmin }) => initBloodRequestAdmin({
+            database, auth, ref, onValue, update, query, orderByChild, equalTo,
+            overview: !adminSection, onReady: () => markInitialAdminDataReady('requests')
+        }))
         .catch(error => {
+            markInitialAdminDataReady('requests');
             console.error('Failed to load blood request administration:', error);
             const list = document.getElementById('admin-blood-request-list');
             if (list) list.innerHTML = '<div class="admin-request-empty admin-request-empty--error" role="alert"><strong>Could not open blood request management.</strong><span>Please refresh the dashboard and try again.</span></div>';
@@ -318,7 +328,7 @@ function saveEvent(eventData) {
     clearAdminEventForm();
 }
 
-const recycleTools = () => import('./modules/recycle-bin.js?v=1');
+const recycleTools = () => import('./modules/recycle-bin.js?v=2');
 
 function confirmArchive(type, id, label) {
     if (state.currentUserRole !== 'admin') return;
@@ -528,7 +538,10 @@ function callUpdateLogin() {
                 });
             }
             loadBloodRequestAdmin();
-            recycleTools().then(module => module.initRecycleBin()).catch(error => console.error('Recycle Bin unavailable:', error));
+            recycleTools().then(module => {
+                module.initRecycleBin();
+                if (!adminSection) return import('./modules/error-dashboard.js?v=1').then(({ initErrorDashboard }) => initErrorDashboard());
+            }).catch(error => console.error('Admin tools unavailable:', error));
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
             adminRoster?.stop();
             adminRoster = undefined;
@@ -562,13 +575,14 @@ function runInitStep(label, callback) {
     try {
         callback();
     } catch (error) {
+        window.dispatchEvent(new Event('bdc:startup-error'));
         console.error(`Failed to initialize ${label}:`, error);
     }
 }
 
 function scheduleChatbotInit() {
     const loadChatbot = () => {
-        import("./modules/chatbot.js?v=24")
+        import("./modules/chatbot.js?v=32")
             .then(({ initChatbot }) => initChatbot({ adminWorkspace: isAdminRoute }))
             .catch(error => console.error('Failed to load chatbot:', error));
     };
@@ -619,7 +633,8 @@ function getDonorIdRepairPlan() {
 }
 
 async function ensureUniqueDonorIds() {
-    if (state.currentUserRole !== 'admin' || state.donorIdRepairInFlight || !state.donorsList.length) return;
+    // Public lists are arrays: their numeric positions are not Firebase user keys.
+    if (!isAdminRoute || state.currentUserRole !== 'admin' || state.donorIdRepairInFlight || !state.donorsList.length) return;
     const plan = getDonorIdRepairPlan();
     if (!plan.signature || plan.signature === state.donorIdRepairSignature) return;
 
@@ -755,13 +770,13 @@ let eventCountFallback = homeEventCount ? window.setTimeout(loadHomeEventCount, 
 async function loadHomeEventCount() {
     eventCountFallback = null;
     try {
-        const response = await fetch(new URL('/events.json', firebaseConfig.databaseURL), {
+        const response = await fetch(new URL('/events.json?shallow=true', firebaseConfig.databaseURL), {
             signal: AbortSignal.timeout(5000)
         });
         if (!response.ok) throw new Error(`Events request failed (HTTP ${response.status}).`);
         const data = await response.json();
         if (data !== null && typeof data !== 'object') throw new Error('Invalid events response.');
-        if (!usingLiveEvents) updateEventCount(getEventRecords(data));
+        if (!usingLiveEvents) setCountTarget('event-count', Object.keys(data || {}).length);
     } catch (error) {
         if (!usingLiveEvents && homeEventCount.querySelector('.home-metric-skeleton')) {
             console.warn('Failed to load the homepage event count:', error);
@@ -772,7 +787,7 @@ async function loadHomeEventCount() {
     }
 }
 
-if (!isAdminRoute || adminSources.includes('events')) onValue(eventsRef, (snapshot) => {
+if (homeEventCount || adminSources.includes('events')) onValue(eventsRef, (snapshot) => {
     state.eventsList = getEventRecords(snapshot.val());
     updateEventCount(state.eventsList);
     usingLiveEvents = true;
@@ -940,7 +955,7 @@ function initPage() {
     runInitStep('dashboard refresh timer', () => initDashboardRefreshTimer());
     runInitStep('recent donations carousel', () => initCarousel());
     runInitStep('public events controls', () => initEventControls());
-    runInitStep('donor search', () => initSearch(() => {
+    if (document.getElementById('search-results')) runInitStep('donor search', () => initSearch(() => {
         if (!isAdminRoute || adminListStatus.members === 'ready') runSearch();
     }));
     runInitStep('back to top', () => initBackToTop());
@@ -952,7 +967,7 @@ function initPage() {
 
     const isHomePage = /\/(index\.html)?(\?.*)?(\#.*)?$/i.test(window.location.pathname);
     runInitStep('visitor tracker', () => initVisitorTracker(database, isHomePage)); 
-    runInitStep('join form', () => initJoinForm({ auth, database, ref, set, runTransaction, createUserWithEmailAndPassword }));
+    if (document.getElementById('join-form')) runInitStep('join form', () => initJoinForm({ auth, database, ref, set, runTransaction, createUserWithEmailAndPassword }));
     runInitStep('auth', () => initAuth({
         auth, database, ref, onValue,
         signInWithEmailAndPassword, signOut, sendPasswordResetEmail, onAuthStateChanged,
@@ -1115,12 +1130,12 @@ function initPage() {
         if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); applyAdminMemberSearchFilters(deleteMember, promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus); }
     }));
 
-    loadDonationReport();
+    if (isAdminRoute && !adminSection) loadDonationReport();
     syncDonationReport();
 }
 
 const committeeCountEl = document.getElementById('admin-overview-committee');
-if (committeeCountEl) {
+if (committeeCountEl && isAdminRoute && !adminSection) {
     const showCommitteeCount = members => {
         committeeCountEl.textContent = String(Object.keys(members || {}).length);
     };

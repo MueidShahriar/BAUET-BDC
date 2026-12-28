@@ -1,8 +1,10 @@
 import state from './state.js';
 import { isDonorActive, isDonorEligible, normalizeBloodGroup, formatPhoneForDisplay } from './utils.js?v=1';
-import { readPublicRecords } from './public-records.js?v=6';
-import { BLOOD_GROUPS, classifyChatIntent, getBloodGroupSlot, hasRequestId } from './chat-intents.js?v=1';
+import { readPublicRecords } from './public-records.js?v=7';
+import { BLOOD_GROUPS, classifyChatIntent, getBloodGroupSlot, hasRequestId } from './chat-intents.js?v=2';
 import { initCommunityChat } from './community-chat.js?v=7';
+import { fetchCommitteeFromServer, committeePhotoUrl } from './committee-api.js?v=2';
+import { buildCommitteeTree, buildOfficialCommitteeData, OFFICIAL_COMMITTEE_SEED, getInitials } from './committee-data.js?v=4';
 
 function getPageHref(page) {
     const path = window.location.pathname || '';
@@ -44,6 +46,8 @@ function isBanglish(text) {
 function detectLang(text) {
     if (isBangla(text)) return 'bangla';
     if (/\b(?:ami|amr|amar|lagbe|dorkar|chai|khujchi|khujbo|korbo|korte|kivabe|kemne|kothay|ache|koto|rokto|rokter|abedon)\b/i.test(text)) return 'banglish';
+    if (/\b(?:committee|executive|president|secretary|advisor|adviser|patron)\b/i.test(text)
+        && /\b(?:er|ke|kara|ase|achen|naam|nam|koyjon|koto|bolo|bolen|dao|den)\b/i.test(text)) return 'banglish';
     if (/\b(?:i|you|we|they|he|she|it|need|want|can|could|would|should|do|does|did|is|are|was|were|what|when|where|why|how|please|find|search|show|give|tell|about|with|the)\b/i.test(text)) return 'english';
     if (isBanglish(text)) return 'banglish';
     return 'english';
@@ -60,6 +64,16 @@ function normalizeQuestionForKB(text) {
         .replace(/\brokter\b/g, 'rokto')
         .replace(/\s+/g, ' ')
         .trim();
+}
+
+const OFFICIAL_COMMITTEE_MEMBER_NAMES = OFFICIAL_COMMITTEE_SEED.positions
+    .flatMap(position => position.members.map(([name]) => normalizeQuestionForKB(name)));
+
+function mentionsCommitteeMemberName(question) {
+    const normalizedQuestion = normalizeQuestionForKB(question);
+    return OFFICIAL_COMMITTEE_MEMBER_NAMES.some(name =>
+        ` ${normalizedQuestion} `.includes(` ${name} `)
+    );
 }
 
 function wantsNameOnly(text) {
@@ -170,6 +184,166 @@ function formatRequestAction(intent, bloodGroup, lang) {
         'ক্লাবের পর্যালোচনার জন্য ফর্মে আবেদন জমা দিন। পরে ট্র্যাক করতে Request ID সংরক্ষণ করুন।',
         'Club-er review-er jonno form-e request submit korun. Pore track korte Request ID save korun.');
     return `<p>${instructions}</p><div class="chatbot-actions">${chatLink(getRequestHref(bloodGroup), label)}</div>`;
+}
+
+let committeeDataPromise = null;
+const COMMITTEE_ROLE_ALIASES = [
+    { title: 'Assistant General Secretary', terms: ['সহকারী সাধারণ সম্পাদক', 'sohokari sadharon shompodok'] },
+    { title: 'General Secretary', terms: ['সাধারণ সম্পাদক', 'sadharon shompodok'] },
+    { title: 'Vice President', terms: ['সহ-সভাপতি', 'ভাইস প্রেসিডেন্ট', 'shohovapoti', 'shoho-shovapoti'] },
+    { title: 'President', terms: ['সভাপতি', 'shovapoti', 'shobhapoti', 'chairman', 'chairperson'] },
+    { title: 'Assistant Advisor', terms: ['সহকারী উপদেষ্টা', 'sohokari upodeshta'] },
+    { title: 'Advisor', terms: ['উপদেষ্টা', 'upodeshta'] },
+    { title: 'Chief Patron', terms: ['প্রধান পৃষ্ঠপোষক', 'prodhan poshok'] }
+];
+
+function committeeTermMatches(question, term) {
+    const normalizedTerm = normalizeQuestionForKB(term);
+    return ` ${question} `.includes(` ${normalizedTerm} `);
+}
+
+async function getCommitteeReply(question, lang) {
+    if (!committeeDataPromise) {
+        committeeDataPromise = fetchCommitteeFromServer()
+            .then(committee => ({ committee, usingOfficialList: false }))
+            .catch(error => {
+                console.warn('Could not load the live committee for the chatbot:', error);
+                return { committee: buildOfficialCommitteeData(), usingOfficialList: true };
+            });
+    }
+
+    let { committee, usingOfficialList } = await committeeDataPromise;
+    let tree = buildCommitteeTree(committee?.positions, committee?.members);
+    if (!tree.positions.length || !tree.members.length) {
+        if (!usingOfficialList) console.warn('The live committee roster is empty; using the published official list.');
+        committee = buildOfficialCommitteeData();
+        usingOfficialList = true;
+        committeeDataPromise = Promise.resolve({ committee, usingOfficialList });
+        tree = buildCommitteeTree(committee.positions, committee.members);
+    }
+    const positions = tree.groups.flatMap(group => group.positions);
+    const normalizedQuestion = normalizeQuestionForKB(question);
+    const nameMatches = tree.members
+        .filter(member => {
+            const name = normalizeQuestionForKB(String(member.name || ''));
+            return name.length > 3 && committeeTermMatches(normalizedQuestion, name);
+        })
+        .sort((a, b) => String(b.name).length - String(a.name).length);
+    const person = nameMatches[0];
+    if (mentionsCommitteeMemberName(question) && !person) {
+        const notFound = inLanguage(lang,
+            'I could not find that person in the current committee roster.',
+            'বর্তমান কমিটির তালিকায় এই ব্যক্তির নাম পাওয়া যায়নি।',
+            'Current committee roster-e ei person-er nam paoa jayni.');
+        return committeeReplyWithLink(notFound, lang, usingOfficialList);
+    }
+    let matchingPositions = person
+        ? positions.filter(position => position.id === person.positionId)
+        : positions.filter(position =>
+            committeeTermMatches(normalizedQuestion, normalizeQuestionForKB(position.title))
+        );
+
+    if (!matchingPositions.length) {
+        const roleAlias = COMMITTEE_ROLE_ALIASES
+            .flatMap(role => role.terms.map(term => ({ ...role, term })))
+            .filter(role => committeeTermMatches(normalizedQuestion, role.term))
+            .sort((a, b) => b.term.length - a.term.length)[0];
+        if (roleAlias) {
+            matchingPositions = positions.filter(position =>
+                normalizeQuestionForKB(position.title) === normalizeQuestionForKB(roleAlias.title)
+            );
+        } else if (
+            committeeTermMatches(normalizedQuestion, 'secretary')
+            || committeeTermMatches(normalizedQuestion, 'সম্পাদক')
+        ) {
+            matchingPositions = positions.filter(position =>
+                normalizeQuestionForKB(position.title).includes('secretary')
+            );
+        }
+    }
+
+    const asksCount = /\b(?:how many|count|number|total|koyjon|kotojon|koyta)\b|কত(?:জন|টি|জনের)?/i.test(question);
+    if (asksCount) {
+        const executiveAsked = /\b(?:executive|student)\b/i.test(question) || /নির্বাহী|ছাত্র/.test(question);
+        const advisoryAsked = /\b(?:advisory|advisors?|faculty)\b/i.test(question) || /উপদেষ্টা|শিক্ষক/.test(question);
+        const groupAsked = executiveAsked
+            ? tree.groups.find(group => group.id === 'executive')
+            : advisoryAsked ? tree.groups.find(group => group.id === 'advisory') : null;
+        const count = matchingPositions.length
+            ? matchingPositions.reduce((sum, position) => sum + position.members.length, 0)
+            : groupAsked
+                ? groupAsked.positions.reduce((sum, position) => sum + position.members.length, 0)
+                : tree.members.length;
+        const countMessage = inLanguage(lang,
+            `The published committee list has <strong>${count}</strong> member${count === 1 ? '' : 's'}.`,
+            `প্রকাশিত কমিটির তালিকায় <strong>${count}</strong> জন সদস্য আছেন।`,
+            `Published committee list-e <strong>${count}</strong> jon member achen.`);
+        return committeeReplyWithLink(countMessage, lang, usingOfficialList);
+    }
+
+    if (!matchingPositions.length) {
+        matchingPositions = positions.filter(position => position.featured);
+    }
+
+    if (!matchingPositions.length) {
+        const unavailable = inLanguage(lang,
+            'The public committee roster is not available right now.',
+            'কমিটির প্রকাশিত তালিকাটি এই মুহূর্তে পাওয়া যাচ্ছে না।',
+            'Committee-r published list ekhon paoa jacche na.');
+        return committeeReplyWithLink(unavailable, lang, usingOfficialList);
+    }
+
+    const lines = matchingPositions.map(position => {
+        const displayedMembers = person
+            ? position.members.filter(member => member.id === person.id)
+            : position.members;
+        const cards = displayedMembers.map(member => {
+            const details = [
+                member.designation,
+                member.department,
+                member.batch ? (/batch/i.test(member.batch) ? member.batch : `${member.batch} batch`) : ''
+            ].filter(Boolean);
+            const name = String(member.name || '');
+            const photoUrl = member.hasPhoto
+                ? committeePhotoUrl(member.id, Number(member.photoVersion) || 0)
+                : '';
+            return `<div class="chatbot-committee-person">
+                <span class="chatbot-committee-photo" aria-hidden="true">
+                    <span>${escapeHtml(getInitials(name))}</span>
+                    ${photoUrl ? `<img class="chatbot-committee-photo__image" src="${escapeHtml(photoUrl)}" alt="" loading="lazy" decoding="async">` : ''}
+                </span>
+                <span class="chatbot-committee-details">
+                    <strong>${escapeHtml(name)}</strong>
+                    ${details.length ? `<span class="chatbot-committee-meta">${escapeHtml(details.join(' · '))}</span>` : ''}
+                </span>
+            </div>`;
+        }).join('');
+        return `<section class="chatbot-committee-position">
+            <h4>${escapeHtml(String(position.title))}</h4>
+            ${cards || '<p>—</p>'}
+        </section>`;
+    }).join('');
+    const session = committee.meta?.session
+        ? ` (${escapeHtml(String(committee.meta.session))})`
+        : '';
+    const intro = person
+        ? inLanguage(lang, 'Committee match:', 'কমিটিতে পাওয়া তথ্য:', 'Committee-te paoa info:')
+        : inLanguage(lang,
+            `BAUET BDC committee details${session}:`,
+            `BAUET BDC কমিটির তথ্য${session}:`,
+            `BAUET BDC committee-r info${session}:`);
+    return committeeReplyWithLink(`<p>${intro}</p>${lines}`, lang, usingOfficialList);
+}
+
+function committeeReplyWithLink(reply, lang, usingOfficialList) {
+    const sourceNote = usingOfficialList
+        ? `<p>${inLanguage(lang,
+            'Live roster unavailable; this uses the published official committee list.',
+            'সর্বশেষ তালিকা পাওয়া যায়নি; এটি প্রকাশিত অফিসিয়াল কমিটির তথ্য।',
+            'Live roster paoa jayni; published official committee list theke tothyo deoa hoyeche.')}</p>`
+        : '';
+    const linkLabel = inLanguage(lang, 'View the full committee', 'পূর্ণাঙ্গ কমিটি দেখুন', 'Full committee dekhun');
+    return `${reply}${sourceNote}<div class="chatbot-actions">${chatLink(getPageHref('committee.html'), linkLabel)}</div>`;
 }
 
 async function getDonorReply(bloodGroup, question, lang) {
@@ -868,9 +1042,8 @@ function createReplyTyper(bubble, scrollToBottom, shouldAnimate) {
 
 export function initChatbot({ adminWorkspace = false } = {}) {
     const path = window.location.pathname;
-    const isProfilePage = /\/pages\/profile\.html$/i.test(path);
-    const isHomePage = /\/(?:index\.html)?$/i.test(path);
-    if ((!isHomePage && !adminWorkspace && !isProfilePage) || document.getElementById('chatbot-window')) return;
+    const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback|committee))?\.html$/i.test(path);
+    if ((isAdminRoute && !adminWorkspace) || document.getElementById('chatbot-window')) return;
 
     loadPersistedChatState();
     
@@ -1102,6 +1275,8 @@ export function initChatbot({ adminWorkspace = false } = {}) {
                 reply = formatRequestAction(intent, slot?.group, lang);
             } else if (intent === 'find') {
                 reply = slot ? await getDonorReply(slot.group, question, lang) : formatDonorGroupPrompt(lang);
+            } else if (intent === 'committee' || mentionsCommitteeMemberName(question)) {
+                reply = await getCommitteeReply(question, lang);
             } else {
                 rememberFromQuestion(question);
                 const localAnswer = isDeveloperQuestion(question) ? getDeveloperAnswer() : getDonationPreparationAnswer(question, lang);
@@ -1114,7 +1289,7 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             }
             await typing.finish(answer || getReplyPreview(reply), reply);
             // Don't send donor-search or request details back as AI history.
-            if (!intent && getChatStorageKey() === storageKey) {
+            if ((!intent || intent === 'committee') && getChatStorageKey() === storageKey) {
                 addToHistory('user', question);
                 addToHistory('model', answer || stripHtml(reply));
             }
@@ -1139,6 +1314,12 @@ export function initChatbot({ adminWorkspace = false } = {}) {
         const group = event.target.closest('[data-chat-group]')?.dataset.chatGroup;
         if (group && BLOOD_GROUPS.includes(group)) submitQuestion(group);
     });
+    messagesDiv.addEventListener('error', event => {
+        const image = event.target;
+        if (image instanceof HTMLImageElement && image.classList.contains('chatbot-committee-photo__image')) {
+            image.remove();
+        }
+    }, true);
 
     const style = document.createElement('style');
     style.textContent = `
@@ -1182,6 +1363,14 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             margin-inline-start:auto;border-radius:0.8rem 0.28rem 0.8rem 0.8rem;
         }
         .chatbot-message-body { margin:0;line-height:1.42;overflow-wrap:anywhere; }
+        .chatbot-committee-position { margin:0.4rem 0;padding-top:0.4rem;border-top:1px solid #eee3e7; }
+        .chatbot-committee-position:first-of-type { margin-top:0;padding-top:0;border-top:0; }
+        .chatbot-committee-position h4 { margin:0 0 0.3rem;color:#7f1d35;font-size:0.78rem;font-weight:800; }
+        .chatbot-committee-person { display:flex;align-items:center;gap:0.6rem;min-width:0;padding:0.25rem 0; }
+        .chatbot-committee-photo { position:relative;display:grid;flex:0 0 3.25rem;place-items:center;width:3.25rem;height:3.25rem;overflow:hidden;border-radius:50%;background:#ffe4eb;color:#991b1b;font-size:0.82rem;font-weight:800; }
+        .chatbot-committee-photo__image { position:absolute;inset:0;width:100%;height:100%;object-fit:cover; }
+        .chatbot-committee-details { display:grid;min-width:0;gap:0.1rem;overflow-wrap:anywhere; }
+        .chatbot-committee-meta { color:#64748b;font-size:0.72rem;line-height:1.35; }
         .community-chat-entry {
             display:flex;flex-direction:column;align-items:flex-start;margin-block-end:0.4rem;
             transform:var(--reply-slide, none);
@@ -1315,10 +1504,6 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             z-index: 45;
             transition: bottom 0.3s ease;
         }
-        #chatbot-fab.chatbot-fab--overlaps-home-actions {
-            visibility: hidden;
-            pointer-events: none;
-        }
         #chatbot-toggle { flex: none; max-width: none; overflow: visible !important; }
         @media (max-width: 767px) {
             #chatbot-fab { width: 48px; }
@@ -1373,24 +1558,9 @@ export function initChatbot({ adminWorkspace = false } = {}) {
             #chatbot-fab { bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 56px); }
             #chatbot-fab button { width: 48px !important; height: 48px !important; font-size: 1.1rem !important; }
         }
+        @media print {
+            #chatbot-fab, #chatbot-window { display:none !important; }
+        }
     `;
     document.head.appendChild(style);
-
-    const homeActions = isHomePage ? document.querySelector('.home-emergency-banner__actions') : null;
-    if (homeActions) {
-        const updateFabVisibility = () => {
-            const fabRect = fab.getBoundingClientRect();
-            const actionsRect = homeActions.getBoundingClientRect();
-            const overlaps = mobileChat.matches
-                && fabRect.left < actionsRect.right
-                && fabRect.right > actionsRect.left
-                && fabRect.top < actionsRect.bottom
-                && fabRect.bottom > actionsRect.top;
-            fab.classList.toggle('chatbot-fab--overlaps-home-actions', overlaps);
-        };
-
-        document.addEventListener('scroll', updateFabVisibility, { capture: true, passive: true });
-        window.addEventListener('resize', updateFabVisibility);
-        updateFabVisibility();
-    }
 }

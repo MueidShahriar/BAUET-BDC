@@ -1547,7 +1547,7 @@ textarea.pf-input {
 .donor-preference-row input:disabled { opacity: .6; cursor: not-allowed; }
 .donor-preference-row select, .donor-analytics-heading select { max-width: 100%; border: 1px solid #e7cdd2; border-radius: 8px; background: #fff; padding: 7px 10px; color: #781832; font-size: .85rem; }
 .donor-achievements { display: grid; grid-template-columns: repeat(auto-fit,minmax(105px,1fr)); gap: 10px; }
-.donor-achievement { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 14px 6px; border-radius: 12px; border: 1px solid #e9e2e3; color: #777; background: #faf8f8; }
+.donor-achievement { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 14px 6px; border-radius: 12px; border: 1px solid #e9e2e3; color: #625963; background: #faf8f8; }
 .donor-achievement.earned { color: #9f1239; background: #fff1f2; border-color: #fecdd3; }
 .donor-achievement i { font-size: 1.45rem; }
 .donor-achievement strong { font-size: .8rem; }

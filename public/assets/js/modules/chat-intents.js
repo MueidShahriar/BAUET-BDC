@@ -30,6 +30,17 @@ const intentExamples = {
         'রক্ত দরকার', 'রক্ত লাগবে', 'রক্ত চাই', 'রক্ত প্রয়োজন', 'জরুরি রক্ত', 'রক্ত পাওয়া',
         'ডোনার দরকার', 'ডোনার লাগবে', 'ডোনার চাই', 'ডোনার খুঁজছি',
         'দাতা খুঁজছি', 'দাতা খুঁজুন', 'রক্তদাতা খুঁজছি', 'রক্তদাতা দরকার', 'রক্তদাতা চাই', 'রক্তদাতা লাগবে'
+    ],
+    committee: [
+        'committee', 'executive', 'executive body', 'executive committee',
+        'committee member', 'committee members', 'committee information', 'committee info', 'committee list',
+        'advisory panel', 'advisors', 'assistant advisors', 'secretaries', 'chairman', 'chairperson',
+        'president', 'vice president', 'general secretary', 'assistant general secretary',
+        'secretary', 'advisor', 'adviser', 'assistant advisor', 'chief patron',
+        'committee er info', 'committee te kara', 'committee er member',
+        'কমিটি', 'কমিটির সদস্য', 'কমিটির তালিকা', 'নির্বাহী কমিটি',
+        'সভাপতি', 'সহ-সভাপতি', 'সাধারণ সম্পাদক', 'সহকারী সাধারণ সম্পাদক',
+        'উপদেষ্টা', 'সহকারী উপদেষ্টা', 'প্রধান পৃষ্ঠপোষক'
     ]
 };
 

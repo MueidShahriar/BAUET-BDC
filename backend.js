@@ -7,6 +7,7 @@ const dotenv = require('dotenv');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp, registerBloodRequestRoutes } = require('./blood-request-service');
+const { registerMonitorRoutes, recordServerError } = require('./error-monitor');
 const { registerRecycleBinRoutes } = require('./recycle-bin-service');
 const { registerCommunityChatRoutes } = require('./community-chat-service');
 const { registerDonorRoutes } = require('./donor-services');
@@ -39,6 +40,7 @@ app.use(['/api', '/chat'], (req, res, next) => {
   const started = performance.now();
   res.setHeader('X-Request-ID', requestId);
   res.once('finish', () => {
+    if (res.statusCode >= 500) recordServerError(req, res.statusCode);
     const durationMs = Math.round(performance.now() - started);
     const level = res.statusCode >= 500 ? 'error' : (res.statusCode >= 400 || durationMs > 2000 ? 'warn' : 'info');
     // Log route templates, never tokens, query strings, request bodies or personal data.
@@ -106,6 +108,7 @@ app.use((error, _req, res, next) => {
 });
 registerBloodRequestRoutes(app);
 registerRecycleBinRoutes(app);
+registerMonitorRoutes(app);
 registerCommunityChatRoutes(app);
 registerCommitteeRoutes(app);
 registerDonorRoutes(app);

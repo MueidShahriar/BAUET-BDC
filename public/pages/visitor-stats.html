@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../assets/js/viewport.js?v=2" defer></script>
     <meta name="theme-color" content="#e11d48" />
     <title>Visitor Statistics - BAUET BDC</title>
     <link rel="shortcut icon" href="../image/blood-drop.png" type="image/x-icon">
@@ -14,7 +15,7 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="../assets/css/common.css?v=162">
+    <link rel="stylesheet" href="../assets/css/common.css?v=163">
     <meta name="description" content="Real-time visitor statistics for BAUET BDC website.">
     <style>
         #page-loader{position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;justify-content:center;align-items:center}
@@ -250,7 +251,7 @@
     <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-16">
         
         <div class="text-center mb-12 float-in">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-bold uppercase tracking-wide mb-4 shadow-sm border border-red-100/50">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-50 text-red-800 text-xs font-bold uppercase tracking-wide mb-4 shadow-sm border border-red-100/50">
                 <i class="fa-solid fa-chart-line"></i> Live Statistics
             </div>
             <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 tracking-tight">
@@ -325,7 +326,7 @@
             <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                 <i class="fa-solid fa-database text-red-600"></i> Firebase Database Structure
             </h3>
-            <pre class="vs-code-block"><code>{
+            <pre class="vs-code-block" role="region" aria-label="Database structure" tabindex="0"><code>{
   "visitorTracking": {
     "totalViews": 1234,
     "dailyViews": { "2026-11-01": 43 },
@@ -345,7 +346,7 @@
             <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                 <i class="fa-solid fa-shield-halved text-red-600"></i> Recommended Database Rules
             </h3>
-            <pre class="vs-code-block"><code>{
+            <pre class="vs-code-block" role="region" aria-label="Database rules" tabindex="0"><code>{
   "rules": {
     "visitorTracking": {
       "totalViews": {
@@ -394,7 +395,7 @@
     </div>
 
     <footer id="app-footer" class="site-footer"></footer>
-    <script type="module" src="../assets/js/modules/footer.js?v=5"></script>
+    <script type="module" src="../assets/js/modules/footer.js?v=7"></script>
 
     <div id="fab-wrap" class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <button type="button" id="back-to-top"
@@ -458,7 +459,6 @@
         </div>
     </div>
 
-    <script src="../assets/js/viewport.js" defer></script>
     <script type="module" src="../assets/js/pages/visitor-stats.js?v=33"></script>
 </body>
 

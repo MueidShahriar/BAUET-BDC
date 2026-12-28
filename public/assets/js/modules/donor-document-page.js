@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/
 import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 import { initVisitorTracker } from './visitor-tracker.js?v=2';
-import { finishPreloader } from './preloader.js?v=13';
+import { finishPreloader } from './preloader.js?v=14';
 
 export function initDonorDocumentPage(contentId, render) {
     const app = initializeApp(firebaseConfig);

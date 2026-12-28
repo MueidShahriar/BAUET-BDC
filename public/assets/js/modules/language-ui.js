@@ -1,5 +1,5 @@
 
-import { t as translate, getCurrentLanguage, setLanguage } from './language-config.js?v=16';
+import { t as translate, getCurrentLanguage, setLanguage } from './language-config.js?v=17';
 
 export const t = translate;
 
@@ -9,7 +9,7 @@ function syncLanguageButton() {
     const isBangla = getCurrentLanguage() === 'bn';
     button.textContent = isBangla ? 'EN' : 'BN';
     button.title = isBangla ? 'Switch to English' : 'বাংলায় দেখুন';
-    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-label', button.textContent + ' — ' + button.title);
 }
 
 export function initNavbarLanguage(actions) {

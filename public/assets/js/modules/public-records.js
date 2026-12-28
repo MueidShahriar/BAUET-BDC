@@ -47,38 +47,63 @@ function parsePublicRecords(data, dataset, responseUrl) {
     return records;
 }
 
+// Coalesce overlapping requests (e.g. the homepage and the assistant). No
+// donor data is persisted to localStorage, IndexedDB or the service worker.
+const inFlight = new Map();
+function fetchRecords(dataset) {
+    if (!inFlight.has(dataset)) {
+        const task = getPublicResponse(dataset)
+            .then(async response => ({ data: await response.text(), url: response.url }))
+            .finally(() => inFlight.delete(dataset));
+        inFlight.set(dataset, task);
+    }
+    return inFlight.get(dataset);
+}
+
 export async function readPublicRecords(dataset) {
-    const response = await getPublicResponse(dataset);
-    return parsePublicRecords(await response.text(), dataset, response.url);
+    const { data, url } = await fetchRecords(dataset);
+    return parsePublicRecords(data, dataset, url);
 }
 
 export function watchPublicRecords(dataset, onRecords, onError) {
-    let lastResponse;
+    let lastResponse, timer;
     let refreshing = false;
-    let reportedError = false;
+    let failures = 0;
+    let lastSuccess = 0;
 
     async function refresh() {
-        if (refreshing || document.hidden) return;
+        if (refreshing) return;
+        clearTimeout(timer);
+        if (document.hidden || !navigator.onLine) return;
+        const age = Date.now() - lastSuccess;
+        if (age < 5000) {
+            timer = setTimeout(refresh, REFRESH_MS - age);
+            return;
+        }
         refreshing = true;
         try {
-            const response = await getPublicResponse(dataset);
-            const data = await response.text();
-            if (lastResponse === data) return;
-            onRecords(parsePublicRecords(data, dataset, response.url));
-            lastResponse = data;
-        } catch (error) {
-            if (lastResponse === undefined && !reportedError) {
-                reportedError = true;
-                onError(error);
+            const { data, url } = await fetchRecords(dataset);
+            if (data !== lastResponse) {
+                onRecords(parsePublicRecords(data, dataset, url));
+                lastResponse = data;
             }
+            lastSuccess = Date.now();
+            failures = 0;
+        } catch (error) {
+            failures++;
+            if (lastResponse === undefined && failures === 1) onError(error);
         } finally {
             refreshing = false;
+            const slow = navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType);
+            const delay = failures ? Math.min(120000, 5000 * 2 ** (failures - 1)) : REFRESH_MS * (slow ? 3 : 1);
+            if (!document.hidden && navigator.onLine) timer = setTimeout(refresh, delay);
         }
     }
-
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('online', refresh);
-    navigator.serviceWorker?.addEventListener('message', event => { if (event.data?.type === 'PUBLIC_SHELL_REFRESHED') refresh(); });
-    window.setInterval(refresh, REFRESH_MS);
+    window.addEventListener('offline', refresh);
+    navigator.serviceWorker?.addEventListener('message', event => {
+        if (event.data?.type === 'PUBLIC_SHELL_REFRESHED') refresh();
+    });
     refresh();
 }

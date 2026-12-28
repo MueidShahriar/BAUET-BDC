@@ -631,16 +631,21 @@ async function getApprovedRequest(req) {
 
 async function markExpiredRequests() {
   const db = getDatabase(getAdminApp());
-  const snapshot = await db.ref('bloodRequests').get();
-  const requests = snapshot.val() || {};
   const now = Date.now();
-  const candidates = Object.entries(requests).filter(([, request]) =>
-    request && ['Pending', 'Verified', 'In Progress'].includes(request.status) && Number(request.requiredAt || 0) < now
-  );
+  // The status index excludes historical requests and their full status logs.
+  const snapshots = await Promise.all(['Pending', 'Verified', 'In Progress'].map(status =>
+    db.ref('bloodRequests').orderByChild('status').equalTo(status).get()
+  ));
+  const candidates = new Map();
+  for (const snapshot of snapshots) {
+    for (const [id, request] of Object.entries(snapshot.val() || {})) {
+      if (request?.requestId && Number(request.requiredAt || 0) < now) candidates.set(id, request);
+    }
+  }
   for (const [, request] of candidates) {
     await changeStatus({ requestId: request.requestId, nextStatus: 'Expired', actorUid: 'system', actorLabel: 'Automatic expiry' });
   }
-  return { expired: candidates.length };
+  return { expired: candidates.size };
 }
 
 async function expireRequests(req) {

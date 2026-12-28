@@ -34,6 +34,7 @@ export function initRecycleBin() {
     if (document.getElementById('admin-recycle-bin') || state.currentUserRole !== 'admin') return;
     const dialog = document.createElement('dialog');
     dialog.id = 'admin-recycle-bin';
+    dialog.className = 'admin-tools-dialog';
     dialog.setAttribute('aria-labelledby', 'bin-title');
     dialog.innerHTML = `<div class="bin-header">
         <h2 id="bin-title"><i class="fa-solid fa-trash-arrow-up" aria-hidden="true"></i> <span data-i18n="recycleBin">${t('recycleBin')}</span></h2>
@@ -123,6 +124,7 @@ export function initRecycleBin() {
     reload.addEventListener('click', load);
     close.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
+        if (dialog.open) return;
         revision++;
         items = [];
         search.value = '';
@@ -141,7 +143,7 @@ export function initRecycleBin() {
         opener.innerHTML = `<i class="fa-solid fa-trash-arrow-up" aria-hidden="true"></i> <span data-i18n="recycleBin">${t('recycleBin')}</span>`;
         opener.addEventListener('click', () => {
             if (state.currentUserRole !== 'admin') return;
-            const placeholder = text('Search by name, ID or type', 'নাম, আইডি বা ধরন দিয়ে খুঁজুন');
+            const placeholder = text('Search deleted records', 'বিনে খুঁজুন');
             search.placeholder = placeholder;
             search.setAttribute('aria-label', placeholder);
             reload.setAttribute('aria-label', text('Refresh', 'রিফ্রেশ'));

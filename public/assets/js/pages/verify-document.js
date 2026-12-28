@@ -1,4 +1,8 @@
 import { donorApi } from '../modules/donor-api.js';
+import('../modules/chatbot.js?v=32')
+    .then(({ initChatbot }) => initChatbot())
+    .catch(error => console.error('Could not initialize the public chatbot:', error));
+
 const form = document.getElementById('verify-form');
 const input = document.getElementById('verify-id');
 const result = document.getElementById('verify-result');

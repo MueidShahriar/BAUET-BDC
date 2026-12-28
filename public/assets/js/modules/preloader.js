@@ -1,9 +1,9 @@
-export async function finishPreloader() {
+export async function finishPreloader(skipLoad = false) {
     const loader = document.getElementById('page-loader');
     if (!loader || loader.dataset.finishing === 'true') return;
 
     loader.dataset.finishing = 'true';
-    if (document.readyState !== 'complete') {
+    if (skipLoad !== true && document.readyState !== 'complete') {
         await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
     }
 
@@ -57,5 +57,8 @@ export function initPreloader({ waitForAuth = false, maxWaitMs = 0 } = {}) {
         finishPreloader();
     } else {
         window.addEventListener('load', finishPreloader, { once: true });
+        // Optional fonts, images and trackers must not keep a rendered public page hidden.
+        const timeout = window.setTimeout(() => finishPreloader(true), 3000);
+        document.addEventListener('preloader:done', () => window.clearTimeout(timeout), { once: true });
     }
 }

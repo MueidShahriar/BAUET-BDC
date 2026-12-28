@@ -1,3 +1,3 @@
-import { initPreloader } from '../modules/preloader.js?v=13';
+import { initPreloader } from '../modules/preloader.js?v=14';
 
 initPreloader();

@@ -160,3 +160,37 @@ test('admin-only archive and recovery: authorization, safe failures, conflicts a
     await restore(final, 404);
     assert.deepEqual((await api('GET')).items, []);
 });
+
+test('error dashboard groups browser and HTTP failures, disallows personal data and requires admin access', async t => {
+    const { registerMonitorRoutes, recordServerError } = require('../error-monitor');
+    const app = express();
+    app.use(express.json());
+    registerMonitorRoutes(app);
+    const server = app.listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const report = body => fetch(base + '/api/diagnostics', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const payload = { kind: 'TypeError', page: 'home', line: 17 };
+    assert.equal((await report({ ...payload, message: 'personal text' })).status, 400);
+    assert.equal((await report({ ...payload, page: 'profile?contact=personal' })).status, 400);
+    assert.equal((await report(payload)).status, 204);
+    assert.equal((await report(payload)).status, 204);
+    const req = { route: { path: '/api/donors/:id' }, originalUrl: '/api/donors/personal?private' };
+    await recordServerError(req, 503);
+    await recordServerError(req, 200);
+    await recordServerError({ originalUrl: '/api/diagnostics' }, 503);
+    const page = base + '/api/admin/errors';
+    assert.equal((await fetch(page)).status, 403);
+    const res = await fetch(page, { headers: { Authorization: 'Bearer root' } });
+    assert.equal(res.status, 200);
+    const { items } = await res.json();
+    assert.equal(items.length, 2);
+    assert.equal(items.find(row => row.source === 'browser').count, 2);
+    assert.equal(items.find(row => row.source === 'api').page, req.route.path);
+    assert.doesNotMatch(JSON.stringify(items), /personal|private/);
+    for (let n = 0; n < 10; n++) assert.equal((await report(payload)).status, 204);
+    assert.equal((await report(payload)).status, 429);
+});

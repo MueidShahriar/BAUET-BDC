@@ -11,7 +11,7 @@ import {
 
 import { firebaseConfig } from "../modules/firebase-config.js";
 import state from "../modules/state.js";
-import { initPreloader } from "../modules/preloader.js?v=13";
+import { initPreloader } from "../modules/preloader.js?v=14";
 import { initHeader, initMobileMenu } from "../modules/header.js?v=24";
 import { initFloatObserver } from "../modules/float-observer.js";
 import { initBackToTop } from "../modules/back-to-top.js?v=11";
@@ -21,7 +21,7 @@ import { initLanguageSystem } from "../modules/language-ui.js?v=10";
 import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
 import { buildDonorIndex, normalizeBloodGroup } from "../modules/utils.js?v=1";
 import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=50";
-import { watchPublicRecords } from "../modules/public-records.js?v=6";
+import { watchPublicRecords } from "../modules/public-records.js?v=7";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);

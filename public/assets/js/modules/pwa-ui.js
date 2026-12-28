@@ -55,13 +55,12 @@ export function initMobileQuickActions() {
 
 function initInstallPrompt() {
     let installEvent = null;
-    window.addEventListener('beforeinstallprompt', (event) => {
-        event.preventDefault();
-        installEvent = event;
-        showNotice({
-            title: 'Install BAUET BDC',
-            detail: 'Open donor search and request tracking faster from your home screen.',
-            actionLabel: 'Install',
+    function showInstallNotice() {
+        const bn = document.documentElement.lang === 'bn';
+        const notice = showNotice({
+            title: bn ? 'বাউয়েট বিডিসি ইনস্টল করুন' : 'Install BAUET BDC',
+            detail: bn ? 'হোম স্ক্রিন থেকে দাতা খুঁজুন ও আবেদনের অবস্থা দেখুন।' : 'Open donor search and request tracking faster from your home screen.',
+            actionLabel: bn ? 'ইনস্টল' : 'Install',
             icon: 'install',
             onAction: async () => {
                 if (!installEvent) return;
@@ -71,6 +70,15 @@ function initInstallPrompt() {
                 createNotice().hidden = true;
             }
         });
+        notice.querySelector('.site-app-notice__close').setAttribute('aria-label', bn ? 'বন্ধ করুন' : 'Dismiss');
+    }
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installEvent = event;
+        if (navigator.onLine) showInstallNotice();
+    });
+    window.addEventListener('languageChanged', () => {
+        if (installEvent && document.querySelector('.site-app-notice[data-kind="install"]:not([hidden])')) showInstallNotice();
     });
     window.addEventListener('appinstalled', () => {
         installEvent = null;
@@ -99,20 +107,22 @@ function initNetworkStatus() {
             if (previouslyOffline) {
                 previouslyOffline = false;
                 requestBackgroundRefresh();
-                showNotice({ title: 'Connection restored', detail: 'Refreshing available information.', icon: 'online' });
+                const bn = document.documentElement.lang === 'bn';
+                showNotice({ title: bn ? 'সংযোগ ফিরে এসেছে' : 'Connection restored',
+                    detail: bn ? 'তথ্য হালনাগাদ হচ্ছে।' : 'Refreshing available information.', icon: 'online' });
                 setTimeout(() => { const current = document.getElementById('site-app-notice'); if (current?.dataset.kind === 'online') current.hidden = true; }, 4000);
             }
             return;
         }
         previouslyOffline = true;
+        const bn = document.documentElement.lang === 'bn';
         requestBackgroundRefresh();
         showNotice({
-            title: 'You are offline',
-            detail: 'Emergency contact and donation guidance remain available.',
-            actionLabel: 'View info',
+            title: bn ? 'ইন্টারনেট সংযোগ নেই' : 'You are offline',
+            detail: bn ? 'আবেদন পাঠাতে আবার সংযোগ দিন।' : 'Reconnect to submit forms. Emergency information is available.',
+            actionLabel: bn ? 'জরুরি তথ্য' : 'View info',
             icon: 'offline',
-            persistent: true,
-            onAction: () => { window.location.href = '/offline.html'; }
+            onAction: () => { window.open('/offline.html', '_blank', 'noopener'); }
         });
     };
     window.addEventListener('online', sync);
@@ -126,6 +136,8 @@ export function offerServiceWorkerUpdate(registration, waitingWorker = registrat
     waitingWorker.postMessage({ type: 'SKIP_WAITING' });
 }
 
+let formEdited = false;
+
 async function registerServiceWorker() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(window.location.protocol)) return;
     if (window.location.pathname.startsWith('/public/')) return;
@@ -136,7 +148,8 @@ async function registerServiceWorker() {
             const nextController = navigator.serviceWorker.controller;
             const updated = controller && nextController && controller !== nextController;
             controller = nextController;
-            if (updated) window.location.reload();
+            // Never discard a form in progress or interrupt an offline visit.
+            if (updated && navigator.onLine && !formEdited) window.location.reload();
         });
 
         offerServiceWorkerUpdate(registration);
@@ -149,13 +162,16 @@ async function registerServiceWorker() {
             });
         });
         if (!navigator.onLine) requestBackgroundRefresh();
-        await registration.update();
+        // register() already checks the worker script for updates.
     } catch (error) {
         console.warn('Service worker registration failed:', error);
     }
 }
 
 export function initPwaExperience() {
+    document.addEventListener('input', event => {
+        if (event.target.closest?.('form')) formEdited = true;
+    }, { capture: true });
     initInstallPrompt();
     initNetworkStatus();
     if (document.readyState === 'complete') registerServiceWorker();

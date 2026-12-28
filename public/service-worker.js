@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v476';
+const CACHE_VERSION = 'v484';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -7,13 +7,12 @@ const PRECACHE_URLS = [
   '/pages/request-blood.html',
   '/pages/donationGuide.html',
   '/offline.html',
+  '/assets/js/offline.js?v=1',
   '/manifest.webmanifest',
   '/image/bauet-bdc-logo.webp',
-  '/assets/css/common.css?v=162',
-  '/assets/css/index.css?v=135',
-  '/assets/css/admin-dashboard.css?v=89',
-  '/assets/css/admin-toast.css?v=1',
-  '/assets/css/home.css?v=23',
+  '/assets/css/common.css?v=163',
+  '/assets/css/index.css?v=134',
+  '/assets/css/home.css?v=25',
   '/assets/css/home-sections.css?v=17',
   '/assets/css/footer.css?v=6',
   '/assets/css/site-navbar.css?v=19',
@@ -21,40 +20,42 @@ const PRECACHE_URLS = [
   '/assets/css/join.css?v=20',
   '/assets/css/location-filters.css?v=1',
   '/assets/js/modules/header.js?v=24',
-  '/assets/js/modules/pwa-ui.js?v=7',
+  '/assets/js/modules/pwa-ui.js?v=8',
   '/assets/js/modules/language-ui.js?v=10',
-  '/assets/js/modules/language-config.js?v=16',
+  '/assets/js/modules/language-config.js?v=17',
   '/assets/js/modules/visitor-tracker.js?v=2',
   '/assets/js/modules/donor-gender.mjs',
   '/assets/js/modules/duplicate-donors.mjs?v=1',
   '/assets/js/modules/image-compression.js?v=1',
   '/assets/js/modules/donor-activity.js?v=3',
   '/assets/js/modules/push-notifications.js?v=1',
-  '/assets/js/pages/admin-progress.js?v=13',
   '/assets/css/tailwind.css?v=2',
   '/assets/css/card-textures.css?v=9',
-  '/assets/css/polish.css?v=8',
-  '/assets/css/pdf-report.css?v=1',
+  '/assets/css/polish.css?v=7',
   '/assets/css/leaderboard.css?v=3',
   '/image/blood-drop.png',
-  '/assets/js/pages/home-preloader.js?v=9',
-  '/assets/js/viewport.js',
-  '/assets/js/app.js?v=166',
+  '/assets/js/pages/home-preloader.js?v=10',
+  '/assets/js/modules/preloader.js?v=14',
+  '/assets/js/modules/public-records.js?v=7',
+  '/assets/js/viewport.js?v=2',
+  '/assets/js/app.js?v=167',
   '/assets/js/modules/bangladesh-locations.js?v=4',
   '/assets/js/modules/join-form.js?v=18',
   '/assets/js/modules/admin-toast.js?v=1',
-  '/assets/js/modules/footer.js?v=5',
+  '/assets/js/modules/footer.js?v=7',
   '/assets/js/modules/feedback.js?v=1',
   '/assets/js/pages/search.js?v=56',
   '/assets/js/pages/join.js?v=43',
-  '/assets/js/modules/chatbot.js?v=24',
+  '/assets/js/modules/chatbot.js?v=32',
+  '/assets/js/modules/committee-api.js?v=2',
+  '/assets/js/modules/committee-data.js?v=4',
   '/assets/js/modules/community-chat.js?v=7',
   '/assets/js/modules/blood-request-api.js?v=4',
-  '/assets/js/modules/chat-intents.js?v=1',
+  '/assets/js/modules/chat-intents.js?v=2',
   '/assets/js/modules/search.js?v=50',
   '/assets/css/request-blood.css?v=8',
   '/assets/js/pages/static-page.js?v=34',
-  '/assets/js/pages/blood-request.js?v=9',
+  '/assets/js/pages/blood-request.js?v=10',
   '/assets/css/donationGuide.css?v=3'
 ];
 
@@ -83,21 +84,44 @@ async function storeResponse(cache, request, response, limit) {
 }
 
 async function navigate(request, url, event) {
-  try {
-    const response = await fetch(request);
-    if (!PRIVATE_PAGE.test(url.pathname) && !url.search && canCache(response)) {
+  const isPrivate = PRIVATE_PAGE.test(url.pathname);
+  const key = url.pathname === '/index.html' ? '/' : url.pathname;
+  const cached = isPrivate ? Promise.resolve(null) : caches.open(RUNTIME_CACHE_NAME)
+    .then(async cache => (await cache.match(key)) || caches.match(key)).catch(() => null);
+  const network = fetch(request);
+  // Update public shells even if a cached page wins the race. Never replay a form
+  // or persist a URL containing a tracking ID, filter or other query data.
+  if (!isPrivate && !url.search) {
+    event.waitUntil(network.then(response => {
+      if (!canCache(response)) return;
       const copy = response.clone();
-      event.waitUntil(caches.open(RUNTIME_CACHE_NAME)
-        .then(cache => storeResponse(cache, request, copy, 90)).catch(() => {}));
-    }
-    return response;
-  } catch (_) {
-    if (!PRIVATE_PAGE.test(url.pathname)) {
-      const key = url.pathname === '/index.html' ? '/' : url.pathname;
-      const cached = await (await caches.open(RUNTIME_CACHE_NAME)).match(key) || await caches.match(key);
-      if (cached) return cached;
+      return caches.open(RUNTIME_CACHE_NAME).then(cache => storeResponse(cache, request, copy, 90));
+    }).catch(() => {}));
+  }
+  let timeout;
+  try {
+    const response = await Promise.race([network,
+      new Promise(resolve => { timeout = setTimeout(() => resolve(null), 3500); })
+    ]);
+    if (response && response.status < 500) return response;
+    const shell = await cached;
+    if (shell) return shell;
+    if (response) return response;
+    // A slow but working connection should still open the signed-in page.
+    // Only an anonymous emergency page is eligible as the final fallback.
+    return await Promise.race([network, new Promise(resolve => {
+      timeout = setTimeout(() => resolve(caches.match('/offline.html')), 8500);
+    })]);
+  } catch {
+    // Database-backed pages require the online SDK; don't strand users on a
+    // perpetual spinner or an unusable form when starting while offline.
+    if (['/pages/donationGuide.html', '/pages/about.html', '/offline.html'].includes(key)) {
+      const info = await cached;
+      if (info) return info;
     }
     return caches.match('/offline.html');
+  } finally {
+    clearTimeout(timeout);
   }
 }
 

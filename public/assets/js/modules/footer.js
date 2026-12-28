@@ -104,3 +104,21 @@ export function initFooter() {
 }
 
 initFooter();
+
+function initPublicChatbot() {
+    const path = window.location.pathname || '';
+    const isAdminRoute = /\/(?:pages\/)?admin(?:-(?:events|recent|members|search|feedback|committee))?\.html$/i.test(path);
+    const isManagedRoute = /\/(?:index\.html)?$/i.test(path)
+        || /\/pages\/(?:profile|leaderboard)\.html$/i.test(path);
+    if (isAdminRoute || isManagedRoute) return;
+
+    const loadChatbot = () => {
+        import('./chatbot.js?v=32')
+            .then(({ initChatbot }) => initChatbot())
+            .catch(error => console.error('Could not initialize the public chatbot:', error));
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(loadChatbot, { timeout: 1500 });
+    else window.setTimeout(loadChatbot, 500);
+}
+
+initPublicChatbot();

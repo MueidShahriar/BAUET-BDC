@@ -204,6 +204,10 @@ async function submitRequest(event) {
         showMessage(validationError);
         return;
     }
+    if (!navigator.onLine) {
+        showMessage(document.documentElement.lang === 'bn' ? 'ইন্টারনেট সংযোগ ফিরলে আবার পাঠান।' : 'Reconnect and submit again. Keep this page open to retain your details.');
+        return;
+    }
     form.dataset.submitting = 'true';
     setSubmitting(true);
     try {

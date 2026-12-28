@@ -1,10 +1,3 @@
-html:has(> body.home-page) {
-    /* Keep the public layout steady while login temporarily locks scrolling. */
-    scrollbar-gutter: stable;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(220, 38, 38, 0.18) rgba(15, 23, 42, 0.04);
-}
-
 .home-page {
     --home-ink: #261920;
     --home-muted: #64575c;
@@ -19,10 +12,6 @@ html:has(> body.home-page) {
         radial-gradient(circle at 92% 28%, rgba(244, 63, 94, 0.065), transparent 28rem),
         linear-gradient(180deg, #fffaf9 0%, #ffffff 42%, #fff8f7 100%);
     color: var(--home-ink);
-}
-
-body.home-page:not(.admin-mode) #fab-wrap {
-    display: none !important;
 }
 
 /* Lift the Home textures without changing their spacing or the shared donor-card finish. */

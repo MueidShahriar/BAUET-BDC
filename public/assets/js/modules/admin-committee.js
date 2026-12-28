@@ -1,4 +1,4 @@
-import { archiveRecord } from './recycle-bin.js?v=1';
+import { archiveRecord } from './recycle-bin.js?v=2';
 import { compressAvatar } from './image-compression.js?v=1';
 import {
     ref, onValue, update, push, get
