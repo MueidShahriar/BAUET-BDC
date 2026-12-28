@@ -74,7 +74,7 @@ export function watchPublicRecords(dataset, onRecords, onError) {
     async function refresh() {
         if (refreshing) return;
         clearTimeout(timer);
-        if (document.hidden || !navigator.onLine) return;
+        if (document.hidden || !navigator.onLine || document.documentElement.hasAttribute('data-maintenance')) return;
         const age = Date.now() - lastSuccess;
         if (age < 5000) {
             timer = setTimeout(refresh, REFRESH_MS - age);
@@ -100,6 +100,7 @@ export function watchPublicRecords(dataset, onRecords, onError) {
         }
     }
     document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('bdc:maintenance-change', refresh);
     window.addEventListener('online', refresh);
     window.addEventListener('offline', refresh);
     navigator.serviceWorker?.addEventListener('message', event => {

@@ -27,7 +27,7 @@ import {
   initLanguageSystem,
   updatePageLanguage,
 } from "./modules/language-ui.js?v=10";
-import { getCurrentLanguage } from "./modules/language-config.js?v=17";
+import { getCurrentLanguage } from "./modules/language-config.js?v=18";
 import { initBackToTop } from "./modules/back-to-top.js?v=11";
 import { initHeader, initMobileMenu, syncAdminNavbar } from "./modules/header.js?v=24";
 import { watchAccountRole } from "./modules/auth.js?v=26";

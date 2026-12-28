@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v484';
+const CACHE_VERSION = 'v485';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -10,7 +10,7 @@ const PRECACHE_URLS = [
   '/assets/js/offline.js?v=1',
   '/manifest.webmanifest',
   '/image/bauet-bdc-logo.webp',
-  '/assets/css/common.css?v=163',
+  '/assets/css/common.css?v=164',
   '/assets/css/index.css?v=134',
   '/assets/css/home.css?v=25',
   '/assets/css/home-sections.css?v=17',
@@ -22,7 +22,7 @@ const PRECACHE_URLS = [
   '/assets/js/modules/header.js?v=24',
   '/assets/js/modules/pwa-ui.js?v=8',
   '/assets/js/modules/language-ui.js?v=10',
-  '/assets/js/modules/language-config.js?v=17',
+  '/assets/js/modules/language-config.js?v=18',
   '/assets/js/modules/visitor-tracker.js?v=2',
   '/assets/js/modules/donor-gender.mjs',
   '/assets/js/modules/duplicate-donors.mjs?v=1',
@@ -36,13 +36,14 @@ const PRECACHE_URLS = [
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=10',
   '/assets/js/modules/preloader.js?v=14',
-  '/assets/js/modules/public-records.js?v=7',
-  '/assets/js/viewport.js?v=2',
-  '/assets/js/app.js?v=167',
+  '/assets/js/modules/public-records.js?v=8',
+  '/assets/js/viewport.js?v=3',
+  '/assets/js/modules/site-status.js?v=1',
+  '/assets/js/app.js?v=168',
   '/assets/js/modules/bangladesh-locations.js?v=4',
   '/assets/js/modules/join-form.js?v=18',
   '/assets/js/modules/admin-toast.js?v=1',
-  '/assets/js/modules/footer.js?v=7',
+  '/assets/js/modules/footer.js?v=8',
   '/assets/js/modules/feedback.js?v=1',
   '/assets/js/pages/search.js?v=56',
   '/assets/js/pages/join.js?v=43',

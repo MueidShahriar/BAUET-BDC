@@ -2177,3 +2177,32 @@ dialog.admin-tools-dialog input::placeholder { color: #625963; opacity: 1; }
 @media(max-width: 690px) {
     #admin-panel .dashboard-tools button { flex: 1 1 auto; padding-inline: .5rem; font-size: .8rem; }
 }
+
+#admin-panel > .admin-dashboard-header:has(.dashboard-tools) { flex-wrap: wrap; }
+#admin-panel .dashboard-tools { justify-content: flex-start; }
+#admin-errors .report-filters {
+    display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem;
+}
+/* Change foreground and background together, not dark text over a fading dark fill. */
+#admin-errors .report-filters button { flex: 1 auto; padding: .45rem .65rem; transition: none; }
+#admin-errors [aria-pressed=true], #admin-site button[type=submit] {
+    color: #fff; background: #902142; border-color: #902142;
+}
+#admin-errors .bin-tools { margin-top: .4rem; }
+#admin-errors .bin-tools p { margin-block: .4rem; }
+#admin-site form { display: grid; gap: .85rem; margin-top: 1rem; }
+#admin-site label { display: block; margin: 0; color: #421f30; font-weight: 700; }
+#admin-site input[type=checkbox] {
+    width: 1.2rem; height: 1.2rem; min-height: 0; margin-right: .4rem;
+    vertical-align: middle; accent-color: #902142;
+}
+#admin-site textarea {
+    display: block; width: 100%; padding: .6rem; border-radius: .65rem; border: 1px solid #b58697;
+    font-weight: 400; margin-top: .3rem; resize: vertical;
+}
+#admin-site small { color: #634957; font-weight: 500; }
+#admin-site [role=status]:empty { margin: 0; }
+@media (max-width: 690px) {
+    #admin-panel .dashboard-tools { width: 100%; }
+    #admin-panel .dashboard-tools .admin-errors-open { flex-basis: 100%; }
+}

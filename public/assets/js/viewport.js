@@ -15,6 +15,9 @@
     const slug = location.pathname.split('/').pop().replace(/\.html$/i, '');
     const page = !slug || slug === 'index' ? 'home' : slug;
     if (!/^(?:home|404|about|admin(?:-committee|-events|-feedback|-members|-recent|-search)?|certificate|committee|donationGuide|donor|donor-card|events|join|leaderboard|pdf|preloader|profile|request-blood|search|verify|visitor-stats)$/.test(page)) return;
+    if (page !== 'preloader') {
+        import('./modules/site-status.js?v=1').then(module => module.startSiteServices(page)).catch(() => {});
+    }
     const reported = new Set();
     function report(kind, line = 0) {
         if (reported.size >= 4 || reported.has(kind) || !navigator.onLine) return;

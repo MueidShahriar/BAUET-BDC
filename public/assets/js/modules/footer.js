@@ -81,7 +81,7 @@ const FOOTER_HTML = () => {
             <p class="footer-copy">
                 <span data-i18n="footerDeveloper">Developed by Md. Mueid Shahriar</span>, CSE-16th, BAUET
             </p>
-            <div class="footer-developer-socials" aria-label="Developer social links">
+            <div class="footer-developer-socials" role="group" aria-label="Developer social links">
                 <a href="https://www.linkedin.com/in/mueid16/" class="social-linkedin" aria-label="Md. Mueid Shahriar on LinkedIn"
                     target="_blank" rel="noopener noreferrer">
                     <i class="fab fa-linkedin-in"></i>

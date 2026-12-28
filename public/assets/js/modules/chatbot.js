@@ -1,6 +1,6 @@
 import state from './state.js';
 import { isDonorActive, isDonorEligible, normalizeBloodGroup, formatPhoneForDisplay } from './utils.js?v=1';
-import { readPublicRecords } from './public-records.js?v=7';
+import { readPublicRecords } from './public-records.js?v=8';
 import { BLOOD_GROUPS, classifyChatIntent, getBloodGroupSlot, hasRequestId } from './chat-intents.js?v=2';
 import { initCommunityChat } from './community-chat.js?v=7';
 import { fetchCommitteeFromServer, committeePhotoUrl } from './committee-api.js?v=2';

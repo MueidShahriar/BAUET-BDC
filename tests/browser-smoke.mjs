@@ -29,9 +29,9 @@ const stubs = {
                 this.emailVerified = true;
             }
         };
-        const auth = {currentUser: user};
+        const auth = {currentUser: location.hash === '#admin-login' ? null : user};
         export const getAuth = () => auth;
-        export const onAuthStateChanged = (a, fn) => {queueMicrotask(() => fn(user)); return () => {};};
+        export const onAuthStateChanged = (a, fn) => {queueMicrotask(() => fn(auth.currentUser)); return () => {};};
         export const EmailAuthProvider = {credential: (email, password) => ({email, password})};
         export async function reauthenticateWithCredential(account, credential) {
             if (credential.email !== account.email || credential.password !== 'fixture-password') {
@@ -67,6 +67,9 @@ const pushRegistrations = [];
 const bloodRequestId = 'BAUET BDC-1234';
 const legacyRequestId = 'BR-20241231-123456ABCD';
 const diagnostics = [];
+const performanceSamples = [];
+const issue = {id:'issue', status:'open', source:'browser', kind:'TypeError', page:'home', count:2, line:17, lastSeen:Date.now()};
+let site = {maintenance:false, announcement:false, en:'', bn:'', revision:0};
 const binActions = [];
 const binItems = [];
 const otpRequests = [];
@@ -88,9 +91,25 @@ const server = createServer(async (req, res) => {
         diagnostics.push(JSON.parse(body));
         return json({ ok: true });
     }
-    if (path === '/api/admin/errors') {
+    if (path === '/api/performance') {
+        let body = '';
+        for await (const chunk of req) body += chunk;
+        performanceSamples.push(JSON.parse(body));
+        return json({ok:true});
+    }
+    if (path === '/api/site-status') return json(site);
+    if (['/api/admin/errors', '/api/admin/errors/issue', '/api/admin/performance', '/api/admin/site-status'].includes(path)) {
         if (req.headers.authorization !== 'Bearer fixture') { res.writeHead(403); return res.end(); }
-        return json({ items: [{ source: 'browser', kind: 'TypeError', page: 'home', count: 2, line: 17, lastSeen: Date.now() }] });
+        if (req.method === 'PUT') {
+            let body = '';
+            for await (const chunk of req) body += chunk;
+            const data = JSON.parse(body);
+            if (path.endsWith('/issue')) issue.status = data.status;
+            if (path.endsWith('/site-status')) site = {...data, revision:site.revision+1};
+        }
+        if (path.endsWith('/site-status')) return json(site);
+        if (path.endsWith('/performance')) return json({ items: [{page:'home', views:3, load:427, fcp:193, ttfb:60}] });
+        return json({ items: [issue] });
     }
     if (path.startsWith('/api/admin/recycle-bin')) {
         let body = '';
@@ -246,6 +265,27 @@ try {
             assert.ok(measured.scroll <= measured.width + 2, `${label} overflow: ${JSON.stringify(measured)}`);
         }
     }
+    const routes = [
+        '/', '/offline.html', '/pages/404.html', '/pages/about.html', '/pages/admin.html',
+        '/pages/admin-committee.html', '/pages/admin-events.html', '/pages/admin-feedback.html',
+        '/pages/admin-members.html', '/pages/admin-recent.html', '/pages/admin-search.html',
+        '/pages/certificate.html', '/pages/committee.html', '/pages/donationGuide.html',
+        '/pages/donor-card.html', '/pages/donor.html', '/pages/events.html', '/pages/join.html',
+        '/pages/leaderboard.html', '/pages/pdf.html', '/pages/preloader.html',
+        '/pages/profile.html?route-audit=1', '/pages/request-blood.html', '/pages/search.html',
+        '/pages/verify.html', '/pages/visitor-stats.html'
+    ];
+
+    if (process.argv.includes('--accessibility')) {
+        const { audit } = await import('./accessibility.mjs');
+        await audit({ cdp, evaluate, waitFor, routes, origin, delay,
+            setSite: changes => { site = { ...site, ...changes, revision:site.revision + 1 }; }
+        });
+        assert.deepEqual(runtimeExceptions, []);
+        assert.deepEqual([...assetErrors], []);
+    } else await runFunctionalChecks();
+
+    async function runFunctionalChecks() {
     await navigate('/pages/profile.html', 'document.querySelector("#donation-timeline")?.children.length === 8 && !document.querySelector("#profile-upgrades").hidden');
     await viewports('Profile');
     async function choosePhoto(selector) {
@@ -426,7 +466,7 @@ try {
     await navigate('/', 'document.querySelector("#chatbot-fab") && !document.body.classList.contains("loading")');
     assert.equal(await evaluate('!!document.querySelector("#admin-panel, .admin-errors-open")'), false);
     assert.ok(await evaluate(`(async () => {
-        const { readPublicRecords } = await import('/assets/js/modules/public-records.js?v=7');
+        const { readPublicRecords } = await import('/assets/js/modules/public-records.js?v=8');
         const [list, chat] = await Promise.all([readPublicRecords('donors?shared'), readPublicRecords('donors?shared')]);
         list[0].fullName = 'local change';
         return chat[0].fullName !== list[0].fullName;
@@ -560,16 +600,6 @@ try {
     }
     // The committee layout check blocks application JavaScript; restore the normal fixture policy for route smoke checks.
     await cdp('Network.setBlockedURLs', { urls: ['https://www.gstatic.com/*','https://fonts.googleapis.com/*','https://fonts.gstatic.com/*','https://www.googletagmanager.com/*','https://www.google-analytics.com/*','https://*.firebaseio.com/*','https://*.googleapis.com/*'] });
-    const routes = [
-        '/', '/offline.html', '/pages/404.html', '/pages/about.html', '/pages/admin.html',
-        '/pages/admin-committee.html', '/pages/admin-events.html', '/pages/admin-feedback.html',
-        '/pages/admin-members.html', '/pages/admin-recent.html', '/pages/admin-search.html',
-        '/pages/certificate.html', '/pages/committee.html', '/pages/donationGuide.html',
-        '/pages/donor-card.html', '/pages/donor.html', '/pages/events.html', '/pages/join.html',
-        '/pages/leaderboard.html', '/pages/pdf.html', '/pages/preloader.html',
-        '/pages/profile.html?route-audit=1', '/pages/request-blood.html', '/pages/search.html',
-        '/pages/verify.html', '/pages/visitor-stats.html'
-    ];
     for (const route of routes) {
         const previousTimeOrigin = await evaluate('performance.timeOrigin');
         await cdp('Page.navigate', { url: origin + route });
@@ -730,7 +760,65 @@ try {
     await waitFor('document.querySelector("#admin-errors li")?.textContent.includes("TypeError")');
     assert.ok(await evaluate('document.querySelector("#admin-errors [role=status]").textContent.includes("Browser: 2")'));
     await viewports('Error dashboard');
+    for (const [action, target] of [['resolved','resolved'], ['open','open'], ['ignored','ignored'], ['open','open']]) {
+        await evaluate('document.querySelector("#admin-errors [data-state=' + action + ']").click()');
+        await waitFor('document.querySelector("#admin-errors [data-refresh]:enabled") && !document.querySelector("#admin-errors [data-id]")');
+        assert.equal(issue.status, target);
+        await evaluate('document.querySelector("#admin-errors [data-view=' + target + ']").click()');
+        await waitFor('!!document.querySelector("#admin-errors [data-id=issue]")');
+    }
+    await evaluate('document.querySelector("#admin-errors [data-view=performance]").click()');
+    await waitFor('document.querySelector("#admin-errors li")?.textContent.includes("427")');
     await evaluate('document.querySelector("#admin-errors [data-close]").click()');
+    async function updateWebsite(maintenance, announcement) {
+        await evaluate('document.querySelector(".admin-site-open").click()');
+        await waitFor('!!document.querySelector("#admin-site[open] form")');
+        await evaluate(`{
+            window.confirm = () => true;
+            const form = document.querySelector('#admin-site form');
+            form.elements.maintenance.checked = ${maintenance};
+            form.elements.announcement.checked = ${announcement};
+            form.elements.en.value = 'Test <b>notice</b>';
+            form.elements.bn.value = 'নতুন ঘোষণা';
+            form.requestSubmit();
+        }`);
+        await waitFor('document.querySelector("#admin-site [role=status]").textContent.startsWith("Saved")');
+        assert.equal(site.maintenance, maintenance);
+        await evaluate('document.querySelector("#admin-site [data-close]").click()');
+    }
+    await updateWebsite(false, true);
+    const script = await cdp('Page.addScriptToEvaluateOnNewDocument', {source:'Math.random = () => 0.1;'});
+    await navigate('/pages/about.html?test=private', '!!document.querySelector("#bdc-notice span") && !document.body.classList.contains("loading")');
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', {identifier:script.identifier});
+    assert.equal(await evaluate('document.querySelector("#bdc-notice span").textContent'), 'Test <b>notice</b>');
+    assert.equal(await evaluate('!!document.querySelector("#bdc-notice b")'), false);
+    await evaluate('document.querySelector("#navbar-language").click()');
+    await waitFor('document.querySelector("#bdc-notice span").textContent === "নতুন ঘোষণা"');
+    await evaluate('document.querySelector("#bdc-notice button").click();document.querySelector("#navbar-language").click()');
+    assert.equal(await evaluate('!!document.querySelector("#bdc-notice")'), false);
+    await navigate('/pages/admin.html', 'document.querySelector(".admin-site-open") && !document.body.classList.contains("loading")');
+    assert.ok(performanceSamples.some(row => row.page === 'about' && row.load >= 0));
+    assert.ok(performanceSamples.every(row => Object.keys(row).every(k => ['page','load','ttfb','lcp','fcp'].includes(k))));
+    await updateWebsite(true, true);
+    await navigate('/', '!!document.querySelector("#bdc-maintenance[open]")');
+    await viewports('Maintenance');
+    assert.equal(await evaluate('document.querySelector("#bdc-maintenance [data-message]").textContent'), 'Test <b>notice</b>');
+    site = {...site, maintenance:false, revision:site.revision+1};
+    await evaluate('document.querySelector("#bdc-maintenance button").click()');
+    await waitFor('!document.querySelector("#bdc-maintenance") && !!document.querySelector("#bdc-notice")');
+    site = {...site, maintenance:true, revision:site.revision+1};
+    await evaluate('window.dispatchEvent(new Event("online"))');
+    await waitFor('!!document.querySelector("#bdc-maintenance[open]")');
+    await evaluate('document.querySelector("#bdc-maintenance a[href*=admin-login]").click()');
+    await waitFor('document.querySelector(".donation-guide-page:not(.loading) #login-modal:not(.hidden)") && !document.querySelector("#bdc-maintenance")');
+    await evaluate(`{
+        window.__fixtureDatabaseData['admins/fixture'] = true;
+        document.querySelector('#login-email').value = 'admin@example.test';
+        document.querySelector('#login-password').value = 'fixture-only';
+        document.querySelector('#login-form').requestSubmit();
+    }`);
+    await waitFor('document.querySelector(".admin-site-open") && !document.body.classList.contains("loading")');
+    await updateWebsite(false, false);
     await navigate('/pages/admin-committee.html', 'document.querySelector(".admin-bin-open") && !document.body.classList.contains("loading")');
     await choosePhoto('#committee-photo-input');
     await waitFor('document.querySelector("#committee-photo-note")?.textContent.startsWith("Ready:")');
@@ -927,8 +1015,9 @@ try {
     assert.equal(saved.donorId, 'BDC-301');
     assert.deepEqual(runtimeExceptions, [], `Uncaught browser exceptions: ${runtimeExceptions.join('; ')}`);
     assert.deepEqual([...assetErrors], []);
-    console.log(`Passed ${routes.length} routes at 5 widths with site headers, BN/EN navigation, chatbot placement, Bengali signup and OTP, blood request retry/tracking, duplicate review, recycle and restore, image compression, scoped reads, diagnostics, offline access, admin actions, PDF controls, document loading, keyboard navigation, push, email and pagination.`);
+    console.log(`Passed ${routes.length} routes at 5 widths with site headers, BN/EN navigation, chatbot placement, Bengali signup and OTP, blood request retry/tracking, duplicate review, recycle and restore, image compression, scoped reads, error triage, performance, announcements, maintenance recovery, offline access, admin actions, PDF controls, document loading, keyboard navigation, push, email and pagination.`);
     if (consoleErrors.length) console.log(`Console error diagnostics (${consoleErrors.length}):\n${consoleErrors.join('\n')}`);
+    }
 } finally {
     socket?.close();
     chrome?.kill();

@@ -2918,3 +2918,50 @@ body:has(#chatbot-toggle[aria-expanded="true"]) .site-app-notice { display: none
 .home-skip-link:focus-visible {
     transform: translateY(0);
 }
+
+/* Site notices are plain text, independent of Firebase sign-in and page loaders. */
+#bdc-notice, #bdc-maintenance {
+    background: #fffafa;
+    border: 1px solid #ebc6cd;
+    border-radius: 1rem;
+    color: #402030;
+    box-shadow: 0 14px 42px #49162924;
+    font: 500 .95rem/1.55 Inter, system-ui, sans-serif;
+    overflow-wrap: anywhere;
+}
+#bdc-notice {
+    position: fixed;
+    inset: calc(var(--header-height, 76px) + .65rem) 0 auto;
+    z-index: 85;
+    margin-inline: auto;
+    width: min(36rem, calc(100% - 2rem));
+    padding: .85rem 3.4rem .85rem 1rem;
+    max-height: 35dvh;
+    overflow-y: auto;
+    border-left: 4px solid #98203f;
+}
+#bdc-notice strong { display: block; color: #821b32; }
+#bdc-notice span, #bdc-maintenance [data-message] { white-space: pre-line; }
+#bdc-notice button {
+    position: absolute; right: .35rem; top: .35rem; width: 44px; height: 44px;
+    border: 0; background: transparent; color: #821b32; font-size: 1.5rem; cursor: pointer;
+}
+#bdc-maintenance {
+    margin: auto;
+    width: min(27rem, calc(100% - 2rem));
+    max-height: 90dvh;
+    padding: clamp(1rem, 4vw, 2rem);
+    text-align: center;
+}
+#bdc-maintenance::backdrop { background: #341928e6; }
+#bdc-maintenance img { margin: 0 auto 1rem; display: block; }
+#bdc-maintenance h1 { font-size: 1.5rem; font-weight: 800; color: #821b32; }
+#bdc-maintenance p { margin: .8rem 0; text-align: center; }
+#bdc-maintenance :is(a, button) {
+    display: inline-flex; justify-content: center; align-items: center;
+    padding: .5rem; min-height: 44px; color: #821b32; font-weight: 700; text-decoration: underline;
+}
+#bdc-maintenance button {
+    width: 100%; background: #901a3b; color: white; border: none; border-radius: .7rem; cursor: pointer; text-decoration: none;
+}
+#bdc-maintenance small { display: block; }

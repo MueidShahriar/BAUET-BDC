@@ -21,7 +21,7 @@ import { initLanguageSystem } from "../modules/language-ui.js?v=10";
 import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
 import { buildDonorIndex, normalizeBloodGroup } from "../modules/utils.js?v=1";
 import { initSearch, runSearch, setSearchLoading } from "../modules/search.js?v=50";
-import { watchPublicRecords } from "../modules/public-records.js?v=7";
+import { watchPublicRecords } from "../modules/public-records.js?v=8";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);

@@ -239,8 +239,19 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 | `npm run dev` / `npm start` | Start the server on `PORT` (default 3000) |
 | `npm run dev:preview` | Start only the API on port 3010, for VS Code Live Preview |
 | `npm test` | Run mocked Firebase integration and API regression tests |
+| `npm run test:rules` | Run the Realtime Database rules against a disposable demo emulator (Firebase CLI and Java 21 required) |
+| `npm run test:a11y` | Check mobile and desktop pages and admin dialogs using axe-core and Chrome |
 | `npm run test:browser` | Run headless Chrome responsive and interaction checks (set `CHROME_BIN` if needed) |
 | `npm run build:css` | Rebuild `public/assets/css/tailwind.css` after changing Tailwind classes |
+
+The [test workflow](.github/workflows/tests.yml) runs these checks on pushes and pull requests. The rules tests use only `demo-bauet-bdc` on `127.0.0.1:9100`, not the default project. Automatic WCAG 2.0/2.1 A and AA checks do not replace keyboard or screen reader testing.
+
+## Site operations
+
+- **Admin Dashboard → Site settings** controls maintenance and announcements independently. Each language supports 280 characters of plain text. Unpublished text is admin-only. A dismissed notice stays hidden for that browser tab until the next revision. Visible pages check once per minute; the API caches settings for up to 15 seconds.
+- Maintenance pauses the public interface, public donor lists, signup, chat and new requests. Admin access, emergency contacts, the donation guide, document verification and the tracking API stay available. Use **Admin login** on the maintenance screen to sign back in. Save with maintenance unchecked to resume. The updated [Realtime Database rules](firebase-rules/realtime-database.rules.json) also pause direct member profile edits and public feedback during maintenance.
+- **Error Dashboard** groups failures over seven UTC calendar days. **Resolve** closes a group until it recurs. **Ignore** keeps recurring errors out of Open until **Reopen**. These actions do not delete reports.
+- **Error Dashboard → Performance** shows per-page mean times over seven UTC days. About 20% of visible visits report available timings at 10 seconds or when the tab is hidden, whichever comes first: first byte (TTFB), first contentful paint (FCP), largest contentful paint observed so far (LCP) and load completion. Missing measurements are excluded, not counted as zero. The payload contains only a page label and milliseconds; the backend keeps daily counts and sums, not browsing histories. Keep `siteSettings`, `sitePerformance` and `siteErrorStates` server-only.
 
 ## Donor upgrades and monitoring
 

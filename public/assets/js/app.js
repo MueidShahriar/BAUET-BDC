@@ -50,7 +50,7 @@ import { initVisitorTracker } from "./modules/visitor-tracker.js?v=2";
 import { initLeaderboardFilters, renderDonorLeaderboard, renderDonorTicker } from "./modules/leaderboard.js?v=12";
 import { showAdminSuccessToast } from "./modules/admin-toast.js?v=1";
 import { watchAdminRoster } from "./modules/admin-roster.js?v=4";
-import { watchPublicRecords } from "./modules/public-records.js?v=7";
+import { watchPublicRecords } from "./modules/public-records.js?v=8";
 
 const app = initializeApp(firebaseConfig);
 const loadAnalytics = () => {
@@ -540,7 +540,7 @@ function callUpdateLogin() {
             loadBloodRequestAdmin();
             recycleTools().then(module => {
                 module.initRecycleBin();
-                if (!adminSection) return import('./modules/error-dashboard.js?v=1').then(({ initErrorDashboard }) => initErrorDashboard());
+                if (!adminSection) return import('./modules/error-dashboard.js?v=2').then(({ initErrorDashboard }) => initErrorDashboard());
             }).catch(error => console.error('Admin tools unavailable:', error));
         } else if (stopAdminDonors || stopAdminRecent || stopAdminFeedback) {
             adminRoster?.stop();

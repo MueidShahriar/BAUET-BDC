@@ -194,3 +194,84 @@ test('error dashboard groups browser and HTTP failures, disallows personal data 
     for (let n = 0; n < 10; n++) assert.equal((await report(payload)).status, 204);
     assert.equal((await report(payload)).status, 429);
 });
+
+async function testApi(t, setup) {
+    const app = express();
+    app.use(express.json());
+    setup(app);
+    const server = app.listen(0, '127.0.0.1');
+    t.after(() => server.close());
+    await once(server, 'listening');
+    return async (path, {method = 'GET', body, admin = false, status = 200} = {}) => {
+        const response = await fetch('http://127.0.0.1:' + server.address().port + '/api/' + path, {
+            method, headers: { 'Content-Type': 'application/json', ...(admin ? { Authorization: 'Bearer root' } : {}) },
+            body: body ? JSON.stringify(body) : undefined
+        });
+        assert.equal(response.status, status, path);
+        return response.headers.get('content-type')?.includes('application/json') ? response.json() : null;
+    };
+}
+
+test('performance reports accept bounded metrics only and aggregate by page over seven days', async t => {
+    const api = await testApi(t, require('../error-monitor').registerMonitorRoutes);
+    const sample = { page: 'home', ttfb: 20, load: 120, fcp: 90 };
+    for (const invalid of [{url:'?private'}, {page:'profile/user'}, {load:120001}, {fcp:-1}, {ttfb:'1'}]) {
+        await api('performance', {method:'POST', body:{...sample,...invalid}, status:400});
+    }
+    for (const body of [sample, {page:'home',ttfb:60,load:240}]) {
+        await api('performance', {method:'POST',body,status:204});
+    }
+    write('sitePerformance/old', {day:0,page:'home',views:100});
+    await api('admin/performance', {status:403});
+    const report = await api('admin/performance', {admin:true});
+    assert.deepEqual(report.items, [{page:'home',views:2,ttfb:40,load:180,fcp:90}]);
+});
+
+test('triage requires an admin; new occurrences reopen resolved errors but keep ignored groups muted', async t => {
+    const api = await testApi(t, require('../error-monitor').registerMonitorRoutes);
+    const item = async () => (await api('admin/errors', {admin:true})).items.find(row => row.page === 'join');
+    const incident = { source:'browser',page:'join',kind:'Startup',day:Math.floor(Date.now()/86400000),count:1,lastSeen:101 };
+    write('siteErrors/join', incident);
+    const {id} = await item();
+    const change = (status, lastSeen, code = 200, admin = true) => api('admin/errors/' + id, {
+        method:'PUT',body:{status,lastSeen},status:code,admin
+    });
+    await change('resolved',101,403,false);
+    await change('bogus',101,400);
+    await change('ignored',99,409);
+    await change('resolved',101);
+    assert.equal((await item()).status,'resolved');
+    write('siteErrors/join',{...incident,lastSeen:102});
+    assert.equal((await item()).status,'open');
+    await change('ignored',102);
+    write('siteErrors/join',{...incident,lastSeen:103});
+    assert.equal((await item()).status,'ignored');
+    await change('open',103);
+    assert.equal((await item()).status,'open');
+});
+
+test('maintenance, private drafts, admin recovery and stale site settings', async t => {
+    const api = await testApi(t, app => {
+        require('../site-settings').registerSiteRoutes(app);
+        app.post('/api/blood-requests', (_req, res) => res.json({ok:true}));
+        app.get('/api/public/donors', (_req, res) => res.json([]));
+        app.get('/api/blood-requests/:id/track', (_req, res) => res.json({ok:true}));
+    });
+    const settings = {maintenance:true,announcement:false,en:'Private draft',bn:'',revision:0};
+    const save = (values,status=200,admin=true) => api('admin/site-status',{method:'PUT',body:values,status,admin});
+    await api('admin/site-status',{status:403});
+    await save(settings,403,false);
+    await save({...settings,announcement:true,en:' '},400);
+    await save({...settings,bn:'a'.repeat(281)},400);
+    await save(settings);
+    await save(settings,409);
+    assert.equal((await api('site-status')).en,'');
+    assert.equal((await api('admin/site-status',{admin:true})).en,settings.en);
+    await api('public/donors',{status:503});
+    await api('blood-requests',{method:'POST',status:503});
+    await api('blood-requests/req/track');
+    await save({...settings,revision:1,maintenance:false,announcement:true,bn:'নতুন ঘোষণা'});
+    assert.equal((await api('site-status')).bn,'নতুন ঘোষণা');
+    await api('public/donors');
+    await api('blood-requests',{method:'POST'});
+});
