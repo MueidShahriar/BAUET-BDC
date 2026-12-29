@@ -86,11 +86,21 @@ function getMemberLastDonationDate(member) {
     return getTextValue(member?.lastDonateDate || lastInfo.lastDonateDate || lastInfo.date, '');
 }
 
+export function hasDonationVerification(d) {
+    const v = d.verification;
+    return Boolean(v?.adminUid && v.donorUid && Number.isSafeInteger(v.at) && v.at > 0 &&
+        v.donorId === normalizeDonorId(d.donorId) && v.date === (d.date || d.donationDate) &&
+        v.bloodGroup === (d.bloodGroup || d.blood) && v.location === d.location);
+}
+
 function renderRecentDonationCardAdmin(d, serial, donorDonationCount) {
     const donationDate = formatDateDisplay(parseDonationDate(d.date || d.donationDate));
     const donorName = getTextValue(d.name || d.donorName || d.fullName, 'Unknown');
     const bloodGroup = getTextValue(d.bloodGroup, '—');
     const donorId = normalizeDonorId(d.donorId) || d.donorId || '';
+    const verified = hasDonationVerification(d);
+    const bn = document.documentElement.lang === 'bn';
+    const action = verified ? (bn ? 'যাচাই সরান' : 'Remove verification') : (bn ? 'রক্তদান যাচাই করুন' : 'Verify donation');
     const phone = formatPhoneForDisplay(getTextValue(d.phone, ''));
     const patientName = getTextValue(d.patientName, '—');
     const patientProblem = getTextValue(d.patientProblem, '—');
@@ -121,6 +131,10 @@ function renderRecentDonationCardAdmin(d, serial, donorDonationCount) {
                     <span><i class="fa-solid fa-weight-scale"></i> ${getTextValue(d.weight, '') ? `${escapeHtml(getTextValue(d.weight))} kg` : '—'}</span>
                 </div>
                 <div class="admin-event-card__meta" style="color:#dc2626;font-weight:700"><span><i class="fa-solid fa-droplet"></i> Donations by donor: ${donorDonationCount ?? 'Not linked'}</span></div>
+                ${donorId ? `<div class="admin-donation-verification">
+                    ${verified ? `<strong><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${bn ? 'যাচাইকৃত' : 'Verified'}</strong>` : ''}
+                    <button type="button" data-verify-donation="${escapeHtml(d.id)}" aria-label="${action}: ${escapeHtml(donorId)}, ${escapeHtml(donationDate)}">${action}</button>
+                </div>` : ''}
                 </div>
                 <div class="recent-patient-info">
                 <div class="admin-event-card__meta" style="color:#dc2626;font-weight:700">

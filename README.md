@@ -211,7 +211,7 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 | `FIREBASE_SERVICE_ACCOUNT` *or* `FIREBASE_PROJECT_ID` + `FIREBASE_CLIENT_EMAIL` + `FIREBASE_PRIVATE_KEY` *or* `GOOGLE_APPLICATION_CREDENTIALS` | Firebase Admin access for the public donor lists, blood requests, committee and chat. Use **one** method. | ✅ Yes |
 | `FIREBASE_DATABASE_URL`, `FIREBASE_STORAGE_BUCKET` | Your Firebase database and storage | ✅ Yes |
 | `FIREBASE_APP_CHECK_SITE_KEY`, `FIREBASE_APP_CHECK_ENFORCED` | reCAPTCHA v3 App Check | ⭐ Recommended |
-| `CRON_SECRET` | Authorizes the scheduled chat cleanup and `POST /api/blood-requests/expire` | For scheduled cleanup |
+| `CRON_SECRET` | Authorizes chat and database cleanup, donor reminders and `POST /api/blood-requests/expire` | For scheduled jobs |
 | `GEMINI_API_KEY` | Turns on the AI assistant | Optional |
 | `EMAILJS_PRIVATE_KEY` | EmailJS server-side access key (keep as a Secret) | Required for strict server-side access |
 | `PORT` | Server port (default `3000`) | Optional |
@@ -229,6 +229,10 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 - For App Check, register your deployed domain with reCAPTCHA v3 and set `FIREBASE_APP_CHECK_SITE_KEY` and `FIREBASE_APP_CHECK_ENFORCED=true`.
 - Request expiry: have your host or Cloud Scheduler call `POST /api/blood-requests/expire` with `Authorization: Bearer <CRON_SECRET>`. The admin dashboard also checks for expired requests when an admin opens it.
 - Public Chat cleanup runs daily through the Vercel cron in [`vercel.json`](vercel.json). It needs `CRON_SECRET` in Vercel's Production environment and the `communityChatMessages.expiresAt` index from the database rules.
+- Database cleanup runs daily at 21:00 UTC (03:00 in Bangladesh). Deploy the updated Realtime Database rules and indexes and set `CRON_SECRET` in production. To preview the next batch without changing data, send `GET /api/maintenance/cleanup?dryRun=1` with `Authorization: Bearer <CRON_SECRET>` from a trusted server. Only a query-free authorized GET applies changes. The response contains counts, not record contents.
+  - Removes expired signup codes and rate limits, plus duplicate-submission markers and abandoned in-progress reservations at least 24 hours old. Completed submission keys remain intact.
+  - Removes read request notices 30 days after closure and obsolete, dismissed sign-in and reminder alerts after 90 days. Keeps unread notices, active requests, current reminder/device markers, donor records, donation history and tracking data.
+  - Each run checks up to 100 rows or user inboxes per collection, rotates through mixed collections and removes at most 100 entries per collection. Larger backlogs drain across runs. Each deletion rechecks the record in a transaction.
 
 </details>
 
@@ -246,6 +250,8 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 
 The [test workflow](.github/workflows/tests.yml) runs these checks on pushes and pull requests. The rules tests use only `demo-bauet-bdc` on `127.0.0.1:9100`, not the default project. Automatic WCAG 2.0/2.1 A and AA checks do not replace keyboard or screen reader testing.
 
+Original logo, avatar and signature PNGs are kept in `design-sources/` outside the Vercel public assets. Use the WebP files in `public/image/` for the site. Admin-only styles load before and after the shared stylesheet (`admin-base.css`, `index.css`, `admin-dashboard.css`); keep shared stylesheet versions aligned with the service worker precache.
+
 ## Site operations
 
 - **Admin Dashboard → Site settings** controls maintenance and announcements independently. Each language supports 280 characters of plain text. Unpublished text is admin-only. A dismissed notice stays hidden for that browser tab until the next revision. Visible pages check once per minute; the API caches settings for up to 15 seconds.
@@ -262,6 +268,8 @@ The [test workflow](.github/workflows/tests.yml) runs these checks on pushes and
 - When offline, the installed service worker can show emergency contacts and the donation guide. Donor search, submission and tracking need a connection. Forms are not queued or automatically submitted after reconnecting.
 - Deploy the updated Realtime Database rules before enabling the profile preferences and alerts. The `donorAlerts` records are readable only by their owner; the issuance and device records are written by the backend.
 - The existing `CRON_SECRET` also authorizes the daily donation reminder endpoint. Reminders are stored as unread profile notifications. Background sync refreshes public offline page shells, not authenticated requests or donor contact information.
+- In **Admin → Recent Donations**, choose **Verify donation** on a record linked to one donor, review the donor, date, blood group and location, then confirm. **Remove verification** revokes the badge without deleting the donation. Editing a donation clears its verification; review it again after saving. Older records start unverified.
+- The **Verified donation** badge appears on the donor's private timeline and on matching Recent Donation Details. It confirms the club reviewed that donation, not the donor's identity, medical eligibility or entire history. The profile checks for updates every minute while visible. A donor's own profile edits cannot issue a badge.
 - Verified certificates require a recorded donation. The QR verifier displays the server-issued document details, not the donor's private contact details. Existing documents without QR codes cannot be verified with the new verifier.
 - `/api/health` checks application reachability and `/api/health?deep=true` also probes Firebase. API logs contain a request ID, route template, status and duration, not request payloads or authentication tokens.
 - The browser tests use isolated local fixtures, not production credentials. Run `TEST_QR_CDN=1 npm run test:browser` to additionally exercise generated QR documents using the existing CDN library.

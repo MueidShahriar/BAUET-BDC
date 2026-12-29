@@ -1,6 +1,6 @@
 import { compressAvatar } from './modules/image-compression.js?v=1';
 import { disconnectPush } from './modules/push-notifications.js?v=1';
-import { initProfileUpgrades } from "./modules/profile-upgrades.js?v=2";
+import { initProfileUpgrades } from "./modules/profile-upgrades.js?v=4";
 import { normalizeDonorGender } from "./modules/donor-gender.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
@@ -40,7 +40,7 @@ import {
   normalizeDonorId,
   formatDateDisplay,
   formatPhoneForDisplay,
-  getDonorEligibilityStatus,
+  getNextEligibleDate,
 } from "./modules/utils.js?v=1";
 
 const app = initializeApp(firebaseConfig);
@@ -114,14 +114,6 @@ function renderRoleBadge(role) {
   roleBadge.querySelector("span").textContent = isAdmin ? "Administrator" : "Member";
 }
 
-// Share of the waiting period already passed, from 0 to 1.
-function getEligibilityProgress(lastDonateDate, eligibleDate) {
-  const start = new Date(`${String(lastDonateDate).slice(0, 10)}T00:00:00`);
-  const end = eligibleDate instanceof Date ? eligibleDate.getTime() : NaN;
-  if (Number.isNaN(start.getTime()) || !Number.isFinite(end) || end <= start.getTime()) return null;
-  return Math.min(1, Math.max(0, (Date.now() - start.getTime()) / (end - start.getTime())));
-}
-
 function updateProfileNavbar(isAdmin) {
   document.body.classList.toggle("admin-mode", isAdmin === true);
   profileAdminSidebar.hidden = isAdmin !== true;
@@ -142,6 +134,8 @@ const toastMsg = document.getElementById("profile-toast-msg");
 // so a service worker still serving an older language file can't show raw keys.
 const PROFILE_TEXT = {
   en: {
+    completion: "Profile completion",
+    gender: "Gender",
     profileSectionPersonal: "Personal & contact",
     profileSectionDonation: "Blood & donation",
     profileSectionCampus: "Campus & location",
@@ -168,6 +162,8 @@ const PROFILE_TEXT = {
     partialSave: "Verification requested, but your other edits were not saved. Retry Save Changes.",
   },
   bn: {
+    completion: "প্রোফাইলের পূর্ণতা",
+    gender: "লিঙ্গ",
     profileSectionPersonal: "ব্যক্তিগত ও যোগাযোগ",
     profileSectionDonation: "রক্ত ও রক্তদান",
     profileSectionCampus: "ক্যাম্পাস ও অবস্থান",
@@ -208,6 +204,10 @@ applyProfileText();
 window.addEventListener("languageChanged", () => {
   updatePageLanguage();
   applyProfileText();
+  if (currentUser) {
+    renderCompletion();
+    renderEligibility(currentDonorData.lastDonateDate);
+  }
 });
 
 initHeader();
@@ -281,28 +281,89 @@ function renderProfilePhoto(photo, name) {
   }
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return "Not recorded";
-  try {
-    const d = new Date(dateStr + "T00:00:00");
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-  } catch {
-    return dateStr;
+// Exclude photos, birth date, notes and donation history: new donors can reach 100%.
+const completionFields = [fFullName, fEmail, fPhone, fGender, fAge, fBloodGroup, fWeight, fLocation, fDepartment, fBatch];
+const nextField = document.getElementById("profile-next-field");
+function renderCompletion() {
+  const bn = getCurrentLanguage() === "bn";
+  const number = value => value.toLocaleString(bn ? "bn-BD" : "en");
+  const missing = completionFields.filter(field => !field.value.trim() || !field.validity.valid);
+  const total = completionFields.length;
+  const filled = total - missing.length;
+  const percent = Math.round(filled * 100 / total);
+  document.getElementById("profile-completion-bar").value = percent;
+  document.getElementById("profile-completion-percent").textContent = number(percent) + "%";
+  document.getElementById("profile-completion-count").textContent = bn
+    ? number(total) + "টির মধ্যে " + number(filled) + "টি পূরণ হয়েছে"
+    : number(filled) + " of " + number(total) + " fields complete";
+  const target = missing[0];
+  nextField.hidden = !target;
+  if (target) {
+    const label = target.labels[0].textContent.trim();
+    nextField.textContent = (bn ? "পূরণ করুন: " : "Next: ") + label + " →";
+    nextField.setAttribute("aria-controls", target.id);
+  } else {
+    nextField.removeAttribute("aria-controls");
+  }
+  document.getElementById("profile-completion").hidden = false;
+}
+profileForm.addEventListener("input", renderCompletion);
+nextField.addEventListener("click", () => {
+  const field = document.getElementById(nextField.getAttribute("aria-controls"));
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView({ block: "center" });
+});
+
+// Count calendar days in the same zone as the scheduled reminder, not 24-hour
+// periods from the viewer's current time. Keep the existing calendar-month rule.
+const dhakaDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Dhaka" });
+const dayMs = 86400000;
+let countdownTimer;
+function donationDate(value) {
+  const iso = String(value || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(iso) ? iso : "";
+}
+
+function formatDate(value) {
+  const iso = donationDate(value);
+  return iso ? iso.split("-").reverse().join("/") : (getCurrentLanguage() === "bn" ? "তথ্য নেই" : "Not recorded");
+}
+
+function renderEligibility(value) {
+  clearTimeout(countdownTimer);
+  const bn = getCurrentLanguage() === "bn";
+  const last = donationDate(value);
+  const today = dhakaDate.format(new Date());
+  const next = last && last <= today ? getNextEligibleDate(last) : null;
+  statLast.textContent = formatDate(last);
+  eligibilityMeter.hidden = statEligibilityDate.hidden = !next;
+  if (!next) {
+    eligibilityTile.dataset.state = "unknown";
+    statEligible.textContent = bn ? "অজানা" : "Unknown";
+    statNextDate.textContent = "";
+    return;
+  }
+
+  const end = Date.UTC(next.getFullYear(), next.getMonth(), next.getDate());
+  const days = Math.max(0, (end - Date.parse(today)) / dayMs);
+  const duration = (end - Date.parse(last)) / dayMs;
+  eligibilityTile.dataset.state = days ? "waiting" : "eligible";
+  statEligible.textContent = days
+    ? (bn ? days.toLocaleString("bn-BD") + " দিন বাকি" : days + (days === 1 ? " day left" : " days left"))
+    : (bn ? "অপেক্ষার সময় শেষ" : "Wait complete");
+  statEligibilityDate.hidden = !days;
+  statNextDate.textContent = days ? formatDateDisplay(next) : "";
+  eligibilityBar.style.width = (100 * (duration - days) / duration) + "%";
+  if (days) {
+    const midnight = Date.parse(today + "T00:00:00+06:00") + dayMs;
+    countdownTimer = setTimeout(() => renderEligibility(value), Math.max(1, midnight - Date.now()));
   }
 }
-
-function isDonorEligible(lastDonateDate) {
-  const status = getDonorEligibilityStatus(lastDonateDate);
-  if (!status) return "Unknown";
-  if (status.isEligible) return "Eligible";
-  return "Waiting";
-}
-
-function getEligibleDate(lastDonateDate) {
-  const status = getDonorEligibilityStatus(lastDonateDate);
-  return status ? formatDateDisplay(status.eligibleDate) : "No donation date";
-}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && currentUser) renderEligibility(currentDonorData.lastDonateDate);
+});
 
 function populateProfile(data, email) {
   const name = data.fullName || "Donor";
@@ -322,27 +383,7 @@ function populateProfile(data, email) {
   if (displayDonorId)
     displayDonorId.textContent =
       normalizeDonorId(data.donorId) || data.donorId || "—";
-  if (statLast) statLast.textContent = formatDate(data.lastDonateDate);
-
-  if (statEligible) {
-    const elig = isDonorEligible(data.lastDonateDate);
-
-    statEligible.textContent = elig;
-
-    if (statEligibilityDate && statNextDate) {
-      const waiting = elig === "Waiting";
-      statEligibilityDate.hidden = !waiting;
-      statNextDate.textContent = waiting ? getEligibleDate(data.lastDonateDate) : "";
-    }
-
-    if (eligibilityTile) eligibilityTile.dataset.state = elig.toLowerCase();
-    if (eligibilityMeter && eligibilityBar) {
-      const status = getDonorEligibilityStatus(data.lastDonateDate);
-      const progress = status ? getEligibilityProgress(data.lastDonateDate, status.eligibleDate) : null;
-      eligibilityMeter.hidden = progress === null;
-      eligibilityBar.style.width = `${Math.round((progress ?? 0) * 100)}%`;
-    }
-  }
+  renderEligibility(data.lastDonateDate);
 
   if (statDonations) {
     const count = getDonationCountForDonor(
@@ -391,6 +432,7 @@ function populateProfile(data, email) {
   fAge.value = Number.isInteger(age) && age > 0 ? age : "";
   fWeight.value = Number.isFinite(weight) && weight >= 0.1 ? weight : "";
 
+  renderCompletion();
   if (fNotes) fNotes.value = data.notes || "";
   const hasRecent = Boolean(
     recentInfo && Object.keys(recentInfo).some((key) => recentInfo[key]),
@@ -520,6 +562,7 @@ const authTimeout = window.setTimeout(showProfileLoadError, 4500);
 onAuthStateChanged(auth, (user) => {
   window.clearTimeout(authTimeout);
   stopProfileLoad?.();
+  clearTimeout(countdownTimer);
   if (user !== currentUser) {
     emailChangeModal.close();
     emailChangeForm.reset();
@@ -650,7 +693,10 @@ async function refreshLoginEmail(user) {
       state.currentUserProfile.email = user.email;
     }
     displayEmail.textContent = user.email;
-    if (fEmail.value === previous) fEmail.value = user.email;
+    if (fEmail.value === previous) {
+      fEmail.value = user.email;
+      renderCompletion();
+    }
     if (pending) {
       sessionStorage.removeItem("bdc-email-change");
       setEmailStatus("emailUpdated");
@@ -878,7 +924,7 @@ certBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showCertificateModal } = await import("./modules/certificate.js?v=15");
+    const { showCertificateModal } = await import("./modules/certificate.js?v=16");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",
@@ -901,7 +947,7 @@ donorCardBtn?.addEventListener("click", async () => {
     return;
   }
   try {
-    const { showDonorCardModal } = await import("./modules/certificate.js?v=15");
+    const { showDonorCardModal } = await import("./modules/certificate.js?v=16");
     const donorData = {
       ...currentDonorData,
       fullName: fFullName?.value || "",

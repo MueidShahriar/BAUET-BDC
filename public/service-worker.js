@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v485';
+const CACHE_VERSION = 'v488';
 const STATIC_CACHE_NAME = `bdc-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `bdc-runtime-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
@@ -11,7 +11,7 @@ const PRECACHE_URLS = [
   '/manifest.webmanifest',
   '/image/bauet-bdc-logo.webp',
   '/assets/css/common.css?v=164',
-  '/assets/css/index.css?v=134',
+  '/assets/css/index.css?v=136',
   '/assets/css/home.css?v=25',
   '/assets/css/home-sections.css?v=17',
   '/assets/css/footer.css?v=6',
@@ -31,7 +31,7 @@ const PRECACHE_URLS = [
   '/assets/js/modules/push-notifications.js?v=1',
   '/assets/css/tailwind.css?v=2',
   '/assets/css/card-textures.css?v=9',
-  '/assets/css/polish.css?v=7',
+  '/assets/css/polish.css?v=8',
   '/assets/css/leaderboard.css?v=3',
   '/image/blood-drop.png',
   '/assets/js/pages/home-preloader.js?v=10',
@@ -39,7 +39,7 @@ const PRECACHE_URLS = [
   '/assets/js/modules/public-records.js?v=8',
   '/assets/js/viewport.js?v=3',
   '/assets/js/modules/site-status.js?v=1',
-  '/assets/js/app.js?v=168',
+  '/assets/js/app.js?v=169',
   '/assets/js/modules/bangladesh-locations.js?v=4',
   '/assets/js/modules/join-form.js?v=18',
   '/assets/js/modules/admin-toast.js?v=1',

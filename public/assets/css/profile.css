@@ -1574,3 +1574,81 @@ textarea.pf-input {
   #profile-upgrades { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
   #profile-upgrades > section:last-child { grid-column: 1 / -1; }
 }
+
+/* Compact progress summaries within Edit Profile and Achievements. */
+.profile-progress {
+    margin: 0 0 1rem;
+    padding: .85rem 1rem;
+    border: 1px solid #f8d9df;
+    border-radius: .9rem;
+    background: linear-gradient(110deg, #fff5f6, #fffafb);
+    color: var(--profile-ink);
+    font-size: .875rem;
+}
+.profile-progress[hidden],
+.profile-loading-skeleton .profile-progress,
+.profile-loading-skeleton #profile-upgrades { display: none; }
+.profile-progress-heading,
+.profile-progress-detail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem .7rem;
+    margin: 0;
+}
+.profile-progress-heading label { margin: 0; font-weight: 700; }
+.profile-progress-heading strong {
+    color: #a52547;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.profile-progress progress {
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: .45rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 1rem;
+    background: #f5dce2;
+    margin: .55rem 0;
+    accent-color: #be123c;
+}
+.profile-progress progress::-webkit-progress-bar { background: #f5dce2; }
+.profile-progress progress::-webkit-progress-value { border-radius: 1rem; background: linear-gradient(90deg, #be123c, #f43f5e); }
+.profile-progress progress::-moz-progress-bar { border-radius: 1rem; background: linear-gradient(90deg, #be123c, #f43f5e); }
+.profile-progress-detail { font-size: .8rem; color: #655561; }
+#profile-next-field {
+    min-height: 2rem;
+    color: #a52547;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+#profile-next-field:focus-visible { outline: 2px solid #a52547; outline-offset: 2px; }
+.profile-editor .pf-input { scroll-margin-top: calc(var(--header-height, 4rem) + 1rem); }
+.donor-achievement.next { border: 1px dashed #be123c; background: #fff; color: #9f1239; }
+
+.donation-badge-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem .65rem;
+}
+.verified-donation {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .22rem .55rem;
+    border: 1px solid #a7e5c6;
+    border-radius: 999px;
+    background: #edfbf4;
+    color: #08633d;
+    font-size: .73rem;
+    line-height: 1.35;
+    font-weight: 700;
+}
+.verified-donation[hidden],
+.profile-loading-skeleton .verified-donation { display: none; }
+.donor-timeline li > div { min-width: 0; }

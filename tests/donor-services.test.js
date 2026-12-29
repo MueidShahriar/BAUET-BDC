@@ -106,9 +106,17 @@ test('private history, idempotent reminders, device alerts, document verificatio
         assert.equal((await call('/api/donor/push', 'member-1', { subscription: { ...subscription, endpoint: 'https://example.org/invalid' } })).status, 400);
         for (let i = 0; i < 2; i++) assert.equal((await call('/api/donor/push', 'member-1', { subscription })).data.enabled, true);
         assert.equal(Object.keys(data.webPush.subscriptions.member).length, 1);
+        const proof = { adminUid: 'reviewer', donorUid: 'member', donorId: 'BDC-301',
+            date: '2020-10-31', bloodGroup: 'A+', location: 'Campus', at: Date.now() };
+        Object.assign(data.recentDonations.a, { bloodGroup: 'A+', verification: proof });
+        Object.assign(data.recentDonations.b, { bloodGroup: 'A+', location: 'Campus', verification: proof });
+        data.donors.member.verified = true;
         const history = await call('/api/donor/history', 'member-1');
         assert.equal(history.status, 200);
         assert.equal(history.data.records.length, 2);
+        assert.deepEqual(history.data.records.map(entry => entry.verified), [true, false]);
+        assert.doesNotMatch(JSON.stringify(history.data), /reviewer|donorUid|adminUid|verification/);
+        assert.doesNotMatch(JSON.stringify((await call('/api/public/recent-donations')).data), /reviewer|donorUid|adminUid|verification/);
         await call('/api/donor/reminder', 'member-1', {});
         await call('/api/donor/reminder', 'member-1', {});
         assert.equal(Object.keys(data.donorAlerts.member).length, 1);

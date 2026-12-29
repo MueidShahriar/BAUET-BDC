@@ -1,6 +1,7 @@
 {
   "crons": [
     { "path": "/api/community-chat/purge-expired", "schedule": "0 20 * * *" },
+    { "path": "/api/maintenance/cleanup", "schedule": "0 21 * * *" },
     { "path": "/api/donor/reminders/run", "schedule": "0 1 * * *" }
   ],
   "headers": [

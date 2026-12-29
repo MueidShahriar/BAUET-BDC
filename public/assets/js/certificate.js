@@ -3,7 +3,7 @@ import { loadJsPdf } from './modules/pdf-report.js?v=2';
 import { t } from './language-ui.js';
 
 function getSignatureImagePath() {
-    return window.location.pathname.includes('/pages/') ? '../image/sign.png' : 'image/sign.png';
+    return window.location.pathname.includes('/pages/') ? '../image/sign.webp' : 'image/sign.webp';
 }
 
 export function generateCertificate(donorData) {

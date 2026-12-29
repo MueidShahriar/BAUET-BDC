@@ -12,7 +12,7 @@ import {
 
 const logoUrl = new URL('../../../image/bauet-bdc-logo.webp', import.meta.url).href;
 const certificateLogoUrl = new URL('../../../image/bauet-bdc-report-logo.webp', import.meta.url).href;
-const signatureUrl = new URL('../../../image/sign.png', import.meta.url).href;
+const signatureUrl = new URL('../../../image/sign.webp', import.meta.url).href;
 const donorCardMotto = 'Donate Blood, Save Live';
 const SANS = 'Inter, "Segoe UI", Arial, sans-serif';
 const SCRIPT = '"Dancing Script", "Brush Script MT", "Segoe Script", cursive';

@@ -5,7 +5,7 @@ import {
     signOut, onAuthStateChanged, sendPasswordResetEmail, deleteUser
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-    getDatabase, ref, push, set, onValue, update, query, orderByChild, equalTo, runTransaction
+    getDatabase, ref, push, set, onValue, update, query, orderByChild, equalTo, runTransaction, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "./modules/firebase-config.js";
@@ -28,7 +28,7 @@ import { setCountTarget, initStatsCounter } from "./modules/stats-counter.js?v=3
 import {
     refreshDashboardCharts,
     setupStatsVisibilityObserver, initDashboardRefreshTimer
-} from "./modules/dashboard.js?v=14";
+} from "./modules/dashboard.js?v=15";
 import { renderPublicEvents, initEventControls } from "./modules/events-render.js?v=1";
 import {
     renderRecentDonorsCarousel, setRecentLoading, initCarousel
@@ -41,8 +41,8 @@ import {
     renderAdminMembersList, renderAdminEventsList,
     clearAdminEventForm, clearAdminRecentDonorForm, clearAdminMemberForm,
     applyAdminMemberSearchFilters, resetAdminMemberSearchFilters, initAdminTabs,
-    renderAdminRecentDonationsList, renderAdminFeedbackList
-} from "./modules/admin.js?v=27";
+    renderAdminRecentDonationsList, renderAdminFeedbackList, hasDonationVerification
+} from "./modules/admin.js?v=28";
 import { updateLoginButtonState, initAuth } from "./modules/auth.js?v=27";
 import { initJoinForm } from "./modules/join-form.js?v=18";
 import { normalizeDonorGender } from "./modules/donor-gender.mjs";
@@ -361,6 +361,54 @@ const deleteEvent = id => confirmArchive('events', id, 'Event');
 const deleteMember = id => confirmArchive('members', id, 'Member');
 const deleteRecentDonation = id => confirmArchive('donations', id, 'Donation');
 const deleteFeedback = id => confirmArchive('feedback', id, 'Feedback');
+
+function confirmDonationVerification(record) {
+    const adminUid = state.currentUser?.uid;
+    if (!record || !adminUid || state.currentUserRole !== 'admin') return;
+    const bn = document.documentElement.lang === 'bn';
+    const revoke = hasDonationVerification(record);
+    const donorId = normalizeDonorId(record.donorId);
+    const matches = state.donorsList.filter(donor => donor.donorId === donorId);
+    const date = record.date || record.donationDate;
+    const bloodGroup = record.bloodGroup || record.blood;
+    const location = record.location;
+    const title = revoke ? (bn ? 'যাচাই সরাবেন?' : 'Remove verification?') : (bn ? 'রক্তদান যাচাই করবেন?' : 'Verify donation?');
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Dhaka' }).format(new Date());
+    if (!revoke && (!donorId || matches.length !== 1 || !bloodGroup || !location ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
+        !new Date(date).toISOString().startsWith(date) || date > today)) {
+        showModalMessage('success-modal', bn ? 'সঠিক সদস্য আইডি, তারিখ, রক্তের গ্রুপ ও স্থান নিশ্চিত করুন।'
+            : 'Check that the ID matches one registered donor and the donation has a valid date, blood group and location.', title);
+        return;
+    }
+    const details = [donorId, matches[0]?.fullName || record.name, date, bloodGroup, location].filter(Boolean);
+    attachConfirmHandler(async () => {
+        const modal = document.getElementById('delete-confirm-modal');
+        const button = document.getElementById('delete-confirm');
+        button.disabled = true;
+        try {
+            // The admin list is subscribed to this record. Abort on removal or a concurrent edit.
+            const result = await runTransaction(ref(database, 'recentDonations/' + record.id), current => {
+                if (!current || normalizeDonorId(current.donorId) !== donorId ||
+                    (current.date || current.donationDate) !== date || (current.bloodGroup || current.blood) !== bloodGroup ||
+                    current.location !== location || current.verification?.at !== record.verification?.at) return;
+                return { ...current, verification: revoke ? null : {
+                    adminUid, at: serverTimestamp(), donorUid: matches[0].id, donorId, date, bloodGroup, location
+                } };
+            }, { applyLocally: false });
+            if (!result.committed) throw new Error('Donation changed');
+            closeModal(modal);
+            showAdminSuccessToast(revoke ? (bn ? 'যাচাই সরানো হয়েছে।' : 'Verification removed.')
+                : (bn ? 'রক্তদান যাচাই হয়েছে।' : 'Donation verified.'));
+        } catch {
+            closeModal(modal);
+            showModalMessage('success-modal', bn ? 'তথ্যটি আবার দেখে চেষ্টা করুন।' : 'Could not save verification. Review the latest record and try again.', title);
+        } finally { button.disabled = false; }
+    }, {
+        title, message: details.join(' · '),
+        confirmText: revoke ? (bn ? 'সরান' : 'Remove') : (bn ? 'যাচাই করুন' : 'Verify')
+    });
+}
 
 function toggleMemberStatus(memberId, memberData) {
     if (!state.currentUser || state.currentUserRole !== 'admin') {
@@ -935,7 +983,10 @@ function initContactScroll() {
 function initPage() {
     runInitStep('header', () => initHeader());
     runInitStep('language system', () => initLanguageSystem());
-    window.addEventListener('languageChanged', () => callUpdateLogin());
+    window.addEventListener('languageChanged', () => {
+        callUpdateLogin();
+        if (isAdminRoute) scheduleAdminListRender('recent');
+    });
 
     const successModal      = document.getElementById('success-modal');
     const loginModal         = document.getElementById('login-modal');
@@ -986,6 +1037,10 @@ function initPage() {
     document.getElementById('clear-event-btn')?.addEventListener('click', clearAdminEventForm);
 
     const adminRecentDonorForm = document.getElementById('admin-recent-donor-form');
+    document.getElementById('admin-recent-donations-list')?.addEventListener('click', event => {
+        const id = event.target.closest('[data-verify-donation]')?.dataset.verifyDonation;
+        if (id) confirmDonationVerification(state.recentDonationsList.find(record => record.id === id));
+    });
     adminRecentDonorForm?.addEventListener('submit', ev => {
         ev.preventDefault();
         if (!state.currentUser || state.currentUserRole !== 'admin') return;
@@ -1043,7 +1098,7 @@ function initPage() {
         } : null;
         if (editId) {
             
-            update(ref(database, 'recentDonations/' + editId), donorData)
+            update(ref(database, 'recentDonations/' + editId), { ...donorData, verification: null })
                 .then(() => {
                     if (matchedDonor && donorProfileUpdates) {
                         update(ref(database, 'donors/' + matchedDonor.id), donorProfileUpdates)
