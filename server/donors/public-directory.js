@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp } = require('../core/firebase');
+const { normalizeId } = require('./donor-services');
 
 const publicDonorFields = [
   'donorId', 'fullName', 'name', 'bloodGroup', 'blood', 'blood_group', 'location', 'area', 'address',
@@ -55,16 +56,24 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
         // The Vercel CommonJS runtime cannot require an ES module directly.
         const { normalizeDonorGender } = await import('../../public/assets/js/features/donors/donor-gender.mjs');
         const db = getDatabase(getAdminApp());
-        const [snapshot, flags] = await Promise.all([
+        const [snapshot, flags, history] = await Promise.all([
           db.ref(databasePath).get(),
-          databasePath === 'donors' ? db.ref('admins').get() : null
+          databasePath === 'donors' ? db.ref('admins').get() : null,
+          databasePath === 'donors' ? db.ref('recentDonations').get() : null
         ]);
         const admins = flags?.val();
+        // Match Member Management: recorded donations take precedence over a
+        // legacy profile total. Count once per refresh, not once per donor.
+        const counts = new Map();
+        for (const entry of Object.values(history?.val() || {})) {
+          const id = normalizeId(entry?.donorId);
+          if (id) counts.set(id, (counts.get(id) || 0) + 1);
+        }
         const records = Object.entries(snapshot.val() || {})
           .filter(([, record]) => record && typeof record === 'object' && !Array.isArray(record))
           .map(([key, record]) => {
             if (record.gender) record.gender = normalizeDonorGender(record.gender);
-            return project(record, key, admins?.[key] === true);
+            return project(record, key, admins?.[key] === true, counts);
           });
         expiresAt = Date.now() + 15000;
         return records;
@@ -125,8 +134,11 @@ function registerDirectoryRoutes(app) {
     }
   });
 
-  app.get('/api/public/donors', servePublicRecords('donors', (donor, key, adminFlag) => {
+  app.get('/api/public/donors', servePublicRecords('donors', (donor, key, adminFlag, counts) => {
     const record = pickPublicFields(donor, publicDonorFields);
+    const legacyTotal = Number(donor.totalDonations);
+    record.donationCount = counts.get(normalizeId(donor.donorId || donor.rawDonorId)) ||
+      (Number.isFinite(legacyTotal) && legacyTotal > 0 ? Math.floor(legacyTotal) : 0);
     // Both admin tiers use the same public mark. Never publish UIDs or the private roster.
     if (donor.role === 'admin' || adminFlag) record.isVerifiedAdmin = true;
     if (record.profilePhoto) record.profilePhoto = getPublicPhotoUrl(record.profilePhoto, key);

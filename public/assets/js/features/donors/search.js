@@ -63,7 +63,7 @@ function getEligibilityMeta(lastDonateDate) {
 
 function renderDonorCard(d, isAdminSearch) {
     const verifiedAdmin = isAdminSearch ? isAdministratorProfile(d) : d.isVerifiedAdmin === true;
-    const donationCount = isAdminSearch ? getDonationCountForDonor(d, state.recentDonationsList || []) : d.totalDonations;
+    const donationCount = isAdminSearch ? getDonationCountForDonor(d, state.recentDonationsList || []) : d.donationCount;
     const achievementBadge = verifiedAdmin ? '' : earnedBadgeIcons(donationCount);
     const isInactive = !isDonorActive(d);
     const unavailable = d.availableForDonation === false;

@@ -156,7 +156,13 @@ test('private history, idempotent reminders, device alerts, document verificatio
         data.donors.paused.role = 'admin';
         data.superAdmins = { paused: true };
         data.admins = { localized: true };
+        data.donors.member.totalDonations = 40;
+        data.donors.member.donationCount = 50; // Ignore donor-written badge counts.
+        data.donors.hidden.totalDonations = 3; // One recorded donation, not three.
         const directory = (await call('/api/public/donors')).data;
+        assert.equal(directory[0].donationCount, 2);
+        assert.equal(directory[1].donationCount, 1);
+        assert.equal(directory[2].donationCount, 0);
         assert.deepEqual(directory.map(donor => donor.isVerifiedAdmin === true), [false, true, true, true]);
         assert.ok(directory.every(record => !('uid' in record || 'role' in record || 'superAdmin' in record)));
         const page = await call('/api/public/donors?limit=2&offset=1');

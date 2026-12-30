@@ -10,7 +10,9 @@ import { spawn } from 'node:child_process';
 // sign into, write to or require credentials for the production Firebase project.
 const donor = { uid: 'fixture', email: 'fixture@example.test', fullName: 'Fixture Donor', donorId: 'BDC-301', role: 'member', gender: 'Male', bloodGroup: 'A+', phone: '01700000000', location: 'Campus', lastDonateDate: '2024-06-01', totalDonations: 10 };
 const history = Array.from({ length: 10 }, (_, i) => ({ donorId: donor.donorId, date: `2024-${String(i + 1).padStart(2, '0')}-01`, location: 'Campus', bloodGroup: 'A+' }));
-const donors = Array.from({ length: 45 }, (_, i) => ({ ...donor, donorId: `BDC-${301 + i}`, fullName: `Fixture Donor ${i + 1}`, availableForDonation: i !== 0 }));
+const donors = Array.from({ length: 45 }, (_, i) => ({ ...donor, donationCount: 10, donorId: `BDC-${301 + i}`, fullName: `Fixture Donor ${i + 1}`, availableForDonation: i !== 0 }));
+donors.at(-3).totalDonations = 3;
+donors.at(-3).donationCount = 1;
 const documentId = 'a'.repeat(36);
 donors.at(-1).isVerifiedAdmin = true;
 donors.at(-2).isVerifiedAdmin = true;
@@ -638,6 +640,13 @@ try {
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
     await viewports('Search');
+    assert.ok(await evaluate(`(() => {
+        const card = [...document.querySelectorAll('#search-results .donor-card')].find(card => card.querySelector('.donor-card__name-text').textContent === 'Fixture Donor 43');
+        const badge = card.querySelector('.profile-earned-badge');
+        return badge.dataset.milestone === '1' && !!badge.querySelector('.fa-droplet') &&
+            !card.querySelector('.fa-star') &&
+            getComputedStyle(card.querySelector('.donor-achievement-avatar')).outlineColor === 'rgb(225, 29, 72)';
+    })()`));
     assert.ok(await evaluate(`[...document.querySelectorAll("#search-results .donor-card")].every(card =>
         card.querySelector(".admin-verified-badge") ? !card.querySelector(".profile-earned-badge") :
         card.querySelectorAll(".profile-earned-badge").length === 1)`));
