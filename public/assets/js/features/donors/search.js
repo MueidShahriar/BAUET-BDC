@@ -1,0 +1,403 @@
+import state from '../../core/state.js';
+import { adminVerificationBadge } from '../admin/admin-verification.js?v=1';
+import { isAdministratorProfile } from '../admin/roles.js';
+import { normalizeBloodGroup, getDonorIdNumber, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from '../../shared/utils.js?v=1';
+import { getDistrictSearchAliases, normalizeLocationText, populateDistrictSuggestions, populateUpazilaSuggestions } from '../../shared/bangladesh-locations.js?v=4';
+
+function getContactHref() {
+    const path = window.location.pathname || '';
+    const indexHref = path.includes('/pages/') ? '../index.html' : 'index.html';
+    return `${indexHref}#contact`;
+}
+
+function formatDate(value, fallback = 'Not recorded yet') {
+    if (!value) return fallback;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return fallback;
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+function normalizePhone(value) {
+    const digits = String(value || '').replace(/\D/g, '');
+    return digits.replace(/^880(?=1\d{9})/, '0');
+}
+
+function requestBloodHref(bloodGroup = '') {
+    const page = window.location.pathname.includes('/pages/') ? 'request-blood.html' : 'pages/request-blood.html';
+    return bloodGroup ? `${page}?bloodGroup=${encodeURIComponent(bloodGroup)}` : page;
+}
+
+function emptySearchState(message = 'No donors found.') {
+    return `<div class="search-empty-state">
+        <span aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
+        <div><strong>${escapeHtml(message)}</strong><p>Submit a secure request so the club can coordinate with matching donors.</p></div>
+        <a class="ui-button" href="${requestBloodHref()}"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Submit blood request</a>
+    </div>`;
+}
+
+function getEligibilityMeta(lastDonateDate) {
+    const eligibility = getDonorEligibilityStatus(lastDonateDate);
+
+    if (!eligibility) {
+        return {
+            className: 'donor-status-indicator--unknown',
+            tooltip: 'Last donation date is not recorded yet.'
+        };
+    }
+
+    if (eligibility.isEligible) {
+        return {
+            className: 'donor-status-indicator--eligible',
+            tooltip: `Eligible to donate. Last donation: ${formatDate(lastDonateDate)}.`
+        };
+    }
+
+    return {
+        className: 'donor-status-indicator--waiting',
+        tooltip: `Not eligible yet. Eligible again on ${formatDate(eligibility.eligibleDate)}.`
+    };
+}
+
+function renderDonorCard(d, isAdminSearch) {
+    const verifiedAdmin = isAdminSearch ? isAdministratorProfile(d) : d.isVerifiedAdmin === true;
+    const isInactive = !isDonorActive(d);
+    const unavailable = d.availableForDonation === false;
+    const hideInactiveContact = (isInactive || unavailable) && !isAdminSearch;
+    const lastDate = formatDate(d.lastDonateDate, '-');
+    const donorName = getTextValue(d.fullName || d.name, 'Unknown Donor');
+    const bloodGroup = getTextValue(d.bloodGroup, '—');
+    const location = getTextValue(d.location, '—');
+    const rawPhone = getTextValue(d.phone, '—');
+    const phone = formatPhoneForDisplay(rawPhone);
+    const phoneNumber = rawPhone.replace(/[^+\d]/g, '');
+    const contactNote = unavailable && !isAdminSearch ? 'Temporarily unavailable · Contact Admin' : hideInactiveContact ? 'Contact Admin' : getTextValue(d.publicComment, 'Contact Admin');
+    const eligibility = unavailable ? { className: 'donor-status-indicator--unknown', tooltip: 'Donor is temporarily unavailable.' } : getEligibilityMeta(d.lastDonateDate);
+    const statusDot = `
+        <button type="button"
+            class="donor-status-indicator ${eligibility.className}"
+            aria-label="${escapeHtml(eligibility.tooltip)}"
+            aria-controls="donor-status-details"
+            aria-expanded="false">
+        </button>`;
+    const defaultAvatar = getDefaultAvatarImageUrl(d.gender);
+    const profilePhoto = getTextValue(d.profilePhoto);
+    const avatarHtml = `<img src="${escapeHtml(profilePhoto || defaultAvatar)}"
+        ${profilePhoto && profilePhoto !== defaultAvatar ? `data-fallback-src="${escapeHtml(defaultAvatar)}"` : ''}
+        alt="" class="donor-card__avatar-image w-10 h-10 rounded-full object-cover border border-slate-200 flex-shrink-0 bg-white"
+        loading="lazy" decoding="async" />`;
+    const contactHref = getContactHref();
+    const isPhoneHidden = hideInactiveContact || Boolean(d.isPhoneHidden) || String(d.gender || '').trim().toLowerCase() === 'female';
+    const contactDesktop = isPhoneHidden
+        ? `<a href="${contactHref}" class="flex items-center gap-1 text-red-700 hover:text-red-800 transition-colors">
+            <i class="fa-solid fa-circle-info text-red-500"></i>
+            <span class="text-xs font-semibold no-underline">${escapeHtml(contactNote)}</span>
+           </a>`
+        : `<div class="flex items-center gap-1">
+                <i class="fa-solid fa-phone text-red-500"></i>
+                <span class="font-bold">Contact:</span>
+                <a class="text-xs text-gray-600 underline" href="${phoneNumber ? `tel:${phoneNumber}` : contactHref}">${escapeHtml(phone)}</a>
+           </div>`;
+    const contactMobileRow = isPhoneHidden
+        ? `<div class="info-row sm:hidden">
+                <i class="icon fa-solid fa-circle-info text-red-500"></i>
+                <div class="info-text">
+                    <a href="${contactHref}" class="value text-red-700 font-semibold hover:text-red-800 transition-colors">${escapeHtml(contactNote)}</a>
+                </div>
+           </div>`
+        : `<div class="info-row sm:hidden">
+                <i class="icon fa-solid fa-phone text-red-500"></i>
+                <div class="info-text">
+                    <a class="value font-semibold tracking-wide text-gray-700" href="${phoneNumber ? `tel:${phoneNumber}` : contactHref}">${escapeHtml(phone)}</a>
+                </div>
+           </div>`;
+    return `
+        <div class="donor-card ${isInactive ? 'donor-card--inactive' : ''} bg-white p-4 rounded-lg shadow-sm">
+            <div class="donor-card__content flex flex-col sm:flex-row sm:items-center justify-between">
+            <div class="flex-1 min-w-0 mb-2 sm:mb-0">
+                <div class="flex items-center gap-2 mb-1">
+                    ${verifiedAdmin ? `<span class="donor-admin-avatar">${avatarHtml}${adminVerificationBadge()}</span>` : avatarHtml}
+                    <div class="donor-card__name-row">
+                        <div class="font-bold text-red-700 truncate donor-card__name-text">${escapeHtml(donorName)}</div>
+                        ${statusDot}
+                    </div>
+                </div>
+                <div class="info-stack sm:hidden">
+                    <div class="info-row">
+                        <i class="icon fa-solid fa-droplet text-red-500"></i>
+                        <div class="info-text">
+                            <span class="label">Blood Group:</span>
+                            <span class="value">${escapeHtml(bloodGroup)}</span>
+                        </div>
+                    </div>
+                    <div class="info-row sm:hidden">
+                        <i class="icon fa-solid fa-calendar-day text-red-500"></i>
+                        <div class="info-text">
+                            <span class="label">Last Donated:</span>
+                            <span class="value">${lastDate}</span>
+                        </div>
+                    </div>
+                    <div class="info-row donor-card__location-row">
+                        <i class="icon fa-solid fa-location-dot text-red-500"></i>
+                        <div class="info-text">
+                            <span class="label donor-location-label">Current Location:</span>
+                            <span class="value donor-location-value">${escapeHtml(location)}</span>
+                        </div>
+                    </div>
+                    ${contactMobileRow}
+                </div>
+                <div class="hidden sm:flex sm:flex-col text-xs text-gray-600 gap-1 mt-1">
+                    <div class="flex items-center gap-1">
+                        <i class="fa-solid fa-droplet text-red-500"></i>
+                        <span class="font-bold">Blood Group:</span>
+                        <span>${escapeHtml(bloodGroup)}</span>
+                    </div>
+                    <div class="flex items-center gap-1 donor-card__location-row">
+                        <i class="fa-solid fa-location-dot text-red-500"></i>
+                        <span class="font-bold donor-location-label">Current Location:</span>
+                        <span class="donor-location-value">${escapeHtml(location)}</span>
+                    </div>
+
+                </div>
+            </div>
+            <div class="flex-shrink-0 hidden sm:flex flex-col items-start md:items-end justify-end text-xs text-gray-500 mt-2 sm:mt-0 whitespace-nowrap">
+                <div class="flex items-center gap-1">
+                    <i class="fa-solid fa-calendar-day text-red-500"></i>
+                    <span class="font-bold">Last Donated:</span>
+                    <span>${lastDate}</span>
+                </div>
+                ${contactDesktop}
+            </div>
+            </div>
+        </div>
+    `;
+}
+
+export function setSearchLoading(isLoading) {
+    if (!state.searchLoaderEl) return;
+    state.searchLoaderEl.classList.toggle('hidden', !isLoading);
+    state.searchLoaderEl.setAttribute('aria-hidden', String(!isLoading));
+}
+
+const SEARCH_PAGE_SIZES = [10, 20, 40, 100];
+let searchPageSize = 20;
+let searchPage = 1;
+let previousSearch = '';
+
+function renderSearchResults(searchResults, matches, isAdminSearch) {
+    const total = state.donorsList.length;
+    let summary = '';
+    if (isAdminSearch) {
+        const active = state.donorsList.filter(isDonorActive).length;
+        summary = `<p class="text-sm text-gray-600">Total donor profiles: <strong class="text-red-700">${total.toLocaleString()}</strong>
+            <span class="block">Active: ${active.toLocaleString()} · Deactivated: ${(total - active).toLocaleString()}</span></p>`;
+    } else if (matches !== null) {
+        summary = `<p class="text-sm text-gray-600">Total donors: <strong class="text-red-700">${total.toLocaleString()}</strong></p>`;
+    }
+
+    setSearchLoading(false);
+    if (matches === null) {
+        searchResults.innerHTML = `${summary}<div class="text-gray-500 italic">Select a blood group or All Donors to see results.</div>`;
+        return;
+    }
+    if (matches.length === 0) {
+        searchResults.innerHTML = summary + emptySearchState();
+    } else {
+        const filteredDonors = [...matches].sort((a, b) => {
+            if (!isAdminSearch) {
+                const activeFirst = Number(isDonorActive(b)) - Number(isDonorActive(a));
+                if (activeFirst) return activeFirst;
+            }
+            return (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0);
+        });
+        const count = filteredDonors.length;
+        const header = `<div class="record-results-toolbar"><div class="text-sm text-gray-600">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div><label class="record-page-size">Show <select aria-label="Donors per page">${SEARCH_PAGE_SIZES.map(size => `<option value="${size}"${size === searchPageSize ? ' selected' : ''}>${size}</option>`).join('')}</select> per page</label></div>`;
+        const pages = Math.max(1, Math.ceil(count / searchPageSize));
+        searchPage = Math.min(searchPage, pages);
+        const offset = (searchPage - 1) * searchPageSize;
+        const cards = filteredDonors.slice(offset, offset + searchPageSize).map(donor => renderDonorCard(donor, isAdminSearch));
+        searchResults.innerHTML = summary + header + cards.join('') + (pages > 1 ? `<nav class="record-pagination" aria-label="Donor results pagination"><button type="button" data-page="${searchPage - 1}" ${searchPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${searchPage} of ${pages}</span><button type="button" data-page="${searchPage + 1}" ${searchPage === pages ? 'disabled' : ''}>Next</button></nav>` : '');
+        searchResults.querySelector('.record-page-size select')?.addEventListener('change', event => {
+            searchPageSize = Number(event.target.value);
+            searchPage = 1;
+            renderSearchResults(searchResults, matches, isAdminSearch);
+        });
+        searchResults.querySelectorAll('.record-pagination button').forEach(button => button.addEventListener('click', () => {
+            searchPage = Number(button.dataset.page);
+            renderSearchResults(searchResults, matches, isAdminSearch);
+            searchResults.scrollIntoView({ block: 'start', behavior: 'instant' });
+            searchResults.querySelector('.record-pagination button:not(:disabled)')?.focus({ preventScroll: true });
+        }));
+        if (window.registerFloatEls) window.registerFloatEls(searchResults);
+    }
+}
+
+export function runSearch() {
+    const searchResults = document.getElementById('search-results');
+    const searchBlood = document.getElementById('search-blood');
+    const searchPhone = document.getElementById('search-phone');
+    const searchGender = document.getElementById('search-gender');
+    const searchDistrict = document.getElementById('search-district');
+    const searchUpazila = document.getElementById('search-upazila');
+    const eligibleOnlyCheckbox = document.getElementById('eligible-only');
+    if (!searchResults) return;
+    const isAdminSearch = state.currentUserRole === 'admin' && Boolean(searchResults.closest('#admin-panel'));
+    const blood = searchBlood?.value;
+    const phoneQuery = normalizePhone(searchPhone?.value);
+    const gender = String(searchGender?.value || '').trim().toLowerCase();
+    const district = String(searchDistrict?.value || '').trim();
+    const upazila = normalizeLocationText(searchUpazila?.value);
+    const showEligibleOnly = eligibleOnlyCheckbox?.checked;
+    const query = JSON.stringify([blood, phoneQuery, gender, district, upazila, showEligibleOnly, isAdminSearch]);
+    if (query !== previousSearch) { searchPage = 1; previousSearch = query; }
+    const hasNonBloodFilter = Boolean(phoneQuery || gender || district || upazila || showEligibleOnly);
+    if (blood === 'select' && !hasNonBloodFilter) {
+        renderSearchResults(searchResults, null, isAdminSearch);
+        return;
+    }
+    const normalized = normalizeBloodGroup(blood);
+    let filtered = (blood && blood !== 'all' && blood !== 'select')
+        ? (state.donorsByGroup.get(normalized) || [])
+        : state.donorsList;
+    if (phoneQuery) {
+        filtered = filtered.filter(d => normalizePhone(d.phone || d.contact).includes(phoneQuery));
+    }
+    if (gender) {
+        filtered = filtered.filter(d => String(d.gender || '').trim().toLowerCase() === gender);
+    }
+    if (district) {
+        const districtTerms = getDistrictSearchAliases(district).map(normalizeLocationText).filter(Boolean);
+        filtered = filtered.filter(donor => {
+            const donorLocation = normalizeLocationText(donor.location);
+            return districtTerms.some(term => donorLocation.includes(term));
+        });
+    }
+    if (upazila) {
+        filtered = filtered.filter(donor => normalizeLocationText(donor.location).includes(upazila));
+    }
+    if (showEligibleOnly) {
+        filtered = filtered.filter(d => isDonorActive(d) && d.availableForDonation !== false && isDonorEligible(d.lastDonateDate));
+    }
+    renderSearchResults(searchResults, filtered, isAdminSearch);
+}
+
+function initDonorStatusDetails(results) {
+    const statusSelector = '.donor-status-indicator';
+    const details = document.createElement('div');
+    details.id = 'donor-status-details';
+    details.className = 'donor-status-tooltip';
+    details.hidden = true;
+    document.body.append(details);
+
+    let activeButton;
+    let pinned = false;
+
+    function closeDetails() {
+        if (!activeButton) return;
+        activeButton.setAttribute('aria-expanded', 'false');
+        activeButton = null;
+        pinned = false;
+        details.hidden = true;
+    }
+
+    function showDetails(button) {
+        if (activeButton === button) return;
+        closeDetails();
+
+        activeButton = button;
+        details.textContent = button.getAttribute('aria-label');
+        details.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+
+        const gap = 8;
+        const anchor = button.getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = details;
+        const viewportWidth = document.documentElement.clientWidth;
+        const headerBottom = document.querySelector('.site-navbar')?.getBoundingClientRect().bottom || 0;
+        const minTop = Math.max(gap, headerBottom + gap);
+        const maxTop = Math.max(minTop, window.innerHeight - height - gap);
+        const above = anchor.top - height - gap;
+        const preferredTop = above >= minTop ? above : anchor.bottom + gap;
+        const centeredLeft = anchor.left + (anchor.width - width) / 2;
+        const left = Math.max(gap, Math.min(centeredLeft, viewportWidth - width - gap));
+        const top = Math.max(minTop, Math.min(preferredTop, maxTop));
+
+        details.style.left = `${left}px`;
+        details.style.top = `${top}px`;
+    }
+
+    results.addEventListener('pointerover', event => {
+        const button = event.target.closest(statusSelector);
+        if (button && event.pointerType === 'mouse' && !pinned) showDetails(button);
+    });
+    results.addEventListener('pointerout', event => {
+        if (event.target === activeButton && !pinned) closeDetails();
+    });
+    results.addEventListener('focusin', event => {
+        if (event.target.matches(`${statusSelector}:focus-visible`)) showDetails(event.target);
+    });
+    results.addEventListener('focusout', event => {
+        if (event.target === activeButton) closeDetails();
+    });
+    document.addEventListener('click', event => {
+        const button = event.target.closest(statusSelector);
+        if (!results.contains(button) || (button === activeButton && pinned)) {
+            closeDetails();
+            return;
+        }
+        showDetails(button);
+        pinned = true;
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeDetails();
+    });
+    window.addEventListener('scroll', closeDetails, { capture: true, passive: true });
+    window.addEventListener('resize', closeDetails);
+
+    new MutationObserver(() => {
+        if (activeButton && !results.contains(activeButton)) closeDetails();
+    }).observe(results, { childList: true });
+}
+
+export function initSearch(onSearch = runSearch) {
+    const searchForm = document.getElementById('search-form');
+    const searchBlood = document.getElementById('search-blood');
+    const searchPhone = document.getElementById('search-phone');
+    const searchGender = document.getElementById('search-gender');
+    const searchDistrict = document.getElementById('search-district');
+    const searchUpazila = document.getElementById('search-upazila');
+    const searchDistrictSuggestions = document.getElementById('search-district-suggestions');
+    const searchUpazilaSuggestions = document.getElementById('search-upazila-suggestions');
+    const eligibleOnlyCheckbox = document.getElementById('eligible-only');
+    const searchResults = document.getElementById('search-results');
+    populateDistrictSuggestions(searchDistrictSuggestions);
+    populateUpazilaSuggestions(searchUpazilaSuggestions, searchDistrict?.value);
+    state.searchLoaderEl = document.getElementById('search-loading');
+    if (state.searchLoaderEl) setSearchLoading(false);
+    searchForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        onSearch();
+    });
+    eligibleOnlyCheckbox?.addEventListener('change', onSearch);
+    searchBlood?.addEventListener('change', onSearch);
+    searchPhone?.addEventListener('input', onSearch);
+    searchGender?.addEventListener('change', onSearch);
+    searchDistrict?.addEventListener('input', onSearch);
+    searchDistrict?.addEventListener('change', () => {
+        if (searchUpazila) searchUpazila.value = '';
+        populateUpazilaSuggestions(searchUpazilaSuggestions, searchDistrict.value);
+        onSearch();
+    });
+    searchUpazila?.addEventListener('input', onSearch);
+    if (searchResults) {
+        searchResults.addEventListener('error', event => {
+            const image = event.target;
+            if (!image.matches('img[data-fallback-src]')) return;
+            const fallback = image.dataset.fallbackSrc;
+            delete image.dataset.fallbackSrc;
+            image.src = fallback;
+        }, true);
+        initDonorStatusDetails(searchResults);
+        onSearch();
+    }
+}

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script src="../assets/js/viewport.js?v=3" defer></script>
+    <script src="../assets/js/core/viewport.js?v=3" defer></script>
     <meta name="theme-color" content="#e11d48" />
     <title>Donation Guide - BAUET BDC</title>
     <link rel="shortcut icon" href="../image/blood-drop.png" type="image/x-icon">
@@ -14,20 +14,20 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="../assets/css/common.css?v=164">
+    <link rel="stylesheet" href="../assets/css/shared/common.css?v=164">
     <meta name="description" content="Learn how to donate blood - eligibility, registration process and donation steps.">
     <style>
         #page-loader{position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;z-index:9999;display:flex;justify-content:center;align-items:center}
         body.loading>*:not(#page-loader):not(script){opacity:0!important;visibility:hidden!important}
     </style>
-    <link rel="stylesheet" href="../assets/css/footer.css?v=6">
-    <link rel="stylesheet" href="../assets/css/site-navbar.css?v=19">
-    <link rel="stylesheet" href="../assets/css/login.css?v=18">
-    <script type="module" src="../assets/js/modules/header.js?v=24"></script>
-    <link rel="stylesheet" href="../assets/css/tailwind.css?v=2">
-    <link rel="stylesheet" href="../assets/css/card-textures.css?v=9">
-    <link rel="stylesheet" href="../assets/css/donationGuide.css?v=3">
-    <link rel="stylesheet" href="../assets/css/polish.css?v=8">
+    <link rel="stylesheet" href="../assets/css/shared/footer.css?v=6">
+    <link rel="stylesheet" href="../assets/css/shared/site-navbar.css?v=19">
+    <link rel="stylesheet" href="../assets/css/shared/login.css?v=18">
+    <script type="module" src="../assets/js/shared/layout/header.js?v=24"></script>
+    <link rel="stylesheet" href="../assets/css/generated/tailwind.css?v=2">
+    <link rel="stylesheet" href="../assets/css/shared/card-textures.css?v=9">
+    <link rel="stylesheet" href="../assets/css/pages/donationGuide.css?v=3">
+    <link rel="stylesheet" href="../assets/css/shared/polish.css?v=8">
     <link rel="canonical" href="https://blood-donation-community.vercel.app/pages/donationGuide.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="BAUET Blood Donation Club">
@@ -40,6 +40,7 @@
     <meta name="twitter:title" content="Donation Guide - BAUET BDC">
     <meta name="twitter:description" content="Learn how to donate blood - eligibility, registration process and donation steps.">
     <meta name="twitter:image" content="https://blood-donation-community.vercel.app/image/home-donation.webp">
+    <link rel="stylesheet" href="../assets/css/features/chatbot.css?v=1">
 </head>
 
 <body data-surface="guide" class="donation-guide-page bg-white text-gray-900 loading" style="font-family:'Inter',sans-serif;">
@@ -366,7 +367,7 @@
     </div>
 
     <footer id="app-footer" class="site-footer"></footer>
-    <script type="module" src="../assets/js/modules/footer.js?v=8"></script>
+    <script type="module" src="../assets/js/shared/layout/footer.js?v=9"></script>
 
     <div id="fab-wrap" class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <button type="button" id="back-to-top"
@@ -430,7 +431,7 @@
         </div>
     </div>
 
-    <script type="module" src="../assets/js/pages/static-page.js?v=34"></script>
+    <script type="module" src="../assets/js/pages/static-page.js?v=35"></script>
 </body>
 
 </html>

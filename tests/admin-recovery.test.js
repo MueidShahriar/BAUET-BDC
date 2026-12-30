@@ -2,10 +2,10 @@ const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const express = require('express');
-const service = require('../blood-request-service');
+const service = require('../server/core/firebase');
 
 test('duplicate review normalizes Bangladesh phone formats, names, email and IDs without matching empty fields', async () => {
-    const { findDuplicateDonors } = await import('../public/assets/js/modules/duplicate-donors.mjs');
+    const { findDuplicateDonors } = await import('../public/assets/js/features/donors/duplicate-donors.mjs');
     const donors = [
         { id: 'a', phone: '+880 1712-345678', fullName: 'A Donor', dateOfBirth: '2000-04-02', donorId: 'BDC-334' },
         { id: 'b', contact: '০১৭১২৩৪৫৬৭৮', email: 'Test@Example.ORG' },
@@ -75,7 +75,7 @@ mock.method(service, 'verifyAdmin', async req => {
 test('admin-only archive and recovery: authorization, safe failures, conflicts and linked data', async t => {
     const app = express();
     app.use(express.json());
-    require('../recycle-bin-service').registerRecycleBinRoutes(app);
+    require('../server/admin/recycle-bin-service').registerRecycleBinRoutes(app);
     const server = app.listen(0, '127.0.0.1');
     t.after(() => server.close());
     await once(server, 'listening');
@@ -162,7 +162,7 @@ test('admin-only archive and recovery: authorization, safe failures, conflicts a
 });
 
 test('error dashboard groups browser and HTTP failures, disallows personal data and requires admin access', async t => {
-    const { registerMonitorRoutes, recordServerError } = require('../error-monitor');
+    const { registerMonitorRoutes, recordServerError } = require('../server/admin/error-monitor');
     const app = express();
     app.use(express.json());
     registerMonitorRoutes(app);
@@ -213,7 +213,7 @@ async function testApi(t, setup) {
 }
 
 test('performance reports accept bounded metrics only and aggregate by page over seven days', async t => {
-    const api = await testApi(t, require('../error-monitor').registerMonitorRoutes);
+    const api = await testApi(t, require('../server/admin/error-monitor').registerMonitorRoutes);
     const sample = { page: 'home', ttfb: 20, load: 120, fcp: 90 };
     for (const invalid of [{url:'?private'}, {page:'profile/user'}, {load:120001}, {fcp:-1}, {ttfb:'1'}]) {
         await api('performance', {method:'POST', body:{...sample,...invalid}, status:400});
@@ -228,7 +228,7 @@ test('performance reports accept bounded metrics only and aggregate by page over
 });
 
 test('triage requires an admin; new occurrences reopen resolved errors but keep ignored groups muted', async t => {
-    const api = await testApi(t, require('../error-monitor').registerMonitorRoutes);
+    const api = await testApi(t, require('../server/admin/error-monitor').registerMonitorRoutes);
     const item = async () => (await api('admin/errors', {admin:true})).items.find(row => row.page === 'join');
     const incident = { source:'browser',page:'join',kind:'Startup',day:Math.floor(Date.now()/86400000),count:1,lastSeen:101 };
     write('siteErrors/join', incident);
@@ -252,7 +252,7 @@ test('triage requires an admin; new occurrences reopen resolved errors but keep 
 
 test('maintenance, private drafts, admin recovery and stale site settings', async t => {
     const api = await testApi(t, app => {
-        require('../site-settings').registerSiteRoutes(app);
+        require('../server/admin/site-settings').registerSiteRoutes(app);
         app.post('/api/blood-requests', (_req, res) => res.json({ok:true}));
         app.get('/api/public/donors', (_req, res) => res.json([]));
         app.get('/api/blood-requests/:id/track', (_req, res) => res.json({ok:true}));

@@ -12,6 +12,9 @@ const donor = { uid: 'fixture', email: 'fixture@example.test', fullName: 'Fixtur
 const history = Array.from({ length: 10 }, (_, i) => ({ donorId: donor.donorId, date: `2024-${String(i + 1).padStart(2, '0')}-01`, location: 'Campus', bloodGroup: 'A+' }));
 const donors = Array.from({ length: 45 }, (_, i) => ({ ...donor, donorId: `BDC-${301 + i}`, fullName: `Fixture Donor ${i + 1}`, availableForDonation: i !== 0 }));
 const documentId = 'a'.repeat(36);
+donors.at(-1).isVerifiedAdmin = true;
+donors.at(-2).isVerifiedAdmin = true;
+donors[9].isVerifiedAdmin = true;
 donor.lastDonationInfo = {
     date: donor.lastDonateDate, bloodGroup: donor.bloodGroup, location: 'Rajshahi Medical College Hospital, Rajshahi',
     department: 'Computer Science and Engineering', batch: '16th', age: 25, weight: 78
@@ -106,6 +109,14 @@ const server = createServer(async (req, res) => {
         return json({ok:true});
     }
     if (path === '/api/site-status') return json(site);
+    if (path === '/api/community-chat' && req.method === 'GET') {
+        const serverTime = Date.now();
+        const messages = ['admin', 'member', 'guest', 'admin'].map((role, index) => ({
+            id: 'chat' + index, role, name: index < 2 ? 'Same Name' : '', text: 'Hello',
+            createdAt: serverTime, expiresAt: serverTime + 60000
+        }));
+        return json({ messages, serverTime });
+    }
     if (['/api/admin/errors', '/api/admin/errors/issue', '/api/admin/performance', '/api/admin/site-status'].includes(path)) {
         if (req.headers.authorization !== 'Bearer fixture') { res.writeHead(403); return res.end(); }
         if (req.method === 'PUT') {
@@ -297,37 +308,90 @@ try {
     async function runFunctionalChecks() {
     await navigate('/pages/profile.html', 'document.querySelector("#donation-timeline")?.children.length === 8 && !document.querySelector("#profile-upgrades").hidden');
     await viewports('Profile');
+    assert.equal(await evaluate('document.querySelectorAll("#profile-display-name .admin-verified-badge").length'), 0);
     assert.ok(await evaluate('document.querySelector("#recent-verified-badge").offsetWidth > 0'));
     assert.equal(await evaluate('document.querySelectorAll("#donation-timeline .verified-donation").length'), 1);
-    assert.equal(await evaluate('document.querySelector("#profile-completion-bar").value'), 80);
+    assert.equal(await evaluate('document.querySelector("#profile-completion-bar").value'), 69);
+    assert.ok(await evaluate('document.querySelector("#profile-next-field").offsetWidth > 0 && !document.querySelector("#profile-completion-count")'));
+    assert.equal(await evaluate('document.querySelector("#profile-avatar #profile-completion-arc").getAttribute("stroke-dashoffset")'), '31');
+    assert.ok(await evaluate(`(() => {
+        const a = document.querySelector("#profile-avatar").getBoundingClientRect();
+        const b = document.querySelector(".profile-completion-ring").getBoundingClientRect();
+        const label = document.querySelector("#profile-completion-percent");
+        return b.width > a.width && Math.abs(b.width - b.height) < 1 &&
+            Math.abs(b.left + b.right - a.left - a.right) < 2 &&
+            Math.abs(b.top + b.bottom - a.top - a.bottom) < 2 &&
+            label.offsetHeight < 30 && label.textContent === "69%";
+    })()`), 'Completion ring surrounds the picture with a single-line label');
     assert.equal(await evaluate('document.querySelector("#milestone-count").textContent'), '10 / 20');
+    assert.equal(await evaluate('document.querySelector("#achievement-summary").textContent'), '4 of 8 badges earned');
+    assert.equal(await evaluate('document.querySelectorAll(".donor-achievement").length'), 8);
+    assert.match(await evaluate('document.querySelector(".donor-achievement.earned:nth-child(2)").textContent'), /Rising Star\s*3 donations/);
     assert.equal(await evaluate('document.querySelector("#profile-eligibility-tile").dataset.state'), 'eligible');
     await evaluate('document.querySelector("#profile-next-field").click()');
-    assert.equal(await evaluate('document.activeElement.id'), 'profile-age');
-    await evaluate(`for (const [id, value] of [['age', '25'], ['weight', '78']]) {
+    assert.equal(await evaluate('document.activeElement.id'), 'profile-dateOfBirth');
+    await evaluate(`for (const [id, value] of [['dateOfBirth', '2000-05-09'], ['age', '25'], ['weight', '78'], ['notes', '   ']]) {
         const field = document.getElementById('profile-' + id);
         field.value = value;
         field.dispatchEvent(new Event('input', {bubbles:true}));
     }`);
+    assert.equal(await evaluate('document.querySelector("#profile-completion-percent").textContent'), '92%');
+    await evaluate('document.querySelector("#profile-next-field").click()');
+    assert.equal(await evaluate('document.activeElement.id'), 'profile-notes');
+    await evaluate('document.querySelector("#profile-notes").value = "Available on weekends"; document.querySelector("#profile-notes").dispatchEvent(new Event("input", {bubbles:true}))');
     assert.ok(await evaluate('document.querySelector("#profile-completion-bar").value === 100 && document.querySelector("#profile-next-field").hidden'));
+    assert.equal(await evaluate('document.querySelector("#profile-completion").offsetHeight'), 0);
+    assert.equal(await evaluate('document.querySelector("#profile-completion-arc").getAttribute("stroke-dashoffset")'), '0');
+    const singleMissing = await evaluate(`[...document.querySelectorAll('#profile-form .pf-input')].map(field => {
+        const value = field.value;
+        const clear = field.parentElement.querySelector('.pf-clear-date');
+        if (clear) clear.click();
+        else {
+            field.value = '';
+            field.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        const percent = document.querySelector('#profile-completion-bar').value;
+        field.value = value;
+        field.dispatchEvent(new Event('input', {bubbles:true}));
+        return percent;
+    })`);
+    assert.deepEqual(singleMissing, Array(13).fill(92));
     const today = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Dhaka'}).format(new Date());
     const updateDonor = (lastDonateDate, totalDonations) => evaluate(`{
         Object.assign(window.__fixtureDatabaseData['donors/fixture'], ${JSON.stringify({lastDonateDate, totalDonations})});
         window.__notifyFixturePath('donors/fixture');
     }`);
+    await evaluate("window.__fixtureDatabaseData['donors/fixture'].notes = 'Saved notes'");
+    await updateDonor(donor.lastDonateDate, donor.totalDonations);
+    await waitFor('document.querySelector("#profile-notes").value === "Saved notes"');
+    assert.equal(await evaluate('document.querySelector("#profile-completion-bar").value'), 77);
+    await evaluate("window.__fixtureDatabaseData['donors/fixture'].notes = ''");
     await updateDonor(today, 19);
     await waitFor('document.querySelector("#profile-eligibility-tile").dataset.state === "waiting"');
     assert.match(await evaluate('document.querySelector("#profile-stat-eligible").textContent'), /^12[0-3] days left$/);
     assert.match(await evaluate('document.querySelector("#milestone-remaining").textContent'), /^1 more donation to/);
     await evaluate('window.toggleLanguage()');
     assert.match(await evaluate('document.querySelector("#profile-stat-eligible").textContent'), /দিন বাকি/);
-    assert.equal(await evaluate('document.querySelector("#profile-completion-percent").textContent'), '৮০%');
+    assert.equal(await evaluate('document.querySelector("#profile-completion-percent").textContent'), '৬৯%');
     assert.equal(await evaluate('document.querySelector("#milestone-count").textContent'), '১৯ / ২০');
+    assert.match(await evaluate('document.querySelector(".donor-achievement.earned:nth-child(2)").textContent'), /উদীয়মান তারকা\s*৩ বার রক্তদান/);
     assert.equal(await evaluate('document.querySelector("#recent-verified-badge").textContent'), 'যাচাইকৃত রক্তদান');
     await viewports('Bengali donor progress');
+    await updateDonor(today, 29);
+    await waitFor('document.querySelector("#milestone-count").textContent === "২৯ / ৩০"');
+    assert.equal(await evaluate('document.querySelector(".donor-achievement.next strong").textContent'), 'জীবনপ্রহরী');
+    await updateDonor(today, 30);
+    await waitFor('document.querySelector("#milestone-count").textContent === "৩০ / ৪০"');
+    assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.earned").length'), 6);
+    assert.equal(await evaluate('document.querySelector(".donor-achievement.next strong").textContent'), 'আশার আলো');
     await evaluate('window.toggleLanguage()');
+    await updateDonor(today, 40);
+    await waitFor('document.querySelector("#milestone-count").textContent === "40 / 50"');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".donor-achievement.earned strong")].slice(-2).map(el => el.textContent)'), ['Life Guardian', 'Beacon of Hope']);
     await updateDonor('', 51);
     await waitFor('document.querySelector("#milestone-title").textContent === "All milestones reached"');
+    assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.earned").length'), 8);
+    assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.next").length'), 0);
     assert.ok(await evaluate('document.querySelector("#profile-eligibility-meter").hidden && document.querySelector("#profile-stat-eligible-date").hidden'));
     await updateDonor(donor.lastDonateDate, donor.totalDonations);
     await waitFor('document.querySelector("#milestone-count").textContent === "10 / 20"');
@@ -376,10 +440,10 @@ try {
     assert.equal(pushRegistrations.at(-1).remove, true);
     await evaluate("window.__unsubscribed = false; document.querySelector('#donor-browser-notifications').click()");
     await waitFor("localStorage.getItem('bdc-push-owner') === 'fixture'");
-    await evaluate(`import('/assets/js/modules/push-notifications.js?v=1').then(module => module.checkPushAccount({uid:'different'}))`);
+    await evaluate(`import('/assets/js/features/profile/push-notifications.js?v=1').then(module => module.checkPushAccount({uid:'different'}))`);
     await waitFor("window.__unsubscribed && localStorage.getItem('bdc-push-owner') === 'off'");
     const reminder = await evaluate(`(async () => {
-        const {calendarReminder} = await import('/assets/js/modules/push-notifications.js?v=1');
+        const {calendarReminder} = await import('/assets/js/features/profile/push-notifications.js?v=1');
         const originalClick = HTMLAnchorElement.prototype.click;
         const originalUrl = URL.createObjectURL;
         let calendar;
@@ -476,7 +540,7 @@ try {
     await waitFor('window.__fixtureUpdates?.isPhoneHidden === true');
     await evaluate('document.querySelector("#donation-history-more").click()');
     await waitFor('document.querySelector("#donation-timeline").children.length === 10');
-    assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.earned").length'), 3);
+    assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.earned").length'), 4);
     assert.equal(await evaluate('document.querySelectorAll(".donor-chart-column").length'), 12);
     assert.equal(await evaluate(`(async () => {
         const signature = new Image();
@@ -486,7 +550,7 @@ try {
     })()`), true);
     if (process.env.TEST_QR_CDN === '1') {
         const documents = await evaluate(`(async () => {
-            const module = await import('/assets/js/modules/certificate.js?v=16');
+            const module = await import('/assets/js/features/documents/certificate.js?v=16');
             const donor = ${JSON.stringify(donor)};
             const certificate = await module.generateCertificate(donor);
             await module.showDonorCardModal(donor);
@@ -515,7 +579,7 @@ try {
     await navigate('/', 'document.querySelector("#chatbot-fab") && !document.body.classList.contains("loading")');
     assert.equal(await evaluate('!!document.querySelector("#admin-panel, .admin-errors-open")'), false);
     assert.ok(await evaluate(`(async () => {
-        const { readPublicRecords } = await import('/assets/js/modules/public-records.js?v=8');
+        const { readPublicRecords } = await import('/assets/js/core/public-records.js?v=8');
         const [list, chat] = await Promise.all([readPublicRecords('donors?shared'), readPublicRecords('donors?shared')]);
         list[0].fullName = 'local change';
         return chat[0].fullName !== list[0].fullName;
@@ -551,11 +615,31 @@ try {
             await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
         }
         assert.ok(await evaluate('document.querySelector("#chatbot-toggle").getAttribute("aria-expanded") === "true" && !document.querySelector("#site-app-notice").offsetWidth'));
+        if (width === 320) {
+            await evaluate('document.querySelector("#chatbot-public-mode").click()');
+            await waitFor('document.querySelectorAll(".community-chat-message__head").length === 4');
+            assert.deepEqual(await evaluate(`[...document.querySelectorAll(".community-chat-message__head")].map(head =>
+                head.querySelector(".admin-verified-badge svg")?.getBoundingClientRect().width > 0)`), [true, false, false, true]);
+            await evaluate('document.querySelector("#chatbot-agent-mode").click()');
+            await evaluate('document.querySelector("#chatbot-find-donors").click()');
+            await waitFor('!!document.querySelector(\'[data-chat-group="A+"]\')');
+            await evaluate('document.querySelector(\'[data-chat-group="A+"]\').click()');
+            await waitFor('document.querySelectorAll(".chatbot-donor").length === 5');
+            assert.equal(await evaluate('document.querySelectorAll(".chatbot-donor .admin-verified-badge").length'), 1);
+        }
         await evaluate('document.querySelector("#chatbot-close").click()');
         await evaluate('window.scrollTo({top:0,behavior:"instant"})');
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
     await viewports('Search');
+    assert.equal(await evaluate('document.querySelectorAll("#search-results .donor-admin-avatar .admin-verified-badge").length'), 2);
+    assert.ok(await evaluate(`[...document.querySelectorAll("#search-results .donor-admin-avatar")].every(avatar => {
+        const mark = avatar.querySelector(".admin-verified-badge");
+        const a = avatar.getBoundingClientRect(), b = mark.getBoundingClientRect();
+        return getComputedStyle(avatar).outlineColor === 'rgb(225, 29, 72)' &&
+            mark.querySelector("path").getAttribute("fill") === '#e11d48' &&
+            b.width > 0 && b.left < a.right && b.top < a.bottom && Math.abs(a.width - a.height) < 1;
+    })`));
     await waitFor('!!document.querySelector("#chatbot-fab")');
     for (const [width, position] of positions) {
         await cdp('Emulation.setDeviceMetricsOverride', {width,height:850,deviceScaleFactor:1,mobile:false});
@@ -576,7 +660,7 @@ try {
     const updateAction = await evaluate(`(async () => {
         const messages = [];
         const waitingWorker = { postMessage: message => messages.push(message) };
-        const module = await import('/assets/js/modules/pwa-ui.js?v=8');
+        const module = await import('/assets/js/features/pwa/pwa-ui.js?v=8');
         module.offerServiceWorkerUpdate({ waiting: null }, waitingWorker);
         return {
             messages,
@@ -588,7 +672,7 @@ try {
     await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await waitFor('!navigator.onLine && document.documentElement.classList.contains("is-offline")');
     const offlineCached = await evaluate(`(async () => ({
-        retry: !!(await caches.match('/assets/js/offline.js?v=1')),
+        retry: !!(await caches.match('/assets/js/pages/offline.js?v=2')),
         private: !!(await caches.match('/pages/profile.html')),
         contacts: !!(await caches.match('/api/public/donors'))
     }))()`);
@@ -787,7 +871,7 @@ try {
     await viewports('Admin PDF report');
     if (process.env.TEST_QR_CDN === '1') {
         await evaluate(`(async () => {
-            const { loadJsPdf } = await import('/assets/js/modules/pdf-report.js?v=14');
+            const { loadJsPdf } = await import('/assets/js/features/documents/pdf-report.js?v=14');
             const Pdf = await loadJsPdf();
             window.__downloads = [];
             Pdf.API.save = function (name) {
@@ -873,6 +957,24 @@ try {
     await waitFor('document.querySelector("#committee-photo-note")?.textContent.startsWith("Ready:")');
     assert.ok(await evaluate('document.querySelector("#committee-photo-preview img").src.length < 140000'));
 
+    await navigate('/pages/admin-search.html', 'window.__fixtureSubscriptions?.some(([path]) => path === "admins") && !document.body.classList.contains("loading")');
+    await evaluate(`{
+        const data = window.__fixtureDatabaseData;
+        const base = data['donors/fixture'];
+        data.donors = {
+            admin: {...base, role:'admin'}, owner: {...base, role:'admin', donorId:'BDC-302'},
+            legacy: {...base, donorId:'BDC-303'}, member: {...base, donorId:'BDC-304', isVerifiedAdmin:true}
+        };
+        data.admins = {legacy:true};
+        data.superAdmins = {owner:true};
+        document.querySelector('#search-blood').value = 'A+';
+        for (const path of ['donors','admins','superAdmins']) window.__notifyFixturePath(path);
+    }`);
+    await waitFor('document.querySelectorAll("#search-results .donor-card").length === 4');
+    assert.equal(await evaluate('document.querySelectorAll("#search-results .donor-admin-avatar .admin-verified-badge").length'), 3);
+    await evaluate('window.__fixtureDatabaseData.admins = {}; window.__notifyFixturePath("admins")');
+    await waitFor('document.querySelectorAll("#search-results .donor-admin-avatar").length === 2');
+    await viewports('Admin donor search');
     await navigate('/pages/admin-members.html', 'document.querySelector(".admin-bin-open") && !document.body.classList.contains("loading")');
     await evaluate(`{
         const base = window.__fixtureDatabaseData['donors/fixture'];
@@ -912,6 +1014,41 @@ try {
     await evaluate('document.querySelector("#admin-recycle-bin [data-close]").click(); document.querySelector("#admin-member-search-reset").click()');
     assert.equal(await evaluate('document.querySelectorAll("#admin-members-list .admin-member-card").length'), 3);
 
+    // Role-based, flag-only and Super Admin targets must all be protected.
+    await evaluate(`{
+        const data = window.__fixtureDatabaseData;
+        data.donors.third.role = 'admin';
+        data.donors.legacy = {...data.donors.third, role: 'member', donorId: 'BDC-304'};
+        data.donors.owner = {...data.donors.third, donorId: 'BDC-305'};
+        data.admins = { fixture: true, legacy: true };
+        data.superAdmins = { owner: true };
+        for (const path of ['donors','admins','superAdmins']) window.__notifyFixturePath(path);
+    }`);
+    await waitFor('document.querySelector("#admin-members-list").textContent.includes("Super Admin")');
+    assert.equal(await evaluate('document.querySelectorAll("#admin-members-list .admin-member-card__name .admin-verified-badge").length'), 4);
+    assert.ok(await evaluate(`[...document.querySelectorAll('#admin-members-list .admin-member-card')].every(card =>
+        !!card.querySelector('.admin-member-badge--admin') === !!card.querySelector('.admin-verified-badge'))`));
+    const editable = () => evaluate('[...document.querySelectorAll(".edit-member-btn")].map(b => b.dataset.memberId).sort()');
+    assert.deepEqual(await editable(), ['second']);
+    assert.equal(await evaluate('document.querySelectorAll(".demote-member-btn").length'), 0);
+    await evaluate('window.__fixtureDatabaseData.superAdmins.fixture = true; window.__notifyFixturePath("superAdmins")');
+    await waitFor('document.querySelectorAll(".demote-member-btn").length === 2');
+    assert.deepEqual(await editable(), ['legacy', 'second', 'third']);
+    assert.equal(await evaluate('document.querySelectorAll(".delete-member-btn").length'), 1);
+    await viewports('Super Admin member controls');
+    await evaluate('document.querySelector(".edit-member-btn[data-member-id=third]").click()');
+    assert.equal(await evaluate('document.querySelector("#admin-member-id").value'), 'third');
+    await evaluate('window.__fixtureDatabaseData.superAdmins = {owner:true}; window.__notifyFixturePath("superAdmins")');
+    await evaluate('document.querySelector("#admin-member-form").dispatchEvent(new Event("submit", { cancelable:true }))');
+    await waitFor('document.querySelector("#admin-member-id").value === ""');
+    assert.ok(await evaluate('!window.__fixtureUpdates?.fullName'));
+    await navigate('/pages/profile.html?fixture-admin', 'document.querySelector("body.admin-mode #profile-stat-role") && window.__fixtureSubscriptions?.some(([path]) => path === "superAdmins/fixture")');
+    await waitFor('document.querySelector("#profile-display-name .admin-verified-badge svg")?.getBoundingClientRect().width > 0');
+    await evaluate('window.__fixtureDatabaseData["superAdmins/fixture"] = true; window.__notifyFixturePath("superAdmins/fixture")');
+    await waitFor('document.querySelector("#profile-role-badge").textContent.includes("Super Admin") && document.querySelector("#profile-stat-role").textContent === "Super Admin"');
+    await viewports('Super Admin profile');
+    assert.equal(await evaluate('document.querySelectorAll("#profile-display-name .admin-verified-badge[aria-label]").length'), 1);
+
     await navigate('/pages/admin-recent.html', 'document.querySelector("#admin-recent-donations-list .admin-event-card")');
     const adminDonationCount = await evaluate('document.querySelector("#admin-recent-donations-list .admin-event-card")?.textContent');
     assert.match(adminDonationCount || '', /Donations by donor:\s*10/, `Admin recent donations should show the donor's full recorded count: ${adminDonationCount}`);
@@ -934,7 +1071,7 @@ try {
     await waitFor(`document.querySelector('${verifyButton}').textContent === "Verify donation"`);
     assert.equal(await evaluate('window.__fixtureDatabaseData.recentDonations["donation-9"].verification'), null);
     const reportChecks = await evaluate(`(async () => {
-        const { getDonationReportData, getDonationReportFilename } = await import(${JSON.stringify(`${origin}/assets/js/modules/pdf-report.js?v=14`)});
+        const { getDonationReportData, getDonationReportFilename } = await import(${JSON.stringify(`${origin}/assets/js/features/documents/pdf-report.js?v=14`)});
         const donations = [
             { date: '2026-03-05', donorId: 'BDC-301', bloodGroup: 'A+', totalDonations: 8 },
             { date: '2026-03-20', donorId: 301, bloodGroup: 'A+' },
@@ -998,7 +1135,7 @@ try {
     await evaluate('document.querySelector("#blood-request-form").requestSubmit()');
     await waitFor('document.querySelector("#blood-request-form [name=primaryContact]").getAttribute("aria-invalid") === "true" && document.querySelector("#request-form-message").textContent.trim().length > 0');
     const slip = await evaluate(`(async () => {
-        const { prepareRequisition } = await import('/assets/js/modules/image-compression.js?v=1');
+        const { prepareRequisition } = await import('/assets/js/shared/image-compression.js?v=1');
         const pdf = await prepareRequisition(new File(['%PDF-test'], 'slip.pdf', {type:'application/pdf'}));
         const canvas = document.createElement('canvas');
         canvas.width = 2200;
@@ -1025,7 +1162,7 @@ try {
     assert.equal(attachment.name, 'slip.jpg');
     assert.ok(attachment.size < 2.5 * 1024 * 1024);
     const dimensions = await evaluate(`(async () => {
-        const { prepareRequisition } = await import('/assets/js/modules/image-compression.js?v=1');
+        const { prepareRequisition } = await import('/assets/js/shared/image-compression.js?v=1');
         const file = document.querySelector('#requisition-slip').files[0];
         const image = new Image();
         image.src = (await prepareRequisition(file)).data;

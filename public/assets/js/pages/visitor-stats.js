@@ -9,16 +9,16 @@ import {
     getDatabase, ref, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-import { firebaseConfig } from "../modules/firebase-config.js";
-import { initPreloader } from "../modules/preloader.js?v=14";
-import { initHeader, initMobileMenu } from "../modules/header.js?v=24";
-import { initBackToTop } from "../modules/back-to-top.js?v=11";
-import { initFloatObserver } from "../modules/float-observer.js";
-import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
-import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
-import { initLanguageSystem } from "../modules/language-ui.js?v=10";
-import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
-import state from "../modules/state.js";
+import { firebaseConfig } from "../core/firebase-config.js";
+import { initPreloader } from "../shared/layout/preloader.js?v=14";
+import { initHeader, initMobileMenu } from "../shared/layout/header.js?v=24";
+import { initBackToTop } from "../shared/layout/back-to-top.js?v=11";
+import { initFloatObserver } from "../shared/layout/float-observer.js";
+import { openModal, closeModal, showModalMessage } from "../shared/modals.js";
+import { updateLoginButtonState, initAuth } from "../features/auth/auth.js?v=27";
+import { initLanguageSystem } from "../core/i18n/language-ui.js?v=10";
+import { initVisitorTracker } from "../features/community/visitor-tracker.js?v=3";
+import state from "../core/state.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -55,7 +55,7 @@ window.onload = function () {
         updateLoginFn: callUpdateLogin
     });
 
-    
+
     const viewsRef = ref(database, 'visitorTracking/totalViews');
     onValue(viewsRef, (snap) => {
         const views = snap.val() || 0;

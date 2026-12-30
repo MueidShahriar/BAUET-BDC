@@ -47,7 +47,7 @@ Please keep the details private until we confirm the fix is live.
 ## What's in scope
 
 - The live site and every page under `public/`.
-- The backend API: `/api/*` and `/chat` (see `backend.js` and the `*-service.js` files).
+- The backend API: `/api/*` and `/chat` (see `server/app.js` and the feature modules in `server/`).
 - The Firebase Realtime Database and Storage rules in [`firebase-rules/`](firebase-rules/).
 - Sign-in and roles: anything that lets someone act as another user, or reach admin features without being an admin.
 - Anything that exposes donor personal information, blood request documents or private chat data.

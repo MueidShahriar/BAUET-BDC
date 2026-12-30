@@ -1,0 +1,149 @@
+.achievement-card {
+    container: achievements / inline-size;
+}
+
+.achievement-card .profile-form-body {
+    padding: clamp(.75rem, 3cqi, 1.125rem);
+}
+
+#milestone-progress {
+    padding: .75rem .9rem;
+    margin-bottom: .85rem;
+    border-radius: .9rem;
+    color: #fff;
+    background:
+        radial-gradient(circle at 92% 130%, transparent 5rem, #ffffff0d 5rem 6.5rem, transparent 6.5rem 8rem, #ffffff0d 8rem 10rem, transparent 10rem),
+        linear-gradient(115deg, #881337, #b51640 65%, #c51b49);
+}
+
+.milestone-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    font-size: .86rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+#milestone-count {
+    flex: none;
+    padding: .2rem .55rem;
+    border-radius: 1rem;
+    color: #9f1239;
+    background: #fff;
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+}
+
+#milestone-bar {
+    display: block;
+    width: 100%;
+    height: .44rem;
+    margin: .55rem 0 .4rem;
+    appearance: none;
+    border: 0;
+    border-radius: 1rem;
+    background: #ffffff40;
+    color: #fff;
+}
+#milestone-bar::-webkit-progress-bar { background: transparent; }
+#milestone-bar::-webkit-progress-value { border-radius: 1rem; background: #fff; }
+#milestone-bar::-moz-progress-bar { border-radius: 1rem; background: #fff; }
+
+#milestone-remaining {
+    margin: 0;
+    font-size: .77rem;
+    text-align: start;
+}
+
+#donor-achievements {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.donor-achievement {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .75rem .25rem .65rem;
+    border: 1px solid #e9e4e7;
+    border-radius: .9rem;
+    background: #fcfafb;
+    color: #605761;
+    text-align: center;
+}
+
+.achievement-caption strong,
+.achievement-caption small {
+    display: block;
+    line-height: 1.35;
+}
+
+.achievement-caption strong { font-size: .79rem; }
+.achievement-caption small { margin-top: .15rem; font-size: .71rem; }
+
+.achievement-medal {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.55rem;
+    height: 2.55rem;
+    border-radius: 50%;
+    border: 2px solid #e4dfe3;
+    background: #f1edf0;
+    color: #827782;
+    font-size: 1.1rem;
+}
+
+.achievement-medal .achievement-state {
+    position: absolute;
+    right: -.3rem;
+    bottom: -.15rem;
+    display: grid;
+    place-items: center;
+    width: 1.13rem;
+    height: 1.13rem;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    color: #fff;
+    background: #796d77;
+    font-size: .52rem;
+}
+
+.donor-achievement.earned {
+    border-color: #f6ced8;
+    background: linear-gradient(155deg, #fff0f3, #fffafb);
+    color: #901838;
+}
+
+.earned .achievement-medal {
+    background: linear-gradient(145deg, #f43f5e, #a20e37);
+    color: #fff;
+    border-color: #ffcf8a;
+    box-shadow: inset 0 0 0 2px #ffffff38, 0 3px 7px #a20e3724;
+}
+
+.donor-achievement.next {
+    border: 1px dashed #ce3157;
+    color: #9f1239;
+    background: #fff;
+}
+
+.next .achievement-medal {
+    border-color: #fb9aaf;
+    color: #be123c;
+    background: #ffe6eb;
+}
+
+.donor-achievement:is(.earned, .next) .achievement-state { background: #b4163c; }
+
+@container achievements (min-width: 32rem) {
+    #donor-achievements { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

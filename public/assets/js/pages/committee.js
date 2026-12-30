@@ -7,20 +7,20 @@ import {
     getDatabase, ref, onValue, get
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-import { firebaseConfig } from "../modules/firebase-config.js";
-import { initPreloader } from "../modules/preloader.js?v=14";
-import { initHeader, initMobileMenu } from "../modules/header.js?v=24";
-import { initBackToTop } from "../modules/back-to-top.js?v=11";
-import { closeModal } from "../modules/modals.js";
-import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=27";
-import { initLanguageSystem } from "../modules/language-ui.js?v=10";
-import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
-import { escapeHtml } from "../modules/utils.js?v=1";
+import { firebaseConfig } from "../core/firebase-config.js";
+import { initPreloader } from "../shared/layout/preloader.js?v=14";
+import { initHeader, initMobileMenu } from "../shared/layout/header.js?v=24";
+import { initBackToTop } from "../shared/layout/back-to-top.js?v=11";
+import { closeModal } from "../shared/modals.js";
+import { updateLoginButtonState, initAuth } from "../features/auth/auth.js?v=27";
+import { initLanguageSystem } from "../core/i18n/language-ui.js?v=10";
+import { initVisitorTracker } from "../features/community/visitor-tracker.js?v=3";
+import { escapeHtml } from "../shared/utils.js?v=1";
 import {
     COMMITTEE_ROOT, COMMITTEE_STAT_FIELDS, buildCommitteeTree, getInitials,
     formatCommitteeDate, createPhotoLoader, buildOfficialCommitteeData, resolveCommitteeStats
-} from "../modules/committee-data.js?v=4";
-import { fetchCommitteeFromServer, committeePhotoUrl, isPermissionError } from "../modules/committee-api.js?v=2";
+} from "../features/committee/committee-data.js?v=4";
+import { fetchCommitteeFromServer, committeePhotoUrl, isPermissionError } from "../features/committee/committee-api.js?v=2";
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth = getAuth(app);

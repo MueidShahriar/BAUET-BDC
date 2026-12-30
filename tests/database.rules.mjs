@@ -12,7 +12,7 @@ before(async () => {
     assert.equal(process.env.FIREBASE_DATABASE_EMULATOR_HOST, '127.0.0.1:9100', 'Use npm run test:rules with the local emulator');
     env = await initializeTestEnvironment({
         projectId,
-        database: { host: '127.0.0.1', port: 9100, rules: await readFile('firebase-rules/realtime-database.rules.json', 'utf8') }
+        database: { host: '127.0.0.1', port: 9100, rules: await readFile(process.env.BDC_RULES_FILE || 'firebase-rules/realtime-database.rules.json', 'utf8') }
     });
     await seed('/', {
         admins: { root: true }, donors: { alice: member }, stats: { donorIdCounter: 314 },
@@ -22,6 +22,44 @@ before(async () => {
     [alice, bob, admin] = ['alice', 'bob', 'root'].map(uid => env.authenticatedContext(uid).database());
 });
 after(async () => env?.cleanup());
+
+test('Super Admin access: protect role and flag admins while preserving member edits', async () => {
+    const db = uid => env.authenticatedContext(uid).database();
+    const owner = db('owner'), manager = db('manager');
+    await seed('superAdmins', { owner: true, coowner: true });
+    for (const uid of ['owner', 'coowner', 'manager', 'peer']) await seed('donors/' + uid, { ...member, role: 'admin' });
+    await seed('donors/legacy', member);
+    await seed('admins/legacy', true);
+    await assertSucceeds(manager.ref('superAdmins').once('value'));
+    await assertFails(alice.ref('superAdmins').once('value'));
+    for (const user of [guest, alice, admin, manager, owner]) {
+        await assertFails(user.ref('superAdmins/manager').set(true));
+        await assertFails(user.ref('superAdmins/owner').remove());
+    }
+    for (const user of [admin, manager]) {
+        await assertSucceeds(user.ref('donors/alice/fullName').set('Updated'));
+        for (const uid of ['peer', 'legacy', 'owner']) {
+            await assertFails(user.ref('donors/' + uid).update({ fullName: 'Blocked' }));
+            await assertFails(user.ref('donors/' + uid + '/role').set('member'));
+            await assertFails(user.ref('donors/' + uid + '/isActive').set(false));
+            await assertFails(user.ref('donors/' + uid).remove());
+            await assertFails(user.ref('admins/' + uid).remove());
+        }
+        await assertFails(user.ref('donors').set({ peer: member }));
+        await assertFails(user.ref().update({ 'admins/legacy': null, 'donors/legacy/role': 'member' }));
+        await assertFails(user.ref('admins').set({ manager: true }));
+    }
+    await assertSucceeds(manager.ref('donors/manager/fullName').set('Self'));
+    await assertSucceeds(owner.ref('donors/alice/fullName').set('Updated'));
+    await assertSucceeds(owner.ref('donors/manager/fullName').set('Updated'));
+    await assertSucceeds(db('coowner').ref('donors/legacy/fullName').set('Updated'));
+    await assertFails(owner.ref('donors/coowner/role').set('member'));
+    await assertFails(owner.ref('donors/manager').remove());
+    await assertSucceeds(owner.ref().update({ 'donors/legacy/role': 'member', 'admins/legacy': null }));
+    await assertSucceeds(manager.ref('donors/legacy/role').set('admin'));
+    await assertFails(manager.ref('donors/legacy/fullName').set('Blocked'));
+    await assertSucceeds(owner.ref('donors/legacy/role').set('member'));
+});
 
 test('public events and private records', async () => {
     await assertSucceeds(admin.ref('events/e1').set({ title: 'Event' }));
@@ -81,15 +119,15 @@ test('maintenance pauses member edits, signup and public feedback, not admin ope
 
 test('admin API changes affect live emulator rules and performance aggregates', {timeout:15000}, async t => {
     const { initializeApp, deleteApp } = await import('firebase-admin/app');
-    const { default: service } = await import('../blood-request-service.js');
+    const { default: service } = await import('../server/core/firebase.js');
     const { default: express } = await import('express');
     const { once } = await import('node:events');
     const instance = initializeApp({projectId, databaseURL:'http://127.0.0.1:9100?ns=' + projectId});
     t.after(() => deleteApp(instance));
     // Only identity is stubbed. Both the Admin SDK and the signed-in member use the local emulator.
     t.mock.method(service, 'verifyAdmin', async () => ({uid:'root'}));
-    const { registerSiteRoutes } = await import('../site-settings.js');
-    const { registerMonitorRoutes } = await import('../error-monitor.js');
+    const { registerSiteRoutes } = await import('../server/admin/site-settings.js');
+    const { registerMonitorRoutes } = await import('../server/admin/error-monitor.js');
     const app = express();
     app.use(express.json());
     registerSiteRoutes(app);
@@ -118,7 +156,7 @@ test('scheduled cleanup previews and prunes only stale data, preserving alert de
     const { getDatabase } = await import('firebase-admin/database');
     const { default: express } = await import('express');
     const { once } = await import('node:events');
-    const { registerCleanupRoute, cleanupDatabase } = await import('../database-cleanup.js');
+    const { registerCleanupRoute, cleanupDatabase } = await import('../server/maintenance/database-cleanup.js');
     const instance = initializeApp({ projectId, databaseURL: 'http://127.0.0.1:9100?ns=' + projectId });
     t.after(() => deleteApp(instance));
     const db = getDatabase(instance);

@@ -1,5 +1,5 @@
-import { donorApi } from '../modules/donor-api.js';
-import('../modules/chatbot.js?v=32')
+import { donorApi } from '../features/donors/donor-api.js';
+import('../features/chat/chatbot.js?v=33')
     .then(({ initChatbot }) => initChatbot())
     .catch(error => console.error('Could not initialize the public chatbot:', error));
 

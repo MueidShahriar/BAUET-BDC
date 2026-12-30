@@ -1,7 +1,7 @@
-import { compressAvatar } from '../modules/image-compression.js?v=1';
-import { initDonorDocumentPage } from '../modules/donor-document-page.js?v=1';
-import { issueVerifiedDocument, verificationData, createVerificationBadge, drawVerificationBadge } from '../modules/document-verification.js?v=3';
-import { formatDateDisplay, getDonorEligibilityStatus, parseDonationDate } from '../modules/utils.js?v=1';
+import { compressAvatar } from '../shared/image-compression.js?v=1';
+import { initDonorDocumentPage } from '../features/documents/donor-document-page.js?v=1';
+import { issueVerifiedDocument, verificationData, createVerificationBadge, drawVerificationBadge } from '../features/documents/document-verification.js?v=3';
+import { formatDateDisplay, getDonorEligibilityStatus, parseDonationDate } from '../shared/utils.js?v=1';
 
 function cardDates(value) {
     const last = parseDonationDate(value);

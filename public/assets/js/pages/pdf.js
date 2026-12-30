@@ -1,12 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { firebaseConfig } from "../modules/firebase-config.js";
-import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
-import { finishPreloader as hideLoader } from "../modules/preloader.js?v=14";
+import { firebaseConfig } from "../core/firebase-config.js";
+import { initVisitorTracker } from "../features/community/visitor-tracker.js?v=3";
+import { finishPreloader as hideLoader } from "../shared/layout/preloader.js?v=14";
 
-import { initDonationReport } from "../modules/pdf-report.js?v=14";
-import { watchAccountRole } from "../modules/auth.js?v=27";
+import { initDonationReport } from "../features/documents/pdf-report.js?v=14";
+import { watchAccountRole } from "../features/auth/auth.js?v=27";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);

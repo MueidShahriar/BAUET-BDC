@@ -4,11 +4,11 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script src="../assets/js/viewport.js?v=3" defer></script>
+    <script src="../assets/js/core/viewport.js?v=3" defer></script>
     <meta name="theme-color" content="#e11d48" />
     <link rel="manifest" href="/manifest.webmanifest">
     <title>My Profile - BAUET BDC</title>
-    <script src="../assets/js/pages/profile-loading.js?v=1"></script>
+    <script src="../assets/js/pages/profile-loading.js?v=2"></script>
     <link rel="shortcut icon" href="../image/blood-drop.png" type="image/x-icon">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,19 +18,21 @@
         rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="../assets/css/common.css?v=164">
-    <link rel="stylesheet" href="../assets/css/profile.css?v=26">
-    <link rel="stylesheet" href="../assets/css/admin-toast.css?v=1">
+    <link rel="stylesheet" href="../assets/css/shared/common.css?v=164">
+    <link rel="stylesheet" href="../assets/css/pages/profile.css?v=28">
+    <link rel="stylesheet" href="../assets/css/features/profile-achievements.css?v=2">
+    <link rel="stylesheet" href="../assets/css/admin/admin-toast.css?v=1">
     <meta name="description" content="Manage your donor profile at BAUET BDC.">
-    <link rel="stylesheet" href="../assets/css/footer.css?v=6">
-    <link rel="stylesheet" href="../assets/css/donor-documents.css?v=2">
-    <link rel="stylesheet" href="../assets/css/site-navbar.css?v=19">
-    <script type="module" src="../assets/js/modules/header.js?v=24"></script>
-    <link rel="stylesheet" href="../assets/css/tailwind.css?v=2">
-    <link rel="stylesheet" href="../assets/css/card-textures.css?v=9">
-    <link rel="stylesheet" href="../assets/css/polish.css?v=8">
-    <link rel="stylesheet" href="../assets/css/skeleton.css?v=3">
+    <link rel="stylesheet" href="../assets/css/shared/footer.css?v=6">
+    <link rel="stylesheet" href="../assets/css/pages/donor-documents.css?v=2">
+    <link rel="stylesheet" href="../assets/css/shared/site-navbar.css?v=19">
+    <script type="module" src="../assets/js/shared/layout/header.js?v=24"></script>
+    <link rel="stylesheet" href="../assets/css/generated/tailwind.css?v=2">
+    <link rel="stylesheet" href="../assets/css/shared/card-textures.css?v=9">
+    <link rel="stylesheet" href="../assets/css/shared/polish.css?v=8">
+    <link rel="stylesheet" href="../assets/css/shared/skeleton.css?v=3">
     <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="../assets/css/features/chatbot.css?v=1">
 </head>
 
 <body data-surface="profile" class="bg-white text-gray-900 profile-nav-pending" style="font-family:'Inter',sans-serif;">
@@ -165,6 +167,13 @@
                     <div class="profile-avatar" id="profile-avatar">
                         <span id="profile-avatar-text" aria-hidden="true">?</span>
                         <img id="profile-avatar-img" alt="" />
+                        <svg class="profile-completion-ring" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle cx="50" cy="50" r="47" />
+                            <circle id="profile-completion-arc" cx="50" cy="50" r="47" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" />
+                        </svg>
+                        <span id="profile-completion-percent" aria-hidden="true"></span>
+                        <label class="sr-only" for="profile-completion-bar" data-profile-i18n="completion">Profile completion</label>
+                        <progress class="sr-only" id="profile-completion-bar" max="100" value="0"></progress>
                         <input type="file" id="profile-photo-input" accept="image/png,image/jpeg,image/webp" class="sr-only" />
                         <label id="profile-avatar-upload-label" for="profile-photo-input" title="Upload Photo">
                             <i class="fa-solid fa-camera" aria-hidden="true"></i>
@@ -338,20 +347,12 @@
                                 <p class="profile-skeleton-text" data-i18n="profileEditDesc">Update your personal and donation details</p>
                             </div>
                         </div>
+                        <div id="profile-completion" hidden>
+                            <button id="profile-next-field" type="button" hidden></button>
+                        </div>
                     </div>
 
                     <form id="profile-form" class="profile-form-body">
-                        <div id="profile-completion" class="profile-progress" hidden>
-                            <div class="profile-progress-heading">
-                                <label for="profile-completion-bar" data-profile-i18n="completion">Profile completion</label>
-                                <strong id="profile-completion-percent"></strong>
-                            </div>
-                            <progress id="profile-completion-bar" max="100" value="0"></progress>
-                            <div class="profile-progress-detail">
-                                <span id="profile-completion-count"></span>
-                                <button id="profile-next-field" type="button" hidden></button>
-                            </div>
-                        </div>
                         <fieldset class="pf-section">
                             <legend class="pf-section-title profile-skeleton-text" data-profile-i18n="profileSectionPersonal">Personal &amp; contact</legend>
                             <div class="profile-form-grid">
@@ -569,18 +570,26 @@
                         </div>
                     </div>
                 </section>
-                <section class="profile-form-card" aria-labelledby="donor-achievements-title">
-                    <div class="profile-form-header"><div class="profile-card-title"><span class="profile-form-header-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span><div><h2 id="donor-achievements-title">Achievements</h2><p>Celebrate your recorded donation milestones.</p></div></div></div>
+                <section class="profile-form-card achievement-card" aria-labelledby="donor-achievements-title">
+                    <div class="profile-form-header">
+                        <div class="profile-card-title">
+                            <span class="profile-form-header-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span>
+                            <div>
+                                <h2 id="donor-achievements-title">Achievements</h2>
+                                <p id="achievement-summary"></p>
+                            </div>
+                        </div>
+                    </div>
                     <div class="profile-form-body">
-                        <div id="milestone-progress" class="profile-progress" hidden>
-                            <div class="profile-progress-heading">
+                        <div id="milestone-progress" hidden>
+                            <div class="milestone-heading">
                                 <label for="milestone-bar" id="milestone-title"></label>
                                 <strong id="milestone-count"></strong>
                             </div>
                             <progress id="milestone-bar" max="1" value="0"></progress>
-                            <p id="milestone-remaining" class="profile-progress-detail"></p>
+                            <p id="milestone-remaining"></p>
                         </div>
-                        <div class="donor-achievements" id="donor-achievements"></div>
+                        <ol id="donor-achievements" role="list" aria-labelledby="donor-achievements-title"></ol>
                     </div>
                 </section>
                 <section class="profile-form-card" aria-labelledby="donor-analytics-title">
@@ -711,7 +720,7 @@
     </div>
 
     <footer id="app-footer" class="site-footer"></footer>
-    <script type="module" src="../assets/js/modules/footer.js?v=8"></script>
+    <script type="module" src="../assets/js/shared/layout/footer.js?v=9"></script>
 
     <div id="fab-wrap" class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <button type="button" id="back-to-top"
@@ -723,7 +732,7 @@
         </button>
     </div>
 
-    <script type="module" src="../assets/js/profile.js?v=74"></script>
+    <script type="module" src="../assets/js/pages/profile.js?v=77"></script>
 </body>
 
 </html>

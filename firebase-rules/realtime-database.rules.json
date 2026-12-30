@@ -170,10 +170,10 @@
     "donors": {
       ".indexOn": ["donationReminderEnabled", "bloodGroup"],
       ".read": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
-      ".write": "(auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin'))",
+      ".write": false,
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "root.child('siteSettings').child('maintenance').val() !== true && auth != null && auth.uid === $uid && (!newData.exists() || ((!data.exists() && newData.child('role').val() === 'member' && !newData.child('isActive').exists() && newData.child('totalDonations').val() === 0) || (data.exists() && newData.child('role').val() === data.child('role').val() && newData.child('isActive').val() === data.child('isActive').val() && newData.child('totalDonations').val() === data.child('totalDonations').val() && newData.child('donorId').val() === data.child('donorId').val())))",
+        ".write": "(root.child('siteSettings').child('maintenance').val() !== true && auth != null && auth.uid === $uid && (!newData.exists() || ((!data.exists() && newData.child('role').val() === 'member' && !newData.child('isActive').exists() && newData.child('totalDonations').val() === 0) || (data.exists() && newData.child('role').val() === data.child('role').val() && newData.child('isActive').val() === data.child('isActive').val() && newData.child('totalDonations').val() === data.child('totalDonations').val() && newData.child('donorId').val() === data.child('donorId').val())))) || (auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin') && root.child('superAdmins').child($uid).val() !== true && ((data.child('role').val() !== 'admin' && root.child('admins').child($uid).val() !== true) || (root.child('superAdmins').child(auth.uid).val() === true && newData.exists())))",
         "availableForDonation": { ".validate": "newData.isBoolean()" },
         "donationReminderEnabled": { ".validate": "newData.isBoolean()" },
         "isPhoneHidden": { ".validate": "newData.isBoolean() || newData.val() === data.val()" },
@@ -194,11 +194,19 @@
         }
       }
     },
-    "admins": {
+    "superAdmins": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin')",
-      ".write": "root.child('admins').child(auth.uid).val() === true",
+      ".write": false,
       "$uid": {
         ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "admins": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('superAdmins').child($uid).val() !== true && (root.child('admins').child(auth.uid).val() === true || root.child('donors').child(auth.uid).child('role').val() === 'admin') && (root.child('superAdmins').child(auth.uid).val() === true || (root.child('admins').child(auth.uid).val() === true && data.val() !== true && root.child('donors').child($uid).child('role').val() !== 'admin'))"
       }
     },
     "visitorTracking": {

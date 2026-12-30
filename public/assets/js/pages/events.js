@@ -9,17 +9,17 @@ import {
     getDatabase, ref, onValue
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-import { firebaseConfig } from "../modules/firebase-config.js";
-import state from "../modules/state.js";
-import { initPreloader } from "../modules/preloader.js?v=14";
-import { initHeader, initMobileMenu } from "../modules/header.js?v=24";
-import { initFloatObserver } from "../modules/float-observer.js";
-import { initBackToTop } from "../modules/back-to-top.js?v=11";
-import { openModal, closeModal, showModalMessage } from "../modules/modals.js";
-import { updateLoginButtonState, initAuth } from "../modules/auth.js?v=24";
-import { initLanguageSystem } from "../modules/language-ui.js?v=10";
-import { initVisitorTracker } from "../modules/visitor-tracker.js?v=2";
-import { renderPublicEvents, initEventControls } from "../modules/events-render.js?v=2";
+import { firebaseConfig } from "../core/firebase-config.js";
+import state from "../core/state.js";
+import { initPreloader } from "../shared/layout/preloader.js?v=14";
+import { initHeader, initMobileMenu } from "../shared/layout/header.js?v=24";
+import { initFloatObserver } from "../shared/layout/float-observer.js";
+import { initBackToTop } from "../shared/layout/back-to-top.js?v=11";
+import { openModal, closeModal, showModalMessage } from "../shared/modals.js";
+import { updateLoginButtonState, initAuth } from "../features/auth/auth.js?v=27";
+import { initLanguageSystem } from "../core/i18n/language-ui.js?v=10";
+import { initVisitorTracker } from "../features/community/visitor-tracker.js?v=3";
+import { renderPublicEvents, initEventControls } from "../features/community/events-render.js?v=2";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -61,7 +61,7 @@ window.onload = function () {
 
     window.addEventListener('languageChanged', () => callUpdateLogin());
 
-    
+
     const successModal = document.getElementById('success-modal');
     const loginModal = document.getElementById('login-modal');
     document.getElementById('success-close')?.addEventListener('click', () => closeModal(successModal));
@@ -72,9 +72,9 @@ window.onload = function () {
         if (ev.key === 'Escape') [successModal, loginModal].forEach(m => closeModal(m));
     });
 
-    
 
-    
+
+
     initAuth({
         auth, database, ref, onValue,
         signInWithEmailAndPassword, signOut, sendPasswordResetEmail, onAuthStateChanged,

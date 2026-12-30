@@ -147,19 +147,28 @@ BAUET-BDC/
 │   ├── index.html                  # Home page
 │   ├── pages/                      # Public, donor and admin pages
 │   ├── assets/
-│   │   ├── css/                    # Shared and page styles
+│   │   ├── css/                    # Shared, layout, admin, page and feature styles
 │   │   └── js/
-│   │       ├── modules/            # Shared modules (Firebase config, header, auth…)
-│   │       └── pages/              # One controller per page
+│   │       ├── core/               # Firebase, state, public data and en/bn translations
+│   │       ├── shared/             # Layout, dialogs, image tools and utilities
+│   │       ├── features/           # Admin, auth, chat, committee, community, documents,
+│   │       │                       # donors, profile, PWA and blood requests
+│   │       └── pages/              # Page entry points and startup scripts
 │   ├── image/                      # Logos and images
 │   ├── manifest.webmanifest        # PWA metadata
 │   └── service-worker.js           # Caching and offline support
 │
-├── backend.js                      # Express server: static files, public APIs, /chat
+├── backend.js                      # Local entry point and environment loading
 ├── index.js                        # Vercel entry point (exports the Express app)
-├── blood-request-service.js        # Blood request API
-├── committee-service.js            # Executive committee API
-├── community-chat-service.js       # Public Chat API and cleanup
+├── server/
+│   ├── app.js                      # Express middleware and route registration
+│   ├── core/                       # Firebase Admin, HTTP setup, errors and health
+│   ├── requests/                   # Validation, limits, submission, status and lookup
+│   ├── donors/                     # Donor accounts, documents and public directory
+│   ├── community/                  # Chat, AI assistant and committee
+│   └── admin/, auth/, maintenance/, notifications/
+├── tests/                          # API, Firebase rules, browser and accessibility checks
+├── design-sources/                 # Original artwork and inactive legacy files
 │
 ├── firebase-rules/                 # Realtime Database and Storage rules
 ├── styles/tailwind.css             # Tailwind source
@@ -192,7 +201,7 @@ Then open **http://localhost:3000**.
 
 1. Create or select a Firebase project and register a web app.
 2. Turn on **Email/Password** sign-in, **Realtime Database** and **Storage**.
-3. Put the web app settings in [`public/assets/js/modules/firebase-config.js`](public/assets/js/modules/firebase-config.js).
+3. Put the web app settings in [`public/assets/js/core/firebase-config.js`](public/assets/js/core/firebase-config.js).
 4. Deploy the security rules:
 
    ```bash
@@ -246,7 +255,7 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 | `npm run test:rules` | Run the Realtime Database rules against a disposable demo emulator (Firebase CLI and Java 21 required) |
 | `npm run test:a11y` | Check mobile and desktop pages and admin dialogs using axe-core and Chrome |
 | `npm run test:browser` | Run headless Chrome responsive and interaction checks (set `CHROME_BIN` if needed) |
-| `npm run build:css` | Rebuild `public/assets/css/tailwind.css` after changing Tailwind classes |
+| `npm run build:css` | Rebuild `public/assets/css/generated/tailwind.css` after changing Tailwind classes |
 
 The [test workflow](.github/workflows/tests.yml) runs these checks on pushes and pull requests. The rules tests use only `demo-bauet-bdc` on `127.0.0.1:9100`, not the default project. Automatic WCAG 2.0/2.1 A and AA checks do not replace keyboard or screen reader testing.
 

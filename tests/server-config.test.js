@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { getAdminApp } = require('../blood-request-service');
+const { getAdminApp } = require('../server/core/firebase');
 
 test('the server starts when CommonJS cannot require ES modules', () => {
     execFileSync(process.execPath, ['--no-experimental-require-module', '-e', "require('./index.js')"]);

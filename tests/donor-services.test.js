@@ -1,7 +1,7 @@
 const { test, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const webpush = require('web-push');
-const { broadcastRelease, checkDeployment, pushBloodRequest } = require('../web-push-service');
+const { broadcastRelease, checkDeployment, pushBloodRequest } = require('../server/notifications/web-push-service');
 
 const data = {
     donors: {
@@ -43,8 +43,8 @@ mock.method(require('firebase-admin/auth'), 'getAuth', () => ({ verifyIdToken: a
     if (!/^member-\d+$/.test(token)) throw Error('Unauthorized');
     return { uid: 'member', auth_time: Number(token.split('-')[1]) };
 } }));
-mock.method(require('../blood-request-service'), 'getAdminApp', () => ({}));
-const { nextReminderDate, normalizeId, todayInDhaka } = require('../donor-services');
+mock.method(require('../server/core/firebase'), 'getAdminApp', () => ({}));
+const { nextReminderDate, normalizeId, todayInDhaka } = require('../server/donors/donor-services');
 const app = require('../backend');
 
 test('date arithmetic and legacy identifiers', () => {
@@ -151,6 +151,14 @@ test('private history, idempotent reminders, device alerts, document verificatio
         assert.equal(verified.data.phone, undefined);
         data.donors.member.isActive = false;
         assert.equal((await call(`/api/verify-document/${issued.data.id}`)).status, 404);
+        data.donors.member.isVerifiedAdmin = true; // User-written marks must be ignored.
+        data.donors.hidden.role = 'admin';
+        data.donors.paused.role = 'admin';
+        data.superAdmins = { paused: true };
+        data.admins = { localized: true };
+        const directory = (await call('/api/public/donors')).data;
+        assert.deepEqual(directory.map(donor => donor.isVerifiedAdmin === true), [false, true, true, true]);
+        assert.ok(directory.every(record => !('uid' in record || 'role' in record || 'superAdmin' in record)));
         const page = await call('/api/public/donors?limit=2&offset=1');
         assert.equal(page.status, 200);
         assert.equal(page.data.total, 4);

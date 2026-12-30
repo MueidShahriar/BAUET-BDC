@@ -1,0 +1,474 @@
+/* Prevent the leaderboard intro from collapsing beside long tier labels. */
+@media (max-width: 1099px) {
+    #donor-leaderboard .section-heading {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "intro" "legend" "actions";
+    }
+
+    #donor-leaderboard.leaderboard-section > div:first-child {
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "intro" "legend";
+    }
+}
+
+#donor-leaderboard.leaderboard-section > div:first-child > div:first-child,
+#donor-leaderboard.leaderboard-section > div:first-child h2,
+#donor-leaderboard.leaderboard-section > div:first-child p {
+    width: 100%;
+    max-width: none;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+@media (max-width: 640px) {
+    #donor-leaderboard .leaderboard-legend .donor-badge {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: minmax(0, auto) minmax(0, auto);
+        justify-content: stretch;
+        text-align: left;
+    }
+
+    #donor-leaderboard .leaderboard-legend .donor-badge > .badge-emoji {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        align-self: center;
+    }
+
+    #donor-leaderboard .leaderboard-legend .donor-badge > span:nth-child(2) {
+        grid-column: 2;
+        grid-row: 1;
+        white-space: nowrap;
+    }
+
+    #donor-leaderboard .leaderboard-legend .donor-tier-range {
+        display: block;
+        grid-column: 2;
+        grid-row: 2;
+        font-size: 0.55rem;
+        line-height: 1.1;
+        white-space: normal;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-card {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 0.8rem;
+        padding: 1rem !important;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-avatar {
+        width: 3rem;
+        height: 3rem;
+        min-width: 3rem;
+        margin-top: 0.15rem;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding-right: 1.8rem;
+        gap: 0.65rem;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-top {
+        align-items: flex-start;
+        gap: 0.35rem 0.5rem;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-name {
+        max-width: 100%;
+        color: #172033;
+        font-size: 0.95rem;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-meta {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.4rem;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-meta span {
+        min-width: 0;
+        padding: 0.4rem 0.5rem;
+        border: 1px solid #edf0f4;
+        border-radius: 0.55rem;
+        background: #f8fafc;
+        overflow-wrap: anywhere;
+        line-height: 1.4;
+    }
+
+    #donor-leaderboard.leaderboard-section .leaderboard-stats {
+        gap: 0.4rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid #edf0f4;
+        font-size: 0.72rem;
+    }
+}
+
+@media (max-width: 380px) {
+    #donor-leaderboard .leaderboard-legend .donor-badge {
+        gap: 0.12rem;
+        padding-inline: 0.18rem;
+        font-size: 0.54rem;
+    }
+
+    #donor-leaderboard .leaderboard-legend .donor-tier-range {
+        font-size: 0.5rem;
+    }
+}
+
+/* Final responsive corrections for the home leaderboard and statistics row. */
+#donor-leaderboard h2,
+#donor-leaderboard.leaderboard-section > div:first-child h2 {
+    color: #c81e3a !important;
+}
+
+#community-stats .community-stats-shell > .stats-grid {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100%;
+}
+
+#community-stats .stat-card {
+    min-width: 0 !important;
+}
+
+#community-stats .stat-card .num,
+#community-stats .stat-card .label {
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+@media (min-width: 1024px) {
+    #community-stats .community-stats-shell > .stats-grid {
+        flex-basis: 0 !important;
+    }
+}
+
+/* Tablet widths need the same full-width statistics layout as phones. */
+@media (max-width: 1023px) {
+    #community-stats .community-stats-shell {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    #community-stats .community-stats-shell > .stats-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        align-self: stretch !important;
+        justify-content: stretch !important;
+    }
+
+    #community-stats .community-stats-shell > .stats-grid > .stat-card {
+        display: flex !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box;
+        align-self: stretch;
+    }
+
+    #community-stats .community-stats-shell > div:last-child {
+        width: 100% !important;
+    }
+
+    #community-stats .stats-cta {
+        width: 100%;
+    }
+}
+
+/* Use fixed three-column sizing here so no inherited flex sizing can narrow a stat card. */
+@media (max-width: 1023px) {
+    #community-stats .community-stats-shell > .stats-grid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        justify-content: space-between !important;
+        align-items: stretch !important;
+        gap: 0.5rem !important;
+    }
+
+    #community-stats .community-stats-shell > .stats-grid > .stat-card {
+        flex: 0 0 calc((100% - 1rem) / 3) !important;
+        width: calc((100% - 1rem) / 3) !important;
+        max-width: calc((100% - 1rem) / 3) !important;
+        min-width: 0 !important;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 767px) {
+    #community-stats .community-stats-shell {
+        align-items: stretch !important;
+    }
+
+    #community-stats .stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
+    #community-stats .stat-card {
+        min-width: 0;
+        min-height: 8.4rem;
+        padding: 0.7rem 0.28rem !important;
+        border-radius: 0.8rem;
+    }
+
+    #community-stats .stat-card .icon-circle-sm {
+        width: 2.2rem;
+        height: 2.2rem;
+        min-width: 2.2rem;
+        margin-bottom: 0.45rem;
+        font-size: 0.88rem;
+    }
+
+    #community-stats .stat-card .num {
+        font-size: clamp(1.35rem, 6.2vw, 1.85rem) !important;
+        line-height: 1;
+    }
+
+    #community-stats .stat-card .label {
+        font-size: clamp(0.58rem, 2.45vw, 0.72rem) !important;
+        line-height: 1.2;
+        white-space: normal;
+    }
+
+    #community-stats .community-stats-shell {
+        gap: 0.8rem !important;
+        padding: 0.8rem !important;
+    }
+
+    #community-stats .stats-grid {
+        gap: 0.45rem !important;
+    }
+
+    #community-stats .stats-cta {
+        min-height: 2.75rem;
+        padding: 0.65rem 0.75rem;
+        border-radius: 0.75rem;
+        font-size: clamp(0.82rem, 3.7vw, 0.98rem);
+    }
+}
+
+/* Keep the donor search page compact, calm, and easy to scan. */
+.search-page #search {
+    padding-block: clamp(1.5rem, 3.5vw, 2.5rem);
+}
+
+.search-page #search > .bg-gradient-to-r {
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    border: 1px solid #e8eaf0;
+    border-radius: 1.25rem;
+    background: linear-gradient(145deg, #ffffff 0%, #fffafa 100%);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06);
+}
+
+.search-page #search h2 {
+    color: #202b3d;
+    font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+    line-height: 1.2;
+}
+
+.search-page #search > .bg-gradient-to-r > .flex > div:first-child p {
+    color: #647084;
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.search-page #search .search-card {
+    width: min(100%, 22rem);
+    max-width: 22rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid #e7eaf0;
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #ffffff, #fbfcfe);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.055);
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+    .search-page #search .search-card {
+        width: min(100%, 30rem);
+        max-width: 30rem;
+    }
+}
+
+@media (min-width: 1200px) {
+    .search-page #search .search-card {
+        width: min(100%, 36rem);
+        max-width: 36rem;
+    }
+
+    .search-page #search #search-form {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    .search-page #search #search-form > * {
+        min-width: 0;
+    }
+}
+
+.search-page #search .search-card::before {
+    display: none;
+}
+
+.search-page #search .search-card h3 {
+    color: #273449;
+    font-size: 0.96rem;
+}
+
+.search-page #search #search-blood {
+    border-color: #d7dde7;
+    color: #344054;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.search-page #search #search-blood:focus {
+    border-color: #f08a9e;
+    outline: 3px solid rgba(225, 29, 72, 0.1);
+}
+
+.search-page #search-results {
+    gap: 0.75rem;
+}
+
+.search-page #search-results > div:first-child {
+    margin-bottom: 0.1rem;
+    color: #647084;
+    font-size: 0.82rem;
+}
+
+.search-page #search-results .donor-card {
+    padding: 0.75rem 0.9rem !important;
+    border: 1px solid #e7ebf1;
+    border-radius: 0.9rem;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.055);
+}
+
+.search-page #search-results .donor-card:hover {
+    border-color: #f2cbd3;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.075);
+    transform: translateY(-1px);
+}
+
+.search-page #search-results .donor-card__avatar-image {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 2.25rem;
+}
+
+#search-results .donor-admin-avatar {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    border-radius: 50%;
+    outline: 2px solid #e11d48;
+    outline-offset: 1px;
+    margin: 3px;
+}
+
+#search-results .donor-admin-avatar .donor-card__avatar-image {
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+#search-results .donor-admin-avatar .admin-verified-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -5px;
+    font-size: 1.1rem;
+    border-radius: 50%;
+    background: white;
+}
+
+.search-page #search-results .donor-card__name-text {
+    font-size: 0.95rem;
+    line-height: 1.25;
+}
+
+.search-page #search-results .donor-card .info-text {
+    font-size: 0.74rem;
+    line-height: 1.3;
+}
+
+.search-page #search-results .donor-card .info-text .label {
+    font-size: 0.74rem;
+}
+
+@media (max-width: 640px) {
+    .search-page #search {
+        padding-block: 1.25rem;
+    }
+
+    .search-page #search > .bg-gradient-to-r {
+        padding: 0.9rem;
+        border-radius: 1rem;
+    }
+
+    .search-page #search .search-card {
+        padding: 0.8rem;
+        border-radius: 0.9rem;
+    }
+
+    .search-page #search .search-card h3 {
+        font-size: 0.92rem;
+    }
+
+    .search-page #search-results .donor-card {
+        padding: 0.58rem 0.7rem !important;
+    }
+
+    .search-page #search-results .donor-card__name-text {
+        font-size: 0.9rem;
+    }
+
+    .search-page #search-results .donor-card .info-text,
+    .search-page #search-results .donor-card .info-text .label {
+        font-size: 0.71rem;
+    }
+}
+.search-page .search-skeleton-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.search-page .search-skeleton-list.hidden { display: none; }
+.search-page .search-skeleton-card { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: 0.8rem; min-height: 7.4rem; padding: 1rem; border: 1px solid #e8edf3; border-radius: 0.9rem; background: #fff; }
+.search-page .search-skeleton-card > span { width: 3rem; aspect-ratio: 1; border-radius: 50%; background: #eef2f6; }
+.search-page .search-skeleton-card > div { display: grid; gap: 0.55rem; }
+.search-page .search-skeleton-card i,
+.search-page .search-skeleton-card b { position: relative; display: block; overflow: hidden; height: 0.72rem; border-radius: 999px; background: #eef2f6; }
+.search-page .search-skeleton-card i:first-child { width: min(50%, 9rem); }
+.search-page .search-skeleton-card i:nth-child(2) { width: min(75%, 16rem); }
+.search-page .search-skeleton-card b { width: min(100%, 22rem); height: 2rem; border-radius: 0.55rem; }
+.search-page .search-skeleton-card :is(span, i, b) { position: relative; overflow: hidden; }
+.search-page .search-skeleton-card :is(span, i, b)::after { position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent); animation: search-skeleton-shimmer 1.25s infinite; content: ''; }
+
+.search-page #search-results .donor-card { display: block !important; padding-bottom: 0 !important; overflow: hidden; }
+.search-page #search-results .donor-card__content { padding-bottom: 0.85rem; }
+
+.search-page .search-empty-state { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem; padding: 1rem; border: 1px dashed #fca5a5; border-radius: 0.9rem; background: linear-gradient(110deg, #fff, #fff7f7); }
+.search-page .search-empty-state > span { display: grid; width: 2.8rem; aspect-ratio: 1; place-items: center; border-radius: 0.8rem; background: #fef2f2; color: #b91c1c; }
+.search-page .search-empty-state strong { color: #172033; font-size: 0.86rem; }
+.search-page .search-empty-state p { margin: 0.15rem 0 0; color: #64748b; font-size: 0.72rem; line-height: 1.45; }
+.search-page .search-empty-state .ui-button { min-height: 2.55rem; padding: 0.6rem 0.8rem; font-size: 0.7rem; }
+
+@keyframes search-skeleton-shimmer { to { transform: translateX(100%); } }
+
+@media (max-width: 640px) {
+    .search-page .search-empty-state { grid-template-columns: auto minmax(0, 1fr); }
+    .search-page .search-empty-state .ui-button { grid-column: 1 / -1; }
+    .search-page .search-skeleton-card:nth-child(n + 3) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .search-page .search-skeleton-card :is(span, i, b)::after { animation: none; }
+}

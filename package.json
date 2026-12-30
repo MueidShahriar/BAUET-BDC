@@ -8,7 +8,7 @@
     "test:browser": "node tests/browser-smoke.mjs",
     "test:a11y": "node tests/browser-smoke.mjs --accessibility",
     "test:rules": "firebase emulators:exec --project demo-bauet-bdc --only database \"node --test tests/database.rules.mjs\"",
-    "build:css": "tailwindcss -i ./styles/tailwind.css -o ./public/assets/css/tailwind.css --minify",
+    "build:css": "tailwindcss -i ./styles/tailwind.css -o ./public/assets/css/generated/tailwind.css --minify",
     "start": "node backend.js",
     "dev": "node backend.js",
     "dev:preview": "node backend.js --editor-preview"
