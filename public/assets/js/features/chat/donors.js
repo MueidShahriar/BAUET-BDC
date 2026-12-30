@@ -131,7 +131,7 @@ async function getDonorReply(bloodGroup, question, lang, adminWorkspace) {
             'Donor list load hoyni. List-ta directly khulun ba blood request korun.');
         return message + actions;
     }
-    const active = donors.filter(donor => donor && isDonorActive(donor) &&
+    const active = donors.filter(donor => donor && isDonorActive(donor) && donor.availableForDonation !== false &&
         normalizeBloodGroup(donor.bloodGroup || donor.blood || donor.blood_group) === bloodGroup);
     const dateMatches = active.filter(donor => isDonorEligible(donor.lastDonateDate));
     const result = formatDonorResults(dateMatches.length ? dateMatches : active, bloodGroup, lang, {

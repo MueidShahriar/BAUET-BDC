@@ -36,6 +36,7 @@ export async function fetchWithLocalFallback(path, options, expectJson = false) 
         try {
             response = await fetchFrom(origin, path, options);
         } catch (error) {
+            if (options?.signal?.aborted || error?.name === 'AbortError' || error?.name === 'TimeoutError') throw error;
             lastError = error;
             continue;
         }

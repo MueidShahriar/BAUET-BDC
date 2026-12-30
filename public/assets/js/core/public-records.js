@@ -21,6 +21,7 @@ async function getPublicResponse(dataset) {
                 signal: AbortSignal.timeout?.(10000)
             });
         } catch (error) {
+            if (error?.name === 'AbortError' || error?.name === 'TimeoutError') throw error;
             lastError = error;
             continue;
         }

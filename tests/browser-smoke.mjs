@@ -644,6 +644,22 @@ try {
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
     await viewports('Search');
+    const availabilityReply = await evaluate(`(async () => {
+        const { getDonorReply } = await import('/assets/js/features/chat/donors.js');
+        const { default: state } = await import('/assets/js/core/state.js');
+        const original = state.donorsList;
+        try {
+            state.donorsList = [
+                {fullName:'Available fixture',bloodGroup:'A+',availableForDonation:true,lastDonateDate:'2020-01-01'},
+                {fullName:'Unavailable fixture',bloodGroup:'A+',availableForDonation:false,lastDonateDate:'2020-01-01'},
+                {fullName:'Inactive fixture',bloodGroup:'A+',isActive:false,lastDonateDate:'2020-01-01'}
+            ];
+            return await getDonorReply('A+', '', 'english', false);
+        } finally { state.donorsList = original; }
+    })()`);
+    assert.ok(availabilityReply.includes('Available fixture'));
+    assert.ok(!availabilityReply.includes('Unavailable fixture') && !availabilityReply.includes('Inactive fixture'));
+
     const sortDonors = value => evaluate(`{
         const select = document.querySelector('.record-sort select');
         select.value = '${value}';
