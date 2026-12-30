@@ -1,0 +1,71 @@
+/* Shared milestone palette for profile, member cards and donor search. */
+[data-milestone="1"] { --badge-color: #e11d48; --badge-dark: #9f1239; }
+[data-milestone="3"] { --badge-color: #2563eb; --badge-dark: #1e40af; }
+[data-milestone="5"] { --badge-color: #059669; --badge-dark: #065f46; }
+[data-milestone="10"] { --badge-color: #7c3aed; --badge-dark: #5b21b6; }
+[data-milestone="20"] { --badge-color: #d97706; --badge-dark: #92400e; }
+[data-milestone="30"] { --badge-color: #0891b2; --badge-dark: #155e75; }
+[data-milestone="40"] { --badge-color: #ea580c; --badge-dark: #9a3412; }
+[data-milestone="50"] { --badge-color: #c026d3; --badge-dark: #86198f; }
+
+.profile-earned-badges:not(:empty) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    vertical-align: middle;
+    gap: .2rem;
+    margin-inline-start: .32em;
+    max-width: calc(100% - .32em);
+}
+
+.profile-earned-badge {
+    display: inline-grid;
+    place-items: center;
+    width: clamp(1.25rem, 2.1vw, 1.65rem);
+    aspect-ratio: 1;
+    border: 1px solid #ffcf8a;
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--badge-color, #e11d48), var(--badge-dark, #9f1239));
+    box-shadow: inset 0 0 0 1px #ffffff30, 0 2px 4px #30162238;
+    color: #fff;
+    font-size: clamp(.63rem, 1vw, .84rem);
+    letter-spacing: normal;
+}
+
+
+.admin-member-card__name .profile-earned-badges {
+    justify-content: flex-start;
+}
+.admin-member-card__name .profile-earned-badge {
+    width: 1.15rem;
+    font-size: .6rem;
+}
+
+
+#search-results .donor-achievement-avatar {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    border-radius: 50%;
+    margin: 3px;
+    outline: 2px solid var(--badge-color);
+    outline-offset: 1px;
+}
+#search-results .donor-achievement-avatar .donor-card__avatar-image {
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+#search-results .donor-search-badges:not(:empty) {
+    position: absolute;
+    bottom: -4px;
+    right: -5px;
+    margin: 0;
+    max-width: none;
+    line-height: 1;
+}
+#search-results .profile-earned-badge {
+    width: 1.15rem;
+    font-size: .6rem;
+    border: 2px solid #fff;
+}

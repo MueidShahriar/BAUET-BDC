@@ -124,7 +124,7 @@
 }
 
 .earned .achievement-medal {
-    background: linear-gradient(145deg, #f43f5e, #a20e37);
+    background: linear-gradient(145deg, var(--badge-color), var(--badge-dark));
     color: #fff;
     border-color: #ffcf8a;
     box-shadow: inset 0 0 0 2px #ffffff38, 0 3px 7px #a20e3724;
@@ -142,7 +142,7 @@
     background: #ffe6eb;
 }
 
-.donor-achievement:is(.earned, .next) .achievement-state { background: #b4163c; }
+.donor-achievement:is(.earned, .next) .achievement-state { background: var(--badge-dark); }
 
 @container achievements (min-width: 32rem) {
     #donor-achievements { grid-template-columns: repeat(4, minmax(0, 1fr)); }

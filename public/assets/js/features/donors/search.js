@@ -1,3 +1,5 @@
+import { earnedBadgeIcons, milestones } from './achievement-badges.js';
+import { getDonationCountForDonor } from '../../shared/utils.js?v=1';
 import state from '../../core/state.js';
 import { adminVerificationBadge } from '../admin/admin-verification.js?v=1';
 import { isAdministratorProfile } from '../admin/roles.js';
@@ -61,6 +63,8 @@ function getEligibilityMeta(lastDonateDate) {
 
 function renderDonorCard(d, isAdminSearch) {
     const verifiedAdmin = isAdminSearch ? isAdministratorProfile(d) : d.isVerifiedAdmin === true;
+    const donationCount = isAdminSearch ? getDonationCountForDonor(d, state.recentDonationsList || []) : d.totalDonations;
+    const achievementBadge = verifiedAdmin ? '' : earnedBadgeIcons(donationCount);
     const isInactive = !isDonorActive(d);
     const unavailable = d.availableForDonation === false;
     const hideInactiveContact = (isInactive || unavailable) && !isAdminSearch;
@@ -116,7 +120,7 @@ function renderDonorCard(d, isAdminSearch) {
             <div class="donor-card__content flex flex-col sm:flex-row sm:items-center justify-between">
             <div class="flex-1 min-w-0 mb-2 sm:mb-0">
                 <div class="flex items-center gap-2 mb-1">
-                    ${verifiedAdmin ? `<span class="donor-admin-avatar">${avatarHtml}${adminVerificationBadge()}</span>` : avatarHtml}
+                    ${verifiedAdmin ? `<span class="donor-admin-avatar">${avatarHtml}${adminVerificationBadge()}</span>` : achievementBadge ? `<span class="donor-achievement-avatar" data-milestone="${milestones.filter(([count]) => donationCount >= count).at(-1)?.[0]}">${avatarHtml}<span class="profile-earned-badges donor-search-badges">${achievementBadge}</span></span>` : avatarHtml}
                     <div class="donor-card__name-row">
                         <div class="font-bold text-red-700 truncate donor-card__name-text">${escapeHtml(donorName)}</div>
                         ${statusDot}

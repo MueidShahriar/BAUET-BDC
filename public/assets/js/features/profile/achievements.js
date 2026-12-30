@@ -1,21 +1,18 @@
 import { getCurrentLanguage } from '../../core/i18n/language-config.js?v=18';
 
-const milestones = [
-    [1, 'First Donation', 'প্রথম রক্তদান', 'fa-droplet'],
-    [3, 'Rising Star', 'উদীয়মান তারকা', 'fa-star'],
-    [5, 'Life Saver', 'জীবনরক্ষক', 'fa-heart'],
-    [10, 'Blood Hero', 'রক্তদানের নায়ক', 'fa-medal'],
-    [20, 'Club Champion', 'ক্লাব চ্যাম্পিয়ন', 'fa-trophy'],
-    [30, 'Life Guardian', 'জীবনপ্রহরী', 'fa-shield-heart'],
-    [40, 'Beacon of Hope', 'আশার আলো', 'fa-sun'],
-    [50, 'Legacy Donor', 'কিংবদন্তি রক্তদাতা', 'fa-crown']
-];
+import { milestones, earnedBadgeIcons } from '../donors/achievement-badges.js';
 
 export function renderMilestones(root, total) {
     const bn = getCurrentLanguage() === 'bn';
     const number = value => value.toLocaleString(bn ? 'bn-BD' : 'en');
+    const threshold = count => number(count) + (bn ? ' বার রক্তদান' : count === 1 ? ' donation' : ' donations');
     const next = milestones.find(([count]) => count > total);
-    const earnedCount = milestones.filter(([count]) => total >= count).length;
+    const earnedMilestones = milestones.filter(([count]) => total >= count);
+    const earnedCount = earnedMilestones.length;
+    const nameBadges = root.ownerDocument.querySelector('#profile-display-name .profile-earned-badges');
+    if (nameBadges) {
+        nameBadges.innerHTML = earnedBadgeIcons(total);
+    }
     root.querySelector('#donor-achievements-title').textContent = bn ? 'অর্জনসমূহ' : 'Achievements';
     root.querySelector('#achievement-summary').textContent = bn
         ? number(milestones.length) + 'টি ব্যাজের মধ্যে ' + number(earnedCount) + 'টি অর্জিত'
@@ -42,15 +39,14 @@ export function renderMilestones(root, total) {
         const status = earned ? (bn ? 'অর্জিত' : 'Earned')
             : upcoming ? (bn ? 'পরবর্তী' : 'Next') : (bn ? 'এখনও অর্জিত নয়' : 'Locked');
         const stateIcon = earned ? 'fa-check' : upcoming ? 'fa-arrow-right' : 'fa-lock';
-        const threshold = number(count) + (bn ? ' বার রক্তদান' : count === 1 ? ' donation' : ' donations');
-        return `<li class="donor-achievement${earned ? ' earned' : upcoming ? ' next' : ''}">
+        return `<li data-milestone="${count}" class="donor-achievement${earned ? ' earned' : upcoming ? ' next' : ''}">
             <span class="achievement-medal" aria-hidden="true">
                 <i class="fa-solid ${icon}"></i>
                 <i class="achievement-state fa-solid ${stateIcon}"></i>
             </span>
             <span class="achievement-caption">
                 <strong>${bn ? name : en}</strong>
-                <small>${threshold}<span class="sr-only"> · ${status}</span></small>
+                <small>${threshold(count)}<span class="sr-only"> · ${status}</span></small>
             </span>
         </li>`;
     }).join('');

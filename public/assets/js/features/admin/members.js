@@ -1,5 +1,6 @@
 import { getTextValue, escapeHtml, formatPhoneForDisplay, formatDateDisplay, parseDonationDate, normalizeDonorId, getInitials, computeDonorReputation, getDonorEligibilityStatus, getDefaultAvatarImageMarkup, getDonorIdNumber } from '../../shared/utils.js?v=1';
 import { t } from '../../core/i18n/language-ui.js?v=10';
+import { earnedBadgeIcons } from '../donors/achievement-badges.js';
 import state from '../../core/state.js';
 import { adminListStatus, canRenderAdminList, focusEditForm } from './admin.js?v=30';
 import { isAdministratorProfile, isSuperAdminProfile, canManageMember } from './roles.js';
@@ -128,7 +129,7 @@ function renderDonorCardAdmin(d, latestDonationByDonor, serial, matches) {
                 <div class="admin-member-card__body">
                     <div class="admin-member-card__top">
                         <span class="admin-recent-number font-bold">#${serial}</span>
-                        <h4 class="admin-member-card__name">${escapeHtml(donorName)}${isAdminMember ? adminVerificationBadge() : ''}</h4>
+                        <h4 class="admin-member-card__name">${escapeHtml(donorName)}${isAdminMember ? adminVerificationBadge() : `<span class="profile-earned-badges">${earnedBadgeIcons(reputation.donationCount)}</span>`}</h4>
                         <span class="admin-member-card__blood"><i class="fa-solid fa-droplet"></i> ${getTextValue(d.bloodGroup, '—')}</span>
                     </div>
                     <div class="admin-member-card__status-row">

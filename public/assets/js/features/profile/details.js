@@ -27,8 +27,17 @@ const recentWeight = document.getElementById("profile-recent-weight");
 function renderRoleBadge(role) {
   if (!roleBadge) return;
   const isAdmin = role === "admin";
-  displayName?.querySelector(".admin-verified-badge")?.remove();
-  if (isAdmin) displayName?.insertAdjacentHTML("beforeend", adminVerificationBadge());
+  if (isAdmin) {
+    displayName?.querySelector(".profile-earned-badges")?.remove();
+    if (!displayName?.querySelector(".admin-verified-badge")) {
+      displayName?.insertAdjacentHTML("beforeend", adminVerificationBadge());
+    }
+  } else {
+    displayName?.querySelector(".admin-verified-badge")?.remove();
+    if (!displayName?.querySelector(".profile-earned-badges")) {
+      displayName?.insertAdjacentHTML("beforeend", '<span class="profile-earned-badges"></span>');
+    }
+  }
   roleBadge.classList.toggle("profile-role-badge--admin", isAdmin);
   const superAdmin = isAdmin && session.superAdmin;
   roleBadge.querySelector("i").className = `fa-solid ${superAdmin ? "fa-crown" : isAdmin ? "fa-user-shield" : "fa-user"}`;

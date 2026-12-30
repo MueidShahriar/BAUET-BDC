@@ -308,7 +308,10 @@ try {
     async function runFunctionalChecks() {
     await navigate('/pages/profile.html', 'document.querySelector("#donation-timeline")?.children.length === 8 && !document.querySelector("#profile-upgrades").hidden');
     await viewports('Profile');
+    assert.ok(await evaluate('!!document.querySelector("#profile-photo-remove .fa-trash-can") && !document.querySelector("#profile-photo-remove .fa-xmark")'));
     assert.equal(await evaluate('document.querySelectorAll("#profile-display-name .admin-verified-badge").length'), 0);
+    const nameBadges = () => evaluate('[...document.querySelectorAll("#profile-display-name .profile-earned-badge")].map(b => b.title)');
+    assert.deepEqual(await nameBadges(), ['Blood Hero · 10 donations']);
     assert.ok(await evaluate('document.querySelector("#recent-verified-badge").offsetWidth > 0'));
     assert.equal(await evaluate('document.querySelectorAll("#donation-timeline .verified-donation").length'), 1);
     assert.equal(await evaluate('document.querySelector("#profile-completion-bar").value'), 69);
@@ -374,6 +377,7 @@ try {
     assert.match(await evaluate('document.querySelector("#profile-stat-eligible").textContent'), /দিন বাকি/);
     assert.equal(await evaluate('document.querySelector("#profile-completion-percent").textContent'), '৬৯%');
     assert.equal(await evaluate('document.querySelector("#milestone-count").textContent'), '১৯ / ২০');
+    assert.equal((await nameBadges()).at(-1), 'রক্তদানের নায়ক · ১০ বার রক্তদান');
     assert.match(await evaluate('document.querySelector(".donor-achievement.earned:nth-child(2)").textContent'), /উদীয়মান তারকা\s*৩ বার রক্তদান/);
     assert.equal(await evaluate('document.querySelector("#recent-verified-badge").textContent'), 'যাচাইকৃত রক্তদান');
     await viewports('Bengali donor progress');
@@ -391,10 +395,12 @@ try {
     await updateDonor('', 51);
     await waitFor('document.querySelector("#milestone-title").textContent === "All milestones reached"');
     assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.earned").length'), 8);
+    assert.deepEqual(await nameBadges(), ['Legacy Donor · 50 donations']);
     assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.next").length'), 0);
     assert.ok(await evaluate('document.querySelector("#profile-eligibility-meter").hidden && document.querySelector("#profile-stat-eligible-date").hidden'));
     await updateDonor(donor.lastDonateDate, donor.totalDonations);
     await waitFor('document.querySelector("#milestone-count").textContent === "10 / 20"');
+    assert.deepEqual(await nameBadges(), ['Blood Hero · 10 donations']);
     async function choosePhoto(selector) {
         await evaluate(`(async () => {
             const input = document.querySelector(${JSON.stringify(selector)});
@@ -632,6 +638,9 @@ try {
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
     await viewports('Search');
+    assert.ok(await evaluate(`[...document.querySelectorAll("#search-results .donor-card")].every(card =>
+        card.querySelector(".admin-verified-badge") ? !card.querySelector(".profile-earned-badge") :
+        card.querySelectorAll(".profile-earned-badge").length === 1)`));
     assert.equal(await evaluate('document.querySelectorAll("#search-results .donor-admin-avatar .admin-verified-badge").length'), 2);
     assert.ok(await evaluate(`[...document.querySelectorAll("#search-results .donor-admin-avatar")].every(avatar => {
         const mark = avatar.querySelector(".admin-verified-badge");
@@ -986,6 +995,12 @@ try {
         window.__notifyFixturePath('donors');
     }`);
     await waitFor('document.querySelector("#admin-duplicate-toggle output").textContent === "2"');
+    await evaluate(`{
+        window.__fixtureDatabaseData.recentDonations.singleSecond = {donorId:'BDC-302', date:'2024-05-01', bloodGroup:'A+'};
+        window.__notifyFixturePath('recentDonations');
+    }`);
+    await waitFor('document.querySelector(".admin-member-card:has([data-member-id=second]) .profile-earned-badge")?.dataset.milestone === "1"');
+    assert.equal(await evaluate('document.querySelectorAll(".admin-member-card:has([data-member-id=second]) .profile-earned-badge").length'), 1);
     await evaluate('document.querySelector("#admin-duplicate-toggle").click()');
     assert.equal(await evaluate('document.querySelectorAll("#admin-members-list .admin-member-card").length'), 2);
     assert.ok(await evaluate('document.querySelector(".member-duplicate-note").textContent.includes("Same phone")'));
@@ -1026,6 +1041,9 @@ try {
     }`);
     await waitFor('document.querySelector("#admin-members-list").textContent.includes("Super Admin")');
     assert.equal(await evaluate('document.querySelectorAll("#admin-members-list .admin-member-card__name .admin-verified-badge").length'), 4);
+    assert.ok(await evaluate(`[...document.querySelectorAll("#admin-members-list .admin-member-card")].every(card =>
+        card.querySelector(".admin-verified-badge") ? !card.querySelector(".profile-earned-badge") :
+        card.querySelectorAll(".profile-earned-badge").length === 1)`));
     assert.ok(await evaluate(`[...document.querySelectorAll('#admin-members-list .admin-member-card')].every(card =>
         !!card.querySelector('.admin-member-badge--admin') === !!card.querySelector('.admin-verified-badge'))`));
     const editable = () => evaluate('[...document.querySelectorAll(".edit-member-btn")].map(b => b.dataset.memberId).sort()');
@@ -1044,10 +1062,12 @@ try {
     assert.ok(await evaluate('!window.__fixtureUpdates?.fullName'));
     await navigate('/pages/profile.html?fixture-admin', 'document.querySelector("body.admin-mode #profile-stat-role") && window.__fixtureSubscriptions?.some(([path]) => path === "superAdmins/fixture")');
     await waitFor('document.querySelector("#profile-display-name .admin-verified-badge svg")?.getBoundingClientRect().width > 0');
+    assert.deepEqual(await nameBadges(), []);
     await evaluate('window.__fixtureDatabaseData["superAdmins/fixture"] = true; window.__notifyFixturePath("superAdmins/fixture")');
     await waitFor('document.querySelector("#profile-role-badge").textContent.includes("Super Admin") && document.querySelector("#profile-stat-role").textContent === "Super Admin"');
     await viewports('Super Admin profile');
     assert.equal(await evaluate('document.querySelectorAll("#profile-display-name .admin-verified-badge[aria-label]").length'), 1);
+    assert.deepEqual(await nameBadges(), []);
 
     await navigate('/pages/admin-recent.html', 'document.querySelector("#admin-recent-donations-list .admin-event-card")');
     const adminDonationCount = await evaluate('document.querySelector("#admin-recent-donations-list .admin-event-card")?.textContent');
