@@ -32,7 +32,9 @@ function write(path, value) {
     const fields = path.split('/');
     const key = fields.pop();
     const parent = fields.reduce((object, child) => object[child] ||= {}, data);
-    if (value === null) delete parent[key];
+    const step = value?.['.sv']?.increment;
+    if (step) parent[key] = (Number(parent[key]) || 0) + step;
+    else if (value === null) delete parent[key];
     else parent[key] = structuredClone(value);
 }
 let counter = 0;
@@ -159,6 +161,49 @@ test('admin-only archive and recovery: authorization, safe failures, conflicts a
     assert.deepEqual(deletedFiles, [storagePath]);
     await restore(final, 404);
     assert.deepEqual((await api('GET')).items, []);
+});
+
+test('archiving and restoring a donation keeps the donor profile in step', async t => {
+    const api = await testApi(t, require('../server/admin/recycle-bin-service').registerRecycleBinRoutes);
+    const move = id => api('admin/recycle-bin', { method:'POST', body:{ type:'donations', id }, admin:true });
+    const restore = entry => api('admin/recycle-bin/' + entry.entryId + '/restore', { method:'POST', admin:true });
+    const info = date => ({ date, donorId:'BDC-350', location:'Campus', bloodGroup:'A+', department:'CSE', batch:'10', age:'22', weight:'60' });
+    const donation = date => ({ ...info(date), name:'Bob' });
+    write('recentDonations', { one: donation('2026-01-05'), two: { ...donation('2026-09-01'), donorId:'350' }, other: { ...donation('2026-12-01'), donorId:'BDC-351' } });
+    const bob = { fullName:'Bob', donorId:'BDC-350', totalDonations:2, lastDonateDate:'2026-09-01', lastDonationInfo:info('2026-09-01') };
+    write('donors/bob', bob);
+    const newest = await move('two');
+    assert.deepEqual(read('donors/bob'), { ...bob, totalDonations:1, lastDonateDate:'2026-01-05', lastDonationInfo:info('2026-01-05') });
+    const last = await move('one');
+    assert.equal(read('donors/bob/totalDonations'), 0);
+    assert.equal(read('donors/bob/lastDonateDate'), '');
+    assert.equal(read('donors/bob/lastDonationInfo'), null);
+    await restore(newest);
+    await restore(last);
+    assert.deepEqual(read('donors/bob'), bob, 'An older restored donation must not move the date back');
+
+    // A later date set on the profile is kept, and a failed save changes nothing.
+    write('donors/bob/lastDonateDate', '2026-11-01');
+    const later = await move('two');
+    assert.equal(read('donors/bob/lastDonateDate'), '2026-11-01');
+    await restore(later);
+    failNextWrite = true;
+    await api('admin/recycle-bin', { method:'POST', body:{ type:'donations', id:'two' }, admin:true, status:500 });
+    assert.equal(read('donors/bob/totalDonations'), 2);
+    assert.ok(read('recentDonations/two'));
+
+    // Items archived before this correction existed were never subtracted.
+    const old = await move('one');
+    write('adminRecycleBin/records/' + old.entryId + '/totalReduced', null);
+    await restore(old);
+    assert.equal(read('donors/bob/totalDonations'), 1);
+
+    // Two members sharing an ID: change neither.
+    write('donors/twin', { ...bob, totalDonations:5 });
+    await restore(await move('two'));
+    await move('two');
+    assert.equal(read('donors/twin/totalDonations'), 5);
+    assert.equal(read('donors/bob/totalDonations'), 1);
 });
 
 test('error dashboard groups browser and HTTP failures, disallows personal data and requires admin access', async t => {

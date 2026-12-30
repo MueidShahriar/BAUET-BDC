@@ -2,6 +2,7 @@ const { getDatabase } = require('firebase-admin/database');
 const { getStorage } = require('firebase-admin/storage');
 const { getAdminApp, verifyAdmin, isAdministrator } = require('../core/firebase');
 const { validateRequestId } = require('../requests/validation');
+const { profileChangesOnArchive, profileChangesOnRestore } = require('../donors/donation-profile');
 
 // Only server-created snapshots may be restored. Never take database paths,
 // replacement data, role or the identity of the deleting admin from a client.
@@ -122,6 +123,11 @@ async function archive(db, admin, type, inputId) {
       [bin + '/records/' + entryId]: { type, id, sourceKey, record, links, deletedBy: admin.uid }
     };
     for (const link of links) changes[link.path] = null;
+    if (type === 'donations') {
+      const profile = await profileChangesOnArchive(db, id, record);
+      Object.assign(changes, profile.changes);
+      changes[bin + '/records/' + entryId].totalReduced = profile.totalReduced;
+    }
     if (type === 'requests') {
       // Reserve the public ID, but remove its data and keep the private slip
       // until the admin explicitly purges it. Don't touch newer dedup reservations.
@@ -160,6 +166,7 @@ async function finish(db, entryId, restore) {
         if (await read(db, target.path) !== null) fail(409, 'Restore stopped: a current record would be overwritten.');
         changes[target.path] = target.value;
       }));
+      if (type === 'donations') Object.assign(changes, await profileChangesOnRestore(db, record, entry.totalReduced === true));
     } else if (type === 'requests') {
       if (await read(db, path)) fail(409, 'The request is still active.');
       const file = record.requisitionSlip?.storagePath;

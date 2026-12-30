@@ -271,7 +271,7 @@ Original logo, avatar and signature PNGs are kept in `design-sources/` outside t
 ## Donor upgrades and monitoring
 
 - **Admin → Members → Possible duplicates** filters profiles with matching phone numbers, emails, donor IDs or name and date of birth. These are suggestions for review, not automatic merges.
-- **Recycle Bin** lets admins restore or permanently remove archived members, donations, events, feedback, committee entries and closed blood requests. Request attachments are retained until permanent removal. Archiving a member does not delete their Firebase Authentication account.
+- **Recycle Bin** lets admins restore or permanently remove archived members, donations, events, feedback, committee entries and closed blood requests. Request attachments are retained until permanent removal. Archiving a member does not delete their Firebase Authentication account. Archiving or restoring a donation also corrects the linked donor's total and last donation date.
 - **Admin Dashboard → Error Dashboard** summarizes browser failures and API 5xx responses over seven UTC calendar days. It stores grouped counters, not exception messages, request bodies or actual URLs. Browser reports are rate-limited and are not proof of an outage. Keep `siteErrors` and `adminRecycleBin` server-only in the [database rules](firebase-rules/realtime-database.rules.json).
 - Profile and committee photos are resized on the device. Requisition images keep the whole page and PDFs pass through unchanged.
 - When offline, the installed service worker can show emergency contacts and the donation guide. Donor search, submission and tracking need a connection. Forms are not queued or automatically submitted after reconnecting.
