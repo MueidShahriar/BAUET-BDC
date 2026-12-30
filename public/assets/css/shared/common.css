@@ -2883,9 +2883,22 @@ body:has(#chatbot-toggle[aria-expanded="true"]) .site-app-notice { display: none
 }
 
 /* Short, reduced-motion-aware navigation and list interactions. */
-.record-pagination { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 16px 0; color: #7a3547; font-size: .88rem; }
-.record-pagination button { border: 1px solid #efc6d0; border-radius: 8px; background: #fff3f5; color: #9f1239; padding: 8px 14px; font-weight: 600; }
-.record-pagination button:disabled { opacity: .45; cursor: default; }
+.record-pagination { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: .5rem; width: fit-content; max-width: 100%; margin: 1.25rem auto .5rem; padding: .4rem; border: 1px solid #f7d5dd; border-radius: 1rem; background: #fff; box-shadow: 0 6px 20px rgba(159, 18, 57, .08); color: #7a3547; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.record-pagination__numbers { display: flex; align-items: center; gap: .25rem; }
+.record-pagination button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 2.5rem; min-height: 2.5rem; padding: 0 .5rem; border-radius: .7rem; background: transparent; color: #7a3547; font-weight: 600; }
+.record-pagination .record-pagination__step { padding: 0 .95rem; background: #fff1f3; color: #9f1239; }
+.record-pagination__step i { font-size: .72rem; }
+.record-pagination button:not(:disabled, [aria-current]):hover { background: #ffe4e9; color: #881337; }
+.record-pagination button:focus-visible { outline: 2px solid #e11d48; outline-offset: 2px; }
+.record-pagination button[aria-current] { background: #be123c; color: #fff; box-shadow: 0 3px 10px rgba(190, 18, 60, .28); cursor: default; }
+.record-pagination .record-pagination__step:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+.record-pagination__gap { min-width: 1.25rem; text-align: center; color: #a8717f; }
+.record-pagination__status { display: none; padding: 0 .5rem; white-space: nowrap; }
+.record-pagination__status strong { color: #be123c; }
+@media (max-width: 640px) {
+    .record-pagination__numbers { display: none; }
+    .record-pagination__status { display: inline; }
+}
 .record-results-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.5rem; }
 .record-page-size { display: inline-flex; align-items: center; gap: 0.4rem; color: #64748b; font-size: 0.82rem; font-weight: 600; }
 .record-page-size select { min-height: 2.25rem; min-width: 4.25rem; padding: 0.3rem 1.7rem 0.3rem 0.55rem; border: 1px solid #fecdd3; border-radius: 0.55rem; background: #fff; color: #881337; font: inherit; font-variant-numeric: tabular-nums; }

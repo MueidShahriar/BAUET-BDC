@@ -43,7 +43,7 @@ async function account(req) {
 // short-lived read is reused by all callers; do not expose the private archive.
 let historyCache;
 let historyExpiry = 0;
-async function getHistory(db, donor, uid) {
+async function getHistory(db, donor) {
     const id = normalizeId(donor.donorId || donor.rawDonorId);
     if (!id) return [];
     if (!historyCache || Date.now() >= historyExpiry) {
@@ -57,21 +57,13 @@ async function getHistory(db, donor, uid) {
                 const date = entry.date || entry.donationDate || '';
                 const bloodGroup = entry.bloodGroup || entry.blood || '';
                 const location = entry.location || '';
-                // Only the admin-written donation can attest to an event. Never
-                // take verification flags from a donor's editable profile.
-                const v = entry.verification;
-                const verifiedUid = v?.adminUid && Number.isSafeInteger(v.at) && v.at > 0 &&
-                    v.donorId === entryId && v.date === date && date && v.bloodGroup === bloodGroup &&
-                    bloodGroup && v.location === location && location ? v.donorUid : null;
-                byDonor.get(entryId).push({ id: key, donorId: entryId, date, bloodGroup, location, verifiedUid });
+                byDonor.get(entryId).push({ id: key, donorId: entryId, date, bloodGroup, location });
             }
             historyExpiry = Date.now() + 15000;
             return byDonor;
         }).catch(error => { historyExpiry = 0; throw error; });
     }
-    // Project per account after the shared cache; do not return either Firebase UID.
-    return ((await historyCache).get(id) || []).map(({ verifiedUid, ...record }) =>
-        ({ ...record, verified: Boolean(uid && verifiedUid === uid) }));
+    return (await historyCache).get(id) || [];
 }
 
 async function createReminder(db, uid, donor) {
@@ -119,7 +111,7 @@ async function issueDocument(req) {
     if (!['card', 'certificate'].includes(type)) throw httpError(400, 'Invalid document type.');
     if (!normalizeId(donor.donorId)) throw httpError(409, 'A registered donor ID is required.');
     if (donor.isActive === false) throw httpError(403, 'This donor account is inactive.');
-    const history = await getHistory(db, donor, user.uid);
+    const history = await getHistory(db, donor);
     const total = Math.max(Number(donor.totalDonations) || 0, history.length);
     if (type === 'certificate' && total < 1) throw httpError(409, 'A recorded donation is required for a verified certificate.');
     const recordedDates = history.map(item => item.date).filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)).sort();
@@ -167,8 +159,8 @@ function registerDonorRoutes(app) {
     }));
     app.post('/api/push/release', route(req => notifyRelease(req, () => getDatabase(getAdminApp()))));
     app.get('/api/donor/history', route(async req => {
-        const { db, donor, user } = await account(req);
-        return { records: await getHistory(db, donor, user.uid) };
+        const { db, donor } = await account(req);
+        return { records: await getHistory(db, donor) };
     }));
     app.post('/api/donor/session', route(recordDevice));
     app.post('/api/donor/reminder', route(async req => {

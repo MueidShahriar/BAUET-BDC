@@ -31,6 +31,11 @@
     font-size: 0.85rem;
 }
 
+/* Match the district and upazila text; both page and admin styles set this with !important. */
+body #search-form #search-blood {
+    font-size: 0.85rem !important;
+}
+
 .location-filter-control:hover {
     border-color: #f2b8c4 !important;
 }

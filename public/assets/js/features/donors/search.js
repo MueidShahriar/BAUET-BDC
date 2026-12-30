@@ -1,5 +1,6 @@
 import { earnedBadgeIcons, milestones } from './achievement-badges.js';
 import { getDonationCountForDonor } from '../../shared/utils.js?v=1';
+import { paginationMarkup, bindPagination } from '../../shared/pagination.js?v=1';
 import state from '../../core/state.js';
 import { adminVerificationBadge } from '../admin/admin-verification.js?v=1';
 import { isAdministratorProfile } from '../admin/roles.js';
@@ -63,7 +64,7 @@ function getEligibilityMeta(lastDonateDate) {
 
 function renderDonorCard(d, isAdminSearch) {
     const verifiedAdmin = isAdminSearch ? isAdministratorProfile(d) : d.isVerifiedAdmin === true;
-    const donationCount = isAdminSearch ? getDonationCountForDonor(d, state.recentDonationsList || []) : d.donationCount;
+    const donationCount = isAdminSearch ? getDonationCountForDonor(d, state.recentDonationsList || []) : Number(d.donationCount) || 0;
     const achievementBadge = verifiedAdmin ? '' : earnedBadgeIcons(donationCount);
     const isInactive = !isDonorActive(d);
     const unavailable = d.availableForDonation === false;
@@ -141,6 +142,13 @@ function renderDonorCard(d, isAdminSearch) {
                             <span class="value">${lastDate}</span>
                         </div>
                     </div>
+                    <div class="info-row">
+                        <i class="icon fa-solid fa-hand-holding-droplet text-red-500"></i>
+                        <div class="info-text">
+                            <span class="label">Donations:</span>
+                            <span class="value donor-donation-count">${donationCount}</span>
+                        </div>
+                    </div>
                     <div class="info-row donor-card__location-row">
                         <i class="icon fa-solid fa-location-dot text-red-500"></i>
                         <div class="info-text">
@@ -169,6 +177,11 @@ function renderDonorCard(d, isAdminSearch) {
                     <i class="fa-solid fa-calendar-day text-red-500"></i>
                     <span class="font-bold">Last Donated:</span>
                     <span>${lastDate}</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <i class="fa-solid fa-hand-holding-droplet text-red-500"></i>
+                    <span class="font-bold">Donations:</span>
+                    <span class="donor-donation-count">${donationCount}</span>
                 </div>
                 ${contactDesktop}
             </div>
@@ -220,18 +233,16 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
         searchPage = Math.min(searchPage, pages);
         const offset = (searchPage - 1) * searchPageSize;
         const cards = filteredDonors.slice(offset, offset + searchPageSize).map(donor => renderDonorCard(donor, isAdminSearch));
-        searchResults.innerHTML = summary + header + cards.join('') + (pages > 1 ? `<nav class="record-pagination" aria-label="Donor results pagination"><button type="button" data-page="${searchPage - 1}" ${searchPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${searchPage} of ${pages}</span><button type="button" data-page="${searchPage + 1}" ${searchPage === pages ? 'disabled' : ''}>Next</button></nav>` : '');
+        searchResults.innerHTML = summary + header + cards.join('') + paginationMarkup(searchPage, pages, 'Donor results pagination');
         searchResults.querySelector('.record-page-size select')?.addEventListener('change', event => {
             searchPageSize = Number(event.target.value);
             searchPage = 1;
             renderSearchResults(searchResults, matches, isAdminSearch);
         });
-        searchResults.querySelectorAll('.record-pagination button').forEach(button => button.addEventListener('click', () => {
-            searchPage = Number(button.dataset.page);
+        bindPagination(searchResults, page => {
+            searchPage = page;
             renderSearchResults(searchResults, matches, isAdminSearch);
-            searchResults.scrollIntoView({ block: 'start', behavior: 'instant' });
-            searchResults.querySelector('.record-pagination button:not(:disabled)')?.focus({ preventScroll: true });
-        }));
+        });
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
 }

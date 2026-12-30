@@ -1,8 +1,8 @@
 import { normalizeDonorId, formatPhoneForDisplay } from '../../shared/utils.js?v=1';
 import state from '../../core/state.js';
-import { hasDonationVerification, clearAdminRecentDonorForm } from './donations.js';
-import { showModalMessage, attachConfirmHandler, closeModal } from '../../shared/modals.js';
-import { runTransaction, ref, serverTimestamp, update, push } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { clearAdminRecentDonorForm } from './donations.js';
+import { showModalMessage } from '../../shared/modals.js';
+import { ref, update, push } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { database, recentDonationsRef } from '../../core/firebase-client.js';
 import { showAdminSuccessToast } from './admin-toast.js?v=1';
 import { adminListStatus } from './admin.js?v=30';
@@ -59,60 +59,8 @@ function fillRecentDonorFromId({ onlyEmpty = false } = {}) {
     }
 }
 
-function confirmDonationVerification(record) {
-    const adminUid = state.currentUser?.uid;
-    if (!record || !adminUid || state.currentUserRole !== 'admin') return;
-    const bn = document.documentElement.lang === 'bn';
-    const revoke = hasDonationVerification(record);
-    const donorId = normalizeDonorId(record.donorId);
-    const matches = state.donorsList.filter(donor => donor.donorId === donorId);
-    const date = record.date || record.donationDate;
-    const bloodGroup = record.bloodGroup || record.blood;
-    const location = record.location;
-    const title = revoke ? (bn ? 'যাচাই সরাবেন?' : 'Remove verification?') : (bn ? 'রক্তদান যাচাই করবেন?' : 'Verify donation?');
-    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Dhaka' }).format(new Date());
-    if (!revoke && (!donorId || matches.length !== 1 || !bloodGroup || !location ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
-        !new Date(date).toISOString().startsWith(date) || date > today)) {
-        showModalMessage('success-modal', bn ? 'সঠিক সদস্য আইডি, তারিখ, রক্তের গ্রুপ ও স্থান নিশ্চিত করুন।'
-            : 'Check that the ID matches one registered donor and the donation has a valid date, blood group and location.', title);
-        return;
-    }
-    const details = [donorId, matches[0]?.fullName || record.name, date, bloodGroup, location].filter(Boolean);
-    attachConfirmHandler(async () => {
-        const modal = document.getElementById('delete-confirm-modal');
-        const button = document.getElementById('delete-confirm');
-        button.disabled = true;
-        try {
-            // The admin list is subscribed to this record. Abort on removal or a concurrent edit.
-            const result = await runTransaction(ref(database, 'recentDonations/' + record.id), current => {
-                if (!current || normalizeDonorId(current.donorId) !== donorId ||
-                    (current.date || current.donationDate) !== date || (current.bloodGroup || current.blood) !== bloodGroup ||
-                    current.location !== location || current.verification?.at !== record.verification?.at) return;
-                return { ...current, verification: revoke ? null : {
-                    adminUid, at: serverTimestamp(), donorUid: matches[0].id, donorId, date, bloodGroup, location
-                } };
-            }, { applyLocally: false });
-            if (!result.committed) throw new Error('Donation changed');
-            closeModal(modal);
-            showAdminSuccessToast(revoke ? (bn ? 'যাচাই সরানো হয়েছে।' : 'Verification removed.')
-                : (bn ? 'রক্তদান যাচাই হয়েছে।' : 'Donation verified.'));
-        } catch {
-            closeModal(modal);
-            showModalMessage('success-modal', bn ? 'তথ্যটি আবার দেখে চেষ্টা করুন।' : 'Could not save verification. Review the latest record and try again.', title);
-        } finally { button.disabled = false; }
-    }, {
-        title, message: details.join(' · '),
-        confirmText: revoke ? (bn ? 'সরান' : 'Remove') : (bn ? 'যাচাই করুন' : 'Verify')
-    });
-}
-
 function bindDonationForm() {
     const adminRecentDonorForm = document.getElementById('admin-recent-donor-form');
-    document.getElementById('admin-recent-donations-list')?.addEventListener('click', event => {
-        const id = event.target.closest('[data-verify-donation]')?.dataset.verifyDonation;
-        if (id) confirmDonationVerification(state.recentDonationsList.find(record => record.id === id));
-    });
     adminRecentDonorForm?.addEventListener('submit', ev => {
         ev.preventDefault();
         if (!state.currentUser || state.currentUserRole !== 'admin') return;
@@ -170,7 +118,7 @@ function bindDonationForm() {
         } : null;
         if (editId) {
 
-            update(ref(database, 'recentDonations/' + editId), { ...donorData, verification: null })
+            update(ref(database, 'recentDonations/' + editId), donorData)
                 .then(() => {
                     if (matchedDonor && donorProfileUpdates) {
                         update(ref(database, 'donors/' + matchedDonor.id), donorProfileUpdates)

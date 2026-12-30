@@ -190,7 +190,7 @@ const server = createServer(async (req, res) => {
         return json({ id: documentId, name: donor.fullName, donorId: donor.donorId, bloodGroup: donor.bloodGroup, total: 10, lastDonation, issuedAt: Date.now() });
     }
     if (path === '/api/donor/history') return json({ records: history.map(item => item.date === donor.lastDonationInfo.date
-        ? { ...item, location: donor.lastDonationInfo.location, verified: true } : item) });
+        ? { ...item, location: donor.lastDonationInfo.location } : item) });
     if (path === '/api/donor/push-key') return json({ publicKey: Buffer.alloc(65, 4).toString('base64url') });
     if (path === '/api/donor/push') {
         let body = '';
@@ -314,8 +314,6 @@ try {
     assert.equal(await evaluate('document.querySelectorAll("#profile-display-name .admin-verified-badge").length'), 0);
     const nameBadges = () => evaluate('[...document.querySelectorAll("#profile-display-name .profile-earned-badge")].map(b => b.title)');
     assert.deepEqual(await nameBadges(), ['Blood Hero · 10 donations']);
-    assert.ok(await evaluate('document.querySelector("#recent-verified-badge").offsetWidth > 0'));
-    assert.equal(await evaluate('document.querySelectorAll("#donation-timeline .verified-donation").length'), 1);
     assert.equal(await evaluate('document.querySelector("#profile-completion-bar").value'), 69);
     assert.ok(await evaluate('document.querySelector("#profile-next-field").offsetWidth > 0 && !document.querySelector("#profile-completion-count")'));
     assert.equal(await evaluate('document.querySelector("#profile-avatar #profile-completion-arc").getAttribute("stroke-dashoffset")'), '31');
@@ -381,7 +379,6 @@ try {
     assert.equal(await evaluate('document.querySelector("#milestone-count").textContent'), '১৯ / ২০');
     assert.equal((await nameBadges()).at(-1), 'রক্তদানের নায়ক · ১০ বার রক্তদান');
     assert.match(await evaluate('document.querySelector(".donor-achievement.earned:nth-child(2)").textContent'), /উদীয়মান তারকা\s*৩ বার রক্তদান/);
-    assert.equal(await evaluate('document.querySelector("#recent-verified-badge").textContent'), 'যাচাইকৃত রক্তদান');
     await viewports('Bengali donor progress');
     await updateDonor(today, 29);
     await waitFor('document.querySelector("#milestone-count").textContent === "২৯ / ৩০"');
@@ -640,6 +637,8 @@ try {
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
     await viewports('Search');
+    assert.equal(await evaluate(`new Set(['blood', 'district', 'upazila'].map(id =>
+        getComputedStyle(document.querySelector('#search-' + id)).fontSize)).size`), 1);
     assert.ok(await evaluate(`(() => {
         const card = [...document.querySelectorAll('#search-results .donor-card')].find(card => card.querySelector('.donor-card__name-text').textContent === 'Fixture Donor 43');
         const badge = card.querySelector('.profile-earned-badge');
@@ -647,6 +646,12 @@ try {
             !card.querySelector('.fa-star') &&
             getComputedStyle(card.querySelector('.donor-achievement-avatar')).outlineColor === 'rgb(225, 29, 72)';
     })()`));
+    // Every card shows its count: 10 recorded, except donor 43 whose legacy total must not win over 1 record.
+    assert.ok(await evaluate(`[...document.querySelectorAll('#search-results .donor-card')].every(card => {
+        const expected = card.querySelector('.donor-card__name-text').textContent === 'Fixture Donor 43' ? '1' : '10';
+        const counts = [...card.querySelectorAll('.donor-donation-count')];
+        return counts.length === 2 && counts.every(count => count.textContent === expected);
+    })`));
     assert.ok(await evaluate(`[...document.querySelectorAll("#search-results .donor-card")].every(card =>
         card.querySelector(".admin-verified-badge") ? !card.querySelector(".profile-earned-badge") :
         card.querySelectorAll(".profile-earned-badge").length === 1)`));
@@ -665,8 +670,8 @@ try {
         assert.deepEqual(await chatPosition(), position, 'Home and search chat position at ' + width);
     }
     assert.equal(await evaluate('getComputedStyle(document.querySelector("#search-blood")).appearance'), 'none');
-    await evaluate('document.querySelector(".record-pagination button:last-child").click()');
-    await waitFor('document.querySelector(".record-pagination span").textContent.includes("Page 2")');
+    await evaluate('document.querySelector(".record-pagination > button:last-child").click()');
+    await waitFor('document.querySelector(".record-pagination__status").textContent.includes("Page 2")');
     await waitFor('!!navigator.serviceWorker.controller');
     const expectedCaches = [`bdc-runtime-${cacheVersion}`, `bdc-static-${cacheVersion}`].sort();
     await waitFor(`(async () => {
@@ -993,6 +998,16 @@ try {
     await evaluate('window.__fixtureDatabaseData.admins = {}; window.__notifyFixturePath("admins")');
     await waitFor('document.querySelectorAll("#search-results .donor-admin-avatar").length === 2');
     await viewports('Admin donor search');
+    assert.equal(await evaluate(`new Set(['blood', 'district', 'upazila'].map(id =>
+        getComputedStyle(document.querySelector('#search-' + id)).fontSize)).size`), 1);
+    // Donations arriving after the donors must refresh the counts already on screen.
+    await evaluate(`{
+        window.__fixtureDatabaseData.recentDonations = {
+            first: {donorId:'BDC-303', date:'2024-01-01'}, second: {donorId:'303', date:'2024-05-01'}
+        };
+        window.__notifyFixturePath('recentDonations');
+    }`);
+    await waitFor(`[...document.querySelectorAll('#search-results .donor-card')][1].querySelector('.donor-donation-count').textContent === '2'`);
     await navigate('/pages/admin-members.html', 'document.querySelector(".admin-bin-open") && !document.body.classList.contains("loading")');
     await evaluate(`{
         const base = window.__fixtureDatabaseData['donors/fixture'];
@@ -1085,20 +1100,7 @@ try {
         window.__fixtureDatabaseData.donors = { fixture: window.__fixtureDatabaseData['donors/fixture'] };
         window.__notifyFixturePath('donors');
     }`);
-    const verifyButton = '[data-verify-donation="donation-9"]';
-    await evaluate(`document.querySelector('${verifyButton}').click()`);
-    await waitFor('document.querySelector("#delete-confirm").textContent === "Verify"');
-    await evaluate('document.querySelector("#delete-confirm").click()');
-    await waitFor(`document.querySelector('${verifyButton}').textContent === "Remove verification"`);
-    const receipt = await evaluate('window.__fixtureDatabaseData.recentDonations["donation-9"].verification');
-    assert.equal(receipt.donorUid, 'fixture');
-    assert.equal(receipt.adminUid, 'fixture');
-    assert.equal(receipt.donorId, donor.donorId);
-    assert.equal(receipt.date, history[9].date);
-    await viewports('Verified donation');
-    await evaluate(`document.querySelector('${verifyButton}').click(); document.querySelector('#delete-confirm').click()`);
-    await waitFor(`document.querySelector('${verifyButton}').textContent === "Verify donation"`);
-    assert.equal(await evaluate('window.__fixtureDatabaseData.recentDonations["donation-9"].verification'), null);
+    assert.equal(await evaluate('document.querySelectorAll("[data-verify-donation]").length'), 0);
     const reportChecks = await evaluate(`(async () => {
         const { getDonationReportData, getDonationReportFilename } = await import(${JSON.stringify(`${origin}/assets/js/features/documents/pdf-report.js?v=14`)});
         const donations = [

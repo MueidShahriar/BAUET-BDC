@@ -16,7 +16,7 @@ const standaloneAdminSources = {
     events: ['events'],
     recent: ['donors', 'recentDonations'],
     members: ['donors', 'recentDonations'],
-    search: ['donors'],
+    search: ['donors', 'recentDonations'],
     feedback: ['feedback'],
     committee: ['committee']
 };

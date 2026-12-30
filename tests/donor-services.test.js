@@ -110,11 +110,9 @@ test('private history, idempotent reminders, device alerts, document verificatio
             date: '2020-10-31', bloodGroup: 'A+', location: 'Campus', at: Date.now() };
         Object.assign(data.recentDonations.a, { bloodGroup: 'A+', verification: proof });
         Object.assign(data.recentDonations.b, { bloodGroup: 'A+', location: 'Campus', verification: proof });
-        data.donors.member.verified = true;
         const history = await call('/api/donor/history', 'member-1');
         assert.equal(history.status, 200);
         assert.equal(history.data.records.length, 2);
-        assert.deepEqual(history.data.records.map(entry => entry.verified), [true, false]);
         assert.doesNotMatch(JSON.stringify(history.data), /reviewer|donorUid|adminUid|verification/);
         assert.doesNotMatch(JSON.stringify((await call('/api/public/recent-donations')).data), /reviewer|donorUid|adminUid|verification/);
         await call('/api/donor/reminder', 'member-1', {});

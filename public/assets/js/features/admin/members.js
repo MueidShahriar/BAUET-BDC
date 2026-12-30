@@ -1,6 +1,7 @@
 import { getTextValue, escapeHtml, formatPhoneForDisplay, formatDateDisplay, parseDonationDate, normalizeDonorId, getInitials, computeDonorReputation, getDonorEligibilityStatus, getDefaultAvatarImageMarkup, getDonorIdNumber } from '../../shared/utils.js?v=1';
 import { t } from '../../core/i18n/language-ui.js?v=10';
 import { earnedBadgeIcons } from '../donors/achievement-badges.js';
+import { paginationMarkup, bindPagination } from '../../shared/pagination.js?v=1';
 import state from '../../core/state.js';
 import { adminListStatus, canRenderAdminList, focusEditForm } from './admin.js?v=30';
 import { isAdministratorProfile, isSuperAdminProfile, canManageMember } from './roles.js';
@@ -273,13 +274,11 @@ export function renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMe
     memberPage = Math.min(memberPage, pages);
     const offset = (memberPage - 1) * MEMBER_PAGE_SIZE;
     membersListDiv.innerHTML = filteredMembers.slice(offset, offset + MEMBER_PAGE_SIZE)
-        .map((member, index) => renderDonorCardAdmin(member, latestDonationByDonor, count - offset - index, duplicates.get(member.id))).join('') + (pages > 1 ? `<nav class="record-pagination" aria-label="Members pagination"><button type="button" data-page="${memberPage - 1}" ${memberPage === 1 ? 'disabled' : ''}>Previous</button><span>Page ${memberPage} of ${pages}</span><button type="button" data-page="${memberPage + 1}" ${memberPage === pages ? 'disabled' : ''}>Next</button></nav>` : '');
-    membersListDiv.querySelectorAll('.record-pagination button').forEach(button => button.addEventListener('click', () => {
-        memberPage = Number(button.dataset.page);
+        .map((member, index) => renderDonorCardAdmin(member, latestDonationByDonor, count - offset - index, duplicates.get(member.id))).join('') + paginationMarkup(memberPage, pages, 'Members pagination');
+    bindPagination(membersListDiv, page => {
+        memberPage = page;
         renderAdminMembersList(deleteMemberFn, promoteMemberFn, demoteMemberFn, toggleMemberStatusFn);
-        membersListDiv.scrollIntoView({ block: 'start', behavior: 'instant' });
-        membersListDiv.querySelector('.record-pagination button:not(:disabled)')?.focus({ preventScroll: true });
-    }));
+    });
     membersListDiv.querySelectorAll('.edit-member-btn').forEach(button => {
         button.addEventListener('click', (ev) => {
             ev.preventDefault();

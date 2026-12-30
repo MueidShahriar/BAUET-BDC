@@ -13,7 +13,7 @@ import { finishPreloader } from '../shared/layout/preloader.js?v=14';
 import { watchAdminRoster } from '../features/admin/admin-roster.js?v=5';
 import { ensureUniqueDonorIds } from '../features/admin/donor-ids.js';
 import { recycleTools } from '../features/admin/record-actions.js';
-import { setSearchLoading, runSearch, initSearch } from '../features/donors/search.js?v=50';
+import { setSearchLoading, runSearch, initSearch } from '../features/donors/search.js?v=51';
 import { normalizeDonorGender } from '../features/donors/donor-gender.mjs';
 import { normalizeDonorId, buildDonorIndex, parseDonationDate } from '../shared/utils.js?v=1';
 import { fillRecentDonorFromId, bindDonationForm } from '../features/admin/donation-form.js';
@@ -248,6 +248,8 @@ function handleRecentDonations(data) {
             return bd - ad;
         });
         state.recentDonationsList = list;
+        // Admin search counts donations from this list, so refresh its cards too.
+        if (isAdminRoute) runSearch();
         adminListStatus.recent = 'ready';
         scheduleAdminListRender('recent');
         renderRecentDonorsCarousel(list);

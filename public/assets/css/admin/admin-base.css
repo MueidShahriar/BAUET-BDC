@@ -801,24 +801,3 @@
         height: 2.65rem;
     }
 }
-
-.admin-donation-verification {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem .65rem;
-    align-items: center;
-    margin-top: .25rem;
-    font-size: .8rem;
-}
-.admin-donation-verification strong { color: #08633d; }
-.admin-donation-verification button {
-    min-height: 2.25rem;
-    padding: .35rem .7rem;
-    border: 1px solid #f6c5cf;
-    border-radius: .65rem;
-    background: #fff5f6;
-    font-weight: 700;
-    color: #a52547;
-}
-.admin-donation-verification button:hover { background: #ffe4e6; }
-.admin-donation-verification button:focus-visible { outline: 2px solid #a52547; outline-offset: 2px; }

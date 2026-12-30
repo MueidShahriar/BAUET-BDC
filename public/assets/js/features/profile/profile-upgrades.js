@@ -2,7 +2,6 @@ import { ref, update, onValue, set } from 'https://www.gstatic.com/firebasejs/10
 import { getNextEligibleDate, parseDonationDate, escapeHtml, formatDateDisplay } from '../../shared/utils.js?v=1';
 import { initPushControls, calendarReminder } from './push-notifications.js?v=1';
 import { donorApi } from '../donors/donor-api.js';
-import { getCurrentLanguage } from '../../core/i18n/language-config.js?v=18';
 import { renderMilestones } from './achievements.js';
 
 export function initProfileUpgrades(database, notify, onHistory, onPreference) {
@@ -16,7 +15,6 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
     const status = root.querySelector('#donation-history-status');
     let user, donor, history, stopAlerts, generation = 0, visibleCount = 8;
     let historyLoading = false;
-    let historyStale = false;
 
     const calendarButton = root.querySelector('#donor-calendar-reminder');
     calendarButton.addEventListener('click', () => {
@@ -80,18 +78,10 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
         const max = Math.max(1, ...counts);
         root.querySelector('#donor-year-count').textContent = `${counts.reduce((a, b) => a + b, 0)} recorded in ${year} · ${total} total`;
         root.querySelector('#donor-month-chart').innerHTML = counts.map((count, month) => `<div class="donor-chart-column" aria-label="${monthLabels[month]}: ${count}"><small>${count}</small><span class="donor-chart-track"><span style="height:${count / max * 100}%"></span></span><small>${monthLabels[month]}</small></div>`).join('');
-        const bn = getCurrentLanguage() === 'bn';
-        const badge = `<i class="fa-solid fa-circle-check" aria-hidden="true"></i>${bn ? 'যাচাইকৃত রক্তদান' : 'Verified donation'}`;
-        const recent = donor.lastDonationInfo;
-        const recentBadge = root.ownerDocument.getElementById('recent-verified-badge');
-        recentBadge.hidden = historyStale || !recent || !records.some(item => item.verified === true &&
-            item.date === recent.date && item.bloodGroup === recent.bloodGroup && item.location === recent.location);
-        recentBadge.innerHTML = recentBadge.hidden ? '' : badge;
         timeline.innerHTML = entries.slice(0, visibleCount).map(item => `
             <li><span class="donor-history-dot"><i class="fa-solid fa-droplet" aria-hidden="true"></i></span>
                 <div><div class="donation-badge-row">
                     <strong>${escapeHtml(item.parsed ? formatDateDisplay(item.parsed) : 'Date not recorded')}</strong>
-                    ${item.verified === true && !historyStale ? `<span class="verified-donation">${badge}</span>` : ''}
                 </div><p>${escapeHtml(item.location || 'Location not recorded')} · ${escapeHtml(item.bloodGroup || 'Blood group not recorded')}</p></div>
             </li>`).join('');
         status.textContent = historyLoading ? 'Loading donation history…' : history === undefined ? 'Donation history unavailable. Retry to load your records.' : entries.length ? `${entries.length} donation records${dated.length < entries.length ? ` · ${entries.length - dated.length} without dates` : ''}${records.length < total ? ' · older totals may not have individual records' : ''}` : 'No individual donation records yet.';
@@ -106,8 +96,8 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
         renderHistory();
         try {
             const result = await donorApi('donor/history', user);
-            if (request === generation) { history = result.records; historyStale = false; onHistory?.(history); }
-        } catch { if (request === generation) historyStale = true; }
+            if (request === generation) { history = result.records; onHistory?.(history); }
+        } catch { /* Keep the last loaded history; the status line covers a first-load failure. */ }
         finally { if (request === generation) { historyLoading = false; renderHistory(); } }
     }
     window.addEventListener('languageChanged', renderHistory);

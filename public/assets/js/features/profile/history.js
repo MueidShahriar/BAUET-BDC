@@ -1,4 +1,4 @@
-import { initProfileUpgrades } from './profile-upgrades.js?v=5';
+import { initProfileUpgrades } from './profile-upgrades.js?v=6';
 import { database } from '../../core/firebase-client.js';
 import { showToast } from './dialogs.js';
 import { session } from './session.js';

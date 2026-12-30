@@ -1664,19 +1664,4 @@ body:has(.profile-main) {
     flex-wrap: wrap;
     gap: .35rem .65rem;
 }
-.verified-donation {
-    display: inline-flex;
-    align-items: center;
-    gap: .3rem;
-    padding: .22rem .55rem;
-    border: 1px solid #a7e5c6;
-    border-radius: 999px;
-    background: #edfbf4;
-    color: #08633d;
-    font-size: .73rem;
-    line-height: 1.35;
-    font-weight: 700;
-}
-.verified-donation[hidden],
-.profile-loading-skeleton .verified-donation { display: none; }
 .donor-timeline li > div { min-width: 0; }
