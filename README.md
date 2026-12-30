@@ -357,7 +357,7 @@ For bugs and ideas, open an [issue](https://github.com/MueidShahriar/BAUET-BDC/i
 
 ### 🏷️ Versions
 
-<!-- version:start -->**Current version:** [`v1.0.78`](https://github.com/MueidShahriar/BAUET-BDC/releases/tag/v1.0.78), released 30 Dec 2026<!-- version:end -->
+<!-- version:start -->**Current version:** [`v1.0.79`](https://github.com/MueidShahriar/BAUET-BDC/releases/tag/v1.0.79), released 30 Dec 2026<!-- version:end -->
 
 Every push to `main` publishes a new version automatically (see [`release.yml`](.github/workflows/release.yml)). The line above, the version in `package.json` and the badge at the top all update on their own. Versions follow [Semantic Versioning](https://semver.org/):
 
