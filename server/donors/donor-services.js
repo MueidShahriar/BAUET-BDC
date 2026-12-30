@@ -112,7 +112,8 @@ async function issueDocument(req) {
     if (!normalizeId(donor.donorId)) throw httpError(409, 'A registered donor ID is required.');
     if (donor.isActive === false) throw httpError(403, 'This donor account is inactive.');
     const history = await getHistory(db, donor);
-    const total = Math.max(Number(donor.totalDonations) || 0, history.length);
+    // Same rule as Member Management: records first, the profile total only without any.
+    const total = history.length || Math.max(0, Math.floor(Number(donor.totalDonations) || 0));
     if (type === 'certificate' && total < 1) throw httpError(409, 'A recorded donation is required for a verified certificate.');
     const recordedDates = history.map(item => item.date).filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)).sort();
     const lastDonation = type === 'certificate' && recordedDates.length ? recordedDates.at(-1) : donor.lastDonateDate;

@@ -13,7 +13,7 @@ import { finishPreloader } from '../shared/layout/preloader.js?v=14';
 import { watchAdminRoster } from '../features/admin/admin-roster.js?v=5';
 import { ensureUniqueDonorIds } from '../features/admin/donor-ids.js';
 import { recycleTools } from '../features/admin/record-actions.js';
-import { setSearchLoading, runSearch, initSearch } from '../features/donors/search.js?v=51';
+import { setSearchLoading, runSearch, initSearch } from '../features/donors/search.js?v=52';
 import { normalizeDonorGender } from '../features/donors/donor-gender.mjs';
 import { normalizeDonorId, buildDonorIndex, parseDonationDate } from '../shared/utils.js?v=1';
 import { fillRecentDonorFromId, bindDonationForm } from '../features/admin/donation-form.js';
@@ -330,7 +330,7 @@ function initPage() {
     runInitStep('language system', () => initLanguageSystem());
     window.addEventListener('languageChanged', () => {
         callUpdateLogin();
-        if (isAdminRoute) scheduleAdminListRender('recent');
+        if (isAdminRoute) ['recent', 'members'].forEach(scheduleAdminListRender);
     });
 
     const successModal      = document.getElementById('success-modal');

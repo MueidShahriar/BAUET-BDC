@@ -2900,6 +2900,7 @@ body:has(#chatbot-toggle[aria-expanded="true"]) .site-app-notice { display: none
     .record-pagination__status { display: inline; }
 }
 .record-results-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.5rem; }
+.record-results-controls { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .record-page-size { display: inline-flex; align-items: center; gap: 0.4rem; color: #64748b; font-size: 0.82rem; font-weight: 600; }
 .record-page-size select { min-height: 2.25rem; min-width: 4.25rem; padding: 0.3rem 1.7rem 0.3rem 0.55rem; border: 1px solid #fecdd3; border-radius: 0.55rem; background: #fff; color: #881337; font: inherit; font-variant-numeric: tabular-nums; }
 .record-page-size select:focus-visible { outline: 2px solid #e11d48; outline-offset: 2px; }

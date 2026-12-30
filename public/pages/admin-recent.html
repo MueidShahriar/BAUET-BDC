@@ -14,8 +14,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI"
         crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="../assets/css/shared/common.css?v=165">
-    <link rel="stylesheet" href="../assets/css/admin/admin-base.css?v=3">
+    <link rel="stylesheet" href="../assets/css/shared/common.css?v=166">
+    <link rel="stylesheet" href="../assets/css/admin/admin-base.css?v=4">
     <link rel="stylesheet" href="../assets/css/layout/home-cards.css?v=1">
     <link rel="stylesheet" href="../assets/css/layout/directory.css?v=1">
     <link rel="stylesheet" href="../assets/css/layout/responsive.css?v=1">
@@ -42,7 +42,7 @@
 </head>
 
 <body class="bg-white text-gray-900 admin-section-page" data-admin-section="recent">
-    <script type="module" src="../assets/js/pages/app.js?v=173"></script>
+    <script type="module" src="../assets/js/pages/app.js?v=174"></script>
 
     <header class="site-header site-navbar fixed">
         <nav class="navbar-row" aria-label="Main navigation">
@@ -312,6 +312,13 @@
                             </form>
                             <div class="admin-list-section">
                                 <h4 class="admin-list-section__title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Donations</h4>
+                                <form id="admin-recent-filters" class="admin-recent-filters" role="search" aria-label="Search donations">
+                                    <label>Name or donor ID<input id="admin-recent-search" type="search" autocomplete="off" placeholder="e.g. BDC-301" /></label>
+                                    <label>From<input id="admin-recent-from" type="date" /></label>
+                                    <label>To<input id="admin-recent-to" type="date" /></label>
+                                    <button type="reset">Reset</button>
+                                    <p id="admin-recent-filter-status" role="status"></p>
+                                </form>
                                 <div id="admin-recent-donations-list" class="admin-card-list">
                                     <div class="loading-banner admin-list-message" role="status">
                                         <span class="loading-banner__spinner" aria-hidden="true"></span>

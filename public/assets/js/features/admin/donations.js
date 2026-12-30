@@ -1,6 +1,36 @@
-import { normalizeDonorId, formatDateDisplay, parseDonationDate, getTextValue, formatPhoneForDisplay, escapeHtml } from '../../shared/utils.js?v=1';
+import { normalizeDonorId, getDonorIdNumber, formatDateDisplay, parseDonationDate, getTextValue, formatPhoneForDisplay, escapeHtml } from '../../shared/utils.js?v=1';
 import { canRenderAdminList, focusEditForm } from './admin.js?v=30';
 import state from '../../core/state.js';
+import { isFuzzyNameMatch } from './member-search.js';
+import { paginationMarkup, bindPagination } from '../../shared/pagination.js?v=2';
+
+const RECENT_PAGE_SIZE = 20;
+let recentPage = 1;
+let recentFilterKey = '';
+
+function getRecentFilters() {
+    const value = id => document.getElementById(id)?.value.trim() || '';
+    return { query: value('admin-recent-search'), from: value('admin-recent-from'), to: value('admin-recent-to') };
+}
+
+function matchesRecentFilters(donation, { query, from, to }) {
+    const idNumber = getDonorIdNumber(query);
+    if (query && (idNumber === null
+        ? !isFuzzyNameMatch(query, getTextValue(donation.name || donation.donorName || donation.fullName, ''))
+        : getDonorIdNumber(donation.donorId) !== idNumber)) return false;
+    if (!from && !to) return true;
+    const date = parseDonationDate(donation.date || donation.donationDate);
+    return Boolean(date) && (!from || date >= parseDonationDate(from)) && (!to || date < addDay(parseDonationDate(to)));
+}
+
+const addDay = date => new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+
+export function bindRecentDonationFilters(render) {
+    const form = document.getElementById('admin-recent-filters');
+    form?.addEventListener('submit', event => event.preventDefault());
+    form?.addEventListener('input', render);
+    form?.addEventListener('reset', () => setTimeout(render));
+}
 
 function setRecentDonationEditMode(form, id) {
     form.elements.namedItem('recent-donor-id').value = id;
@@ -78,11 +108,31 @@ export function renderAdminRecentDonationsList(deleteRecentFn) {
         const donorId = normalizeDonorId(donation.donorId);
         if (donorId) donationCountsByDonorId.set(donorId, (donationCountsByDonorId.get(donorId) || 0) + 1);
     });
-    listDiv.innerHTML = state.recentDonationsList.map((donation, index) => {
+    const filters = getRecentFilters();
+    const filterKey = JSON.stringify(filters);
+    if (filterKey !== recentFilterKey) { recentPage = 1; recentFilterKey = filterKey; }
+    // Keep each donation's own serial number while the list is filtered.
+    const matches = state.recentDonationsList
+        .map((donation, index) => ({ donation, serial: count - index }))
+        .filter(({ donation }) => matchesRecentFilters(donation, filters));
+    const status = document.getElementById('admin-recent-filter-status');
+    if (status) status.textContent = `${matches.length} of ${count} donations`;
+    if (!matches.length) {
+        listDiv.innerHTML = '<div class="rounded-lg border border-dashed border-red-200 bg-red-50/40 p-6 text-center text-sm text-red-600">No donations match your search. Check the name, donor ID or dates.</div>';
+        return;
+    }
+    const pages = Math.ceil(matches.length / RECENT_PAGE_SIZE);
+    recentPage = Math.min(recentPage, pages);
+    const offset = (recentPage - 1) * RECENT_PAGE_SIZE;
+    listDiv.innerHTML = matches.slice(offset, offset + RECENT_PAGE_SIZE).map(({ donation, serial }) => {
         const donorId = normalizeDonorId(donation.donorId);
         const donorDonationCount = donorId ? donationCountsByDonorId.get(donorId) : null;
-        return renderRecentDonationCardAdmin(donation, count - index, donorDonationCount);
-    }).join('');
+        return renderRecentDonationCardAdmin(donation, serial, donorDonationCount);
+    }).join('') + paginationMarkup(recentPage, pages, 'Donations pagination');
+    bindPagination(listDiv, page => {
+        recentPage = page;
+        renderAdminRecentDonationsList(deleteRecentFn);
+    });
     listDiv.querySelectorAll('.edit-recent-btn').forEach(button => {
         button.addEventListener('click', (ev) => {
             const recentId = ev.currentTarget.dataset.recentId;

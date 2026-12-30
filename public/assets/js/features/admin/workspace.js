@@ -1,7 +1,7 @@
 import { renderAdminMembersList, clearAdminMemberForm, applyAdminMemberSearchFilters, resetAdminMemberSearchFilters } from './members.js';
 import { deleteMember, deleteRecentDonation, deleteEvent, deleteFeedback } from './record-actions.js';
 import { promoteMemberToAdmin, demoteAdminToMember, toggleMemberStatus } from './member-actions.js';
-import { renderAdminRecentDonationsList } from './donations.js';
+import { renderAdminRecentDonationsList, bindRecentDonationFilters } from './donations.js';
 import { renderAdminEventsList } from './events.js';
 import { renderAdminFeedbackList } from './feedback.js';
 import state from '../../core/state.js';
@@ -52,7 +52,7 @@ const adminListRenderers = {
     }
 };
 const dirtyAdminLists = new Set(Object.keys(adminListRenderers));
-const ADMIN_EDIT_FORMS = '#admin-recent-donor-form, #admin-member-form, .admin-member-search-panel';
+const ADMIN_EDIT_FORMS = '#admin-recent-donor-form, #admin-recent-filters, #admin-member-form, .admin-member-search-panel';
 const ADMIN_EDIT_BUTTONS = '.edit-member-btn, .edit-recent-btn';
 let adminListRenderScheduled = false;
 
@@ -133,6 +133,8 @@ function bindMemberControls() {
     adminPanel?.addEventListener('focusout', event => {
         if (event.target.closest(`${ADMIN_EDIT_FORMS}, ${ADMIN_EDIT_BUTTONS}`)) scheduleAdminListRender();
     });
+
+    bindRecentDonationFilters(() => { if (state.currentUserRole === 'admin') adminListRenderers.recent(); });
 
     const adminMemberForm = document.getElementById('admin-member-form');
     adminMemberForm?.addEventListener('submit', ev => {

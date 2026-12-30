@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 // All Firebase traffic is replaced with a local deterministic fixture; tests never
 // sign into, write to or require credentials for the production Firebase project.
 const donor = { uid: 'fixture', email: 'fixture@example.test', fullName: 'Fixture Donor', donorId: 'BDC-301', role: 'member', gender: 'Male', bloodGroup: 'A+', phone: '01700000000', location: 'Campus', lastDonateDate: '2024-06-01', totalDonations: 10 };
+let noRecords = false;
 const history = Array.from({ length: 10 }, (_, i) => ({ donorId: donor.donorId, date: `2024-${String(i + 1).padStart(2, '0')}-01`, location: 'Campus', bloodGroup: 'A+' }));
 const donors = Array.from({ length: 45 }, (_, i) => ({ ...donor, donationCount: 10, donorId: `BDC-${301 + i}`, fullName: `Fixture Donor ${i + 1}`, availableForDonation: i !== 0 }));
 donors.at(-3).totalDonations = 3;
@@ -66,7 +67,7 @@ const stubs = {
             data.recentDonations[key] = next;
             window.__notifyFixturePath('recentDonations');
             return {snapshot:snap(next),committed:true};
-        },serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=(r,...filters)=>({...r,filters}),orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'});`,
+        },serverTimestamp=()=>Date.now(),onDisconnect=()=>({remove:async()=>{}}),query=(r,...filters)=>({...r,filters}),orderByChild=x=>x,equalTo=x=>x,limitToLast=x=>x,push=()=>({key:'mock'}),increment=n=>({increment:n});`,
     'firebase-app-check.js': `export const initializeAppCheck=()=>({}),ReCaptchaV3Provider=class{},getToken=async()=>({token:'fixture'});`,
     'firebase-analytics.js': `export const getAnalytics=()=>({}),isSupported=async()=>false;`
 };
@@ -189,7 +190,7 @@ const server = createServer(async (req, res) => {
         const lastDonation = req.headers.referer?.endsWith('/donor-card.html') ? '2099-10-31' : donor.lastDonateDate;
         return json({ id: documentId, name: donor.fullName, donorId: donor.donorId, bloodGroup: donor.bloodGroup, total: 10, lastDonation, issuedAt: Date.now() });
     }
-    if (path === '/api/donor/history') return json({ records: history.map(item => item.date === donor.lastDonationInfo.date
+    if (path === '/api/donor/history') return json({ records: (noRecords ? [] : history).map(item => item.date === donor.lastDonationInfo.date
         ? { ...item, location: donor.lastDonationInfo.location } : item) });
     if (path === '/api/donor/push-key') return json({ publicKey: Buffer.alloc(65, 4).toString('base64url') });
     if (path === '/api/donor/push') {
@@ -369,7 +370,10 @@ try {
     await waitFor('document.querySelector("#profile-notes").value === "Saved notes"');
     assert.equal(await evaluate('document.querySelector("#profile-completion-bar").value'), 77);
     await evaluate("window.__fixtureDatabaseData['donors/fixture'].notes = ''");
+    // Without records the profile total counts; with records it never does.
+    noRecords = true;
     await updateDonor(today, 19);
+    await waitFor('document.querySelector("#milestone-remaining").textContent.startsWith("1 more donation to")');
     await waitFor('document.querySelector("#profile-eligibility-tile").dataset.state === "waiting"');
     assert.match(await evaluate('document.querySelector("#profile-stat-eligible").textContent'), /^12[0-3] days left$/);
     assert.match(await evaluate('document.querySelector("#milestone-remaining").textContent'), /^1 more donation to/);
@@ -397,6 +401,9 @@ try {
     assert.deepEqual(await nameBadges(), ['Legacy Donor · 50 donations']);
     assert.equal(await evaluate('document.querySelectorAll(".donor-achievement.next").length'), 0);
     assert.ok(await evaluate('document.querySelector("#profile-eligibility-meter").hidden && document.querySelector("#profile-stat-eligible-date").hidden'));
+    noRecords = false;
+    await updateDonor(donor.lastDonateDate, 40);
+    await waitFor('document.querySelector("#milestone-count").textContent === "10 / 20" && document.querySelector("#profile-stat-donations").textContent === "10"');
     await updateDonor(donor.lastDonateDate, donor.totalDonations);
     await waitFor('document.querySelector("#milestone-count").textContent === "10 / 20"');
     assert.deepEqual(await nameBadges(), ['Blood Hero · 10 donations']);
@@ -637,6 +644,24 @@ try {
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
     await viewports('Search');
+    const sortDonors = value => evaluate(`{
+        const select = document.querySelector('.record-sort select');
+        select.value = '${value}';
+        select.dispatchEvent(new Event('change'));
+    }`);
+    const cardNames = () => evaluate('[...document.querySelectorAll("#search-results .donor-card__name-text")].map(el => el.textContent)');
+    const newest = await cardNames();
+    assert.ok(newest.includes('Fixture Donor 43'));
+    await sortDonors('donations');
+    assert.ok(!(await cardNames()).includes('Fixture Donor 43'), 'The donor with one donation sorts last');
+    await sortDonors('eligible');
+    assert.equal((await cardNames()).length, 20);
+    await sortDonors('newest');
+    assert.deepEqual(await cardNames(), newest);
+    await evaluate('window.toggleLanguage()');
+    assert.ok(await evaluate('document.querySelector("#search-results .donor-card").textContent.includes("মোট রক্তদান:") && document.querySelector(".record-pagination__status").textContent === "পৃষ্ঠা ১ / ৩"'));
+    await viewports('Bengali search');
+    await evaluate('window.toggleLanguage()');
     assert.equal(await evaluate(`new Set(['blood', 'district', 'upazila'].map(id =>
         getComputedStyle(document.querySelector('#search-' + id)).fontSize)).size`), 1);
     assert.ok(await evaluate(`(() => {
@@ -1097,10 +1122,38 @@ try {
     const adminDonationCount = await evaluate('document.querySelector("#admin-recent-donations-list .admin-event-card")?.textContent');
     assert.match(adminDonationCount || '', /Donations by donor:\s*10/, `Admin recent donations should show the donor's full recorded count: ${adminDonationCount}`);
     await evaluate(`{
-        window.__fixtureDatabaseData.donors = { fixture: window.__fixtureDatabaseData['donors/fixture'] };
+        window.__fixtureDatabaseData.donors = { other: window.__fixtureDatabaseData['donors/fixture'] };
         window.__notifyFixturePath('donors');
     }`);
     assert.equal(await evaluate('document.querySelectorAll("[data-verify-donation]").length'), 0);
+    await evaluate(`{
+        const id = document.querySelector('#admin-recent-search');
+        document.querySelector('#admin-recent-from').value = '2024-09-01';
+        id.value = '301';
+        id.dispatchEvent(new Event('input', { bubbles:true }));
+    }`);
+    assert.equal(await evaluate('document.querySelector("#admin-recent-filter-status").textContent'), '2 of 10 donations');
+    await viewports('Recent donation search');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: false });
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("#admin-recent-from")).paddingLeft'), '12px', 'Phone styles must not crop the dates');
+    await evaluate('document.querySelector("#admin-recent-filters").reset()');
+    await waitFor('document.querySelectorAll("#admin-recent-donations-list .admin-event-card").length === 10');
+    const addDonation = date => evaluate(`(async () => {
+        window.__fixtureUpdates = undefined;
+        document.querySelector('#donor-id').value = 'BDC-301';
+        document.querySelector('#donor-id').dispatchEvent(new Event('change'));
+        document.querySelector('#donation-date').value = '${date}';
+        document.querySelector('#admin-recent-donor-form').dispatchEvent(new Event('submit', { cancelable:true }));
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return window.__fixtureUpdates;
+    })()`);
+    const older = await addDonation('2023-01-01');
+    assert.equal(older['recentDonations/mock'].date, '2023-01-01');
+    assert.deepEqual(older['donors/other/totalDonations'], { increment: 1 });
+    assert.equal(older['donors/other/lastDonateDate'], '2024-10-01', 'An older entry keeps the latest recorded date');
+    const newer = await addDonation('2025-02-01');
+    assert.equal(newer['donors/other/lastDonateDate'], '2025-02-01');
+    assert.equal(newer['donors/other/lastDonationInfo'].date, '2025-02-01');
     const reportChecks = await evaluate(`(async () => {
         const { getDonationReportData, getDonationReportFilename } = await import(${JSON.stringify(`${origin}/assets/js/features/documents/pdf-report.js?v=14`)});
         const donations = [

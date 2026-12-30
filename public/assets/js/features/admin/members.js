@@ -1,7 +1,7 @@
 import { getTextValue, escapeHtml, formatPhoneForDisplay, formatDateDisplay, parseDonationDate, normalizeDonorId, getInitials, computeDonorReputation, getDonorEligibilityStatus, getDefaultAvatarImageMarkup, getDonorIdNumber } from '../../shared/utils.js?v=1';
 import { t } from '../../core/i18n/language-ui.js?v=10';
 import { earnedBadgeIcons } from '../donors/achievement-badges.js';
-import { paginationMarkup, bindPagination } from '../../shared/pagination.js?v=1';
+import { paginationMarkup, bindPagination } from '../../shared/pagination.js?v=2';
 import state from '../../core/state.js';
 import { adminListStatus, canRenderAdminList, focusEditForm } from './admin.js?v=30';
 import { isAdministratorProfile, isSuperAdminProfile, canManageMember } from './roles.js';

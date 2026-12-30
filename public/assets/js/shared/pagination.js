@@ -1,3 +1,7 @@
+import { t, getCurrentLanguage } from '../core/i18n/language-config.js?v=18';
+
+export const localNumber = value => Number(value).toLocaleString(getCurrentLanguage() === 'bn' ? 'bn-BD' : 'en-US');
+
 // First, last and the pages around the current one; null marks a gap.
 function visiblePages(page, pages) {
     if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1);
@@ -10,12 +14,12 @@ export function paginationMarkup(page, pages, label) {
     if (pages <= 1) return '';
     const numbers = visiblePages(page, pages).map(number => number === null
         ? '<span class="record-pagination__gap" aria-hidden="true">…</span>'
-        : `<button type="button" data-page="${number}" aria-label="Page ${number}"${number === page ? ' aria-current="page"' : ''}>${number}</button>`).join('');
+        : `<button type="button" data-page="${number}" aria-label="${t('paginationPage')} ${localNumber(number)}"${number === page ? ' aria-current="page"' : ''}>${localNumber(number)}</button>`).join('');
     return `<nav class="record-pagination" aria-label="${label}">
-        <button type="button" class="record-pagination__step" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>Previous</button>
+        <button type="button" class="record-pagination__step" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i>${t('paginationPrevious')}</button>
         <div class="record-pagination__numbers">${numbers}</div>
-        <span class="record-pagination__status">Page <strong>${page}</strong> of ${pages}</span>
-        <button type="button" class="record-pagination__step" data-page="${page + 1}" ${page === pages ? 'disabled' : ''}>Next<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+        <span class="record-pagination__status">${t('paginationPage')} <strong>${localNumber(page)}</strong> ${t('paginationOf')} ${localNumber(pages)}</span>
+        <button type="button" class="record-pagination__step" data-page="${page + 1}" ${page === pages ? 'disabled' : ''}>${t('paginationNext')}<i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
     </nav>`;
 }
 

@@ -137,6 +137,7 @@ test('private history, idempotent reminders, device alerts, document verificatio
         assert.deepEqual(deliveries.slice(3).map(item => item.type), ['release', 'release']);
         assert.equal((await call('/api/donor/push', 'member-1', { subscription, remove: true })).data.enabled, false);
         assert.deepEqual(data.webPush.subscriptions.member, {});
+        data.donors.member.totalDonations = 40; // Two recorded donations, not forty.
         const issued = await call('/api/donor/documents', 'member-2', { type: 'certificate' });
         assert.equal(issued.status, 200);
         const repeated = await call('/api/donor/documents', 'member-2', { type: 'certificate' });

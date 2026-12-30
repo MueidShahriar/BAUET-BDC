@@ -1,8 +1,8 @@
-import { normalizeDonorId, formatPhoneForDisplay } from '../../shared/utils.js?v=1';
+import { normalizeDonorId, formatPhoneForDisplay, parseDonationDate } from '../../shared/utils.js?v=1';
 import state from '../../core/state.js';
 import { clearAdminRecentDonorForm } from './donations.js';
 import { showModalMessage } from '../../shared/modals.js';
-import { ref, update, push } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+import { ref, update, push, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
 import { database, recentDonationsRef } from '../../core/firebase-client.js';
 import { showAdminSuccessToast } from './admin-toast.js?v=1';
 import { adminListStatus } from './admin.js?v=30';
@@ -59,6 +59,40 @@ function fillRecentDonorFromId({ onlyEmpty = false } = {}) {
     }
 }
 
+const donationDate = record => parseDonationDate(record?.date || record?.donationDate);
+
+// Entering or correcting an older donation must not move the last donation date back,
+// because that would show the donor as eligible too early.
+function getDonorProfileUpdates(donor, saved, editId) {
+    const donorId = normalizeDonorId(donor.donorId || donor.rawDonorId);
+    const previous = state.recentDonationsList.find(record => record.id === editId);
+    const latest = state.recentDonationsList
+        .filter(record => record.id !== editId && normalizeDonorId(record.donorId) === donorId && donationDate(record))
+        .reduce((newest, record) => donationDate(record) > donationDate(newest) ? record : newest, saved);
+    const updates = {
+        department: saved.department || donor.department || '',
+        batch: saved.batch || donor.batch || '',
+        weight: saved.weight || donor.weight || '',
+        age: saved.age || donor.age || ''
+    };
+    const profileDate = parseDonationDate(donor.lastDonateDate);
+    const cameFromPrevious = previous && normalizeDonorId(previous.donorId) === donorId &&
+        profileDate?.getTime() === donationDate(previous)?.getTime();
+    if (profileDate > donationDate(latest) && !cameFromPrevious) return updates;
+    const date = latest.date || latest.donationDate;
+    return {
+        ...updates,
+        lastDonateDate: date,
+        lastDonationInfo: {
+            date, donorId,
+            location: latest.location || '', bloodGroup: latest.bloodGroup || latest.blood || '',
+            department: latest.department || '', batch: latest.batch || '',
+            age: latest.age || '', weight: latest.weight || ''
+        }
+    };
+}
+
+let saving = false;
 function bindDonationForm() {
     const adminRecentDonorForm = document.getElementById('admin-recent-donor-form');
     adminRecentDonorForm?.addEventListener('submit', ev => {
@@ -99,52 +133,26 @@ function bindDonationForm() {
             showModalMessage('success-modal', 'Please fill all required fields: Donor Name, Blood Group, Location, and Donation Date.', 'Error');
             return;
         }
-        const donorProfileUpdates = canManageMember(matchedDonor) ? {
-            lastDonateDate: donorData.date || matchedDonor.lastDonateDate || '',
-            department: donorData.department || matchedDonor.department || '',
-            batch: donorData.batch || matchedDonor.batch || '',
-            weight: donorData.weight || matchedDonor.weight || '',
-            age: donorData.age || matchedDonor.age || '',
-            lastDonationInfo: {
-                date: donorData.date || '',
-                location: donorData.location || '',
-                bloodGroup: donorData.bloodGroup || '',
-                department: donorData.department || '',
-                batch: donorData.batch || '',
-                age: donorData.age || '',
-                weight: donorData.weight || '',
-                donorId: donorData.donorId || normalizeDonorId(matchedDonor.donorId || matchedDonor.rawDonorId)
-            }
-        } : null;
-        if (editId) {
-
-            update(ref(database, 'recentDonations/' + editId), donorData)
-                .then(() => {
-                    if (matchedDonor && donorProfileUpdates) {
-                        update(ref(database, 'donors/' + matchedDonor.id), donorProfileUpdates)
-                            .catch(err => console.error('Failed to sync donor profile:', err));
-                    }
-                    showAdminSuccessToast('Recent donation updated successfully!');
-                    clearAdminRecentDonorForm();
-                })
-                .catch(error => showModalMessage('success-modal', `Failed to update donation: ${error.message}`, 'Error'));
-        } else {
-            const updates = {};
-            updates[`/recentDonations/${push(recentDonationsRef).key}`] = donorData;
-            update(ref(database), updates)
-                .then(() => {
-                    if (matchedDonor && donorProfileUpdates) {
-                        const totalDonations = Number(matchedDonor.totalDonations) || 0;
-                        update(ref(database, 'donors/' + matchedDonor.id), {
-                            ...donorProfileUpdates,
-                            totalDonations: totalDonations + 1
-                        }).catch(err => console.error('Failed to sync donor profile:', err));
-                    }
-                    showAdminSuccessToast('Recent donor added successfully!');
-                    clearAdminRecentDonorForm();
-                })
-                .catch(error => showModalMessage('success-modal', `Failed to update data: ${error.message}`, 'Error'));
+        if (saving) return;
+        // The donation and the donor's profile are saved together, so neither can be left behind.
+        const updates = {};
+        const recordPath = `recentDonations/${editId || push(recentDonationsRef).key}`;
+        if (editId) for (const [field, value] of Object.entries(donorData)) updates[`${recordPath}/${field}`] = value;
+        else updates[recordPath] = donorData;
+        if (canManageMember(matchedDonor)) {
+            const profile = getDonorProfileUpdates(matchedDonor, donorData, editId);
+            if (!editId) profile.totalDonations = typeof matchedDonor.totalDonations === 'number'
+                ? increment(1) : (Number(matchedDonor.totalDonations) || 0) + 1;
+            for (const [field, value] of Object.entries(profile)) updates[`donors/${matchedDonor.id}/${field}`] = value;
         }
+        saving = true;
+        update(ref(database), updates)
+            .then(() => {
+                showAdminSuccessToast(editId ? 'Recent donation updated successfully!' : 'Recent donor added successfully!');
+                clearAdminRecentDonorForm();
+            })
+            .catch(error => showModalMessage('success-modal', `Failed to save donation: ${error.message}`, 'Error'))
+            .finally(() => { saving = false; });
     });
     const recentDonorIdField = document.getElementById('donor-id');
     recentDonorIdField?.addEventListener('change', () => fillRecentDonorFromId());

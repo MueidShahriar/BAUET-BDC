@@ -1,7 +1,8 @@
 import { earnedBadgeIcons, milestones } from './achievement-badges.js';
 import { getDonationCountForDonor } from '../../shared/utils.js?v=1';
-import { paginationMarkup, bindPagination } from '../../shared/pagination.js?v=1';
+import { paginationMarkup, bindPagination, localNumber } from '../../shared/pagination.js?v=2';
 import state from '../../core/state.js';
+import { t } from '../../core/i18n/language-config.js?v=18';
 import { adminVerificationBadge } from '../admin/admin-verification.js?v=1';
 import { isAdministratorProfile } from '../admin/roles.js';
 import { normalizeBloodGroup, getDonorIdNumber, isDonorActive, isDonorEligible, getTextValue, getDonorEligibilityStatus, getDefaultAvatarImageUrl, formatPhoneForDisplay, escapeHtml } from '../../shared/utils.js?v=1';
@@ -31,11 +32,11 @@ function requestBloodHref(bloodGroup = '') {
     return bloodGroup ? `${page}?bloodGroup=${encodeURIComponent(bloodGroup)}` : page;
 }
 
-function emptySearchState(message = 'No donors found.') {
+function emptySearchState(message = t('searchNoDonors')) {
     return `<div class="search-empty-state">
         <span aria-hidden="true"><i class="fa-solid fa-user-group"></i></span>
-        <div><strong>${escapeHtml(message)}</strong><p>Submit a secure request so the club can coordinate with matching donors.</p></div>
-        <a class="ui-button" href="${requestBloodHref()}"><i class="fa-solid fa-droplet" aria-hidden="true"></i> Submit blood request</a>
+        <div><strong>${escapeHtml(message)}</strong><p>${t('searchEmptyHint')}</p></div>
+        <a class="ui-button" href="${requestBloodHref()}"><i class="fa-solid fa-droplet" aria-hidden="true"></i> ${t('searchSubmitRequest')}</a>
     </div>`;
 }
 
@@ -45,39 +46,43 @@ function getEligibilityMeta(lastDonateDate) {
     if (!eligibility) {
         return {
             className: 'donor-status-indicator--unknown',
-            tooltip: 'Last donation date is not recorded yet.'
+            tooltip: t('donorStatusUnknown')
         };
     }
 
     if (eligibility.isEligible) {
         return {
             className: 'donor-status-indicator--eligible',
-            tooltip: `Eligible to donate. Last donation: ${formatDate(lastDonateDate)}.`
+            tooltip: `${t('donorStatusEligible')} ${formatDate(lastDonateDate)}`
         };
     }
 
     return {
         className: 'donor-status-indicator--waiting',
-        tooltip: `Not eligible yet. Eligible again on ${formatDate(eligibility.eligibleDate)}.`
+        tooltip: `${t('donorStatusWaiting')} ${formatDate(eligibility.eligibleDate)}`
     };
+}
+
+function getSearchDonationCount(donor, isAdminSearch) {
+    return isAdminSearch ? getDonationCountForDonor(donor, state.recentDonationsList || []) : Number(donor.donationCount) || 0;
 }
 
 function renderDonorCard(d, isAdminSearch) {
     const verifiedAdmin = isAdminSearch ? isAdministratorProfile(d) : d.isVerifiedAdmin === true;
-    const donationCount = isAdminSearch ? getDonationCountForDonor(d, state.recentDonationsList || []) : Number(d.donationCount) || 0;
+    const donationCount = getSearchDonationCount(d, isAdminSearch);
     const achievementBadge = verifiedAdmin ? '' : earnedBadgeIcons(donationCount);
     const isInactive = !isDonorActive(d);
     const unavailable = d.availableForDonation === false;
     const hideInactiveContact = (isInactive || unavailable) && !isAdminSearch;
     const lastDate = formatDate(d.lastDonateDate, '-');
-    const donorName = getTextValue(d.fullName || d.name, 'Unknown Donor');
+    const donorName = getTextValue(d.fullName || d.name, t('donorUnknown'));
     const bloodGroup = getTextValue(d.bloodGroup, '—');
     const location = getTextValue(d.location, '—');
     const rawPhone = getTextValue(d.phone, '—');
     const phone = formatPhoneForDisplay(rawPhone);
     const phoneNumber = rawPhone.replace(/[^+\d]/g, '');
-    const contactNote = unavailable && !isAdminSearch ? 'Temporarily unavailable · Contact Admin' : hideInactiveContact ? 'Contact Admin' : getTextValue(d.publicComment, 'Contact Admin');
-    const eligibility = unavailable ? { className: 'donor-status-indicator--unknown', tooltip: 'Donor is temporarily unavailable.' } : getEligibilityMeta(d.lastDonateDate);
+    const contactNote = unavailable && !isAdminSearch ? `${t('donorUnavailable')} · ${t('donorContactAdmin')}` : hideInactiveContact ? t('donorContactAdmin') : getTextValue(d.publicComment, t('donorContactAdmin'));
+    const eligibility = unavailable ? { className: 'donor-status-indicator--unknown', tooltip: t('donorStatusUnavailable') } : getEligibilityMeta(d.lastDonateDate);
     const statusDot = `
         <button type="button"
             class="donor-status-indicator ${eligibility.className}"
@@ -100,7 +105,7 @@ function renderDonorCard(d, isAdminSearch) {
            </a>`
         : `<div class="flex items-center gap-1">
                 <i class="fa-solid fa-phone text-red-500"></i>
-                <span class="font-bold">Contact:</span>
+                <span class="font-bold">${t('donorContact')}</span>
                 <a class="text-xs text-gray-600 underline" href="${phoneNumber ? `tel:${phoneNumber}` : contactHref}">${escapeHtml(phone)}</a>
            </div>`;
     const contactMobileRow = isPhoneHidden
@@ -131,28 +136,28 @@ function renderDonorCard(d, isAdminSearch) {
                     <div class="info-row">
                         <i class="icon fa-solid fa-droplet text-red-500"></i>
                         <div class="info-text">
-                            <span class="label">Blood Group:</span>
+                            <span class="label">${t('donorBloodGroup')}</span>
                             <span class="value">${escapeHtml(bloodGroup)}</span>
                         </div>
                     </div>
                     <div class="info-row sm:hidden">
                         <i class="icon fa-solid fa-calendar-day text-red-500"></i>
                         <div class="info-text">
-                            <span class="label">Last Donated:</span>
+                            <span class="label">${t('donorLastDonated')}</span>
                             <span class="value">${lastDate}</span>
                         </div>
                     </div>
                     <div class="info-row">
                         <i class="icon fa-solid fa-hand-holding-droplet text-red-500"></i>
                         <div class="info-text">
-                            <span class="label">Donations:</span>
-                            <span class="value donor-donation-count">${donationCount}</span>
+                            <span class="label">${t('donorDonations')}</span>
+                            <span class="value donor-donation-count">${localNumber(donationCount)}</span>
                         </div>
                     </div>
                     <div class="info-row donor-card__location-row">
                         <i class="icon fa-solid fa-location-dot text-red-500"></i>
                         <div class="info-text">
-                            <span class="label donor-location-label">Current Location:</span>
+                            <span class="label donor-location-label">${t('donorLocation')}</span>
                             <span class="value donor-location-value">${escapeHtml(location)}</span>
                         </div>
                     </div>
@@ -161,12 +166,12 @@ function renderDonorCard(d, isAdminSearch) {
                 <div class="hidden sm:flex sm:flex-col text-xs text-gray-600 gap-1 mt-1">
                     <div class="flex items-center gap-1">
                         <i class="fa-solid fa-droplet text-red-500"></i>
-                        <span class="font-bold">Blood Group:</span>
+                        <span class="font-bold">${t('donorBloodGroup')}</span>
                         <span>${escapeHtml(bloodGroup)}</span>
                     </div>
                     <div class="flex items-center gap-1 donor-card__location-row">
                         <i class="fa-solid fa-location-dot text-red-500"></i>
-                        <span class="font-bold donor-location-label">Current Location:</span>
+                        <span class="font-bold donor-location-label">${t('donorLocation')}</span>
                         <span class="donor-location-value">${escapeHtml(location)}</span>
                     </div>
 
@@ -175,13 +180,13 @@ function renderDonorCard(d, isAdminSearch) {
             <div class="flex-shrink-0 hidden sm:flex flex-col items-start md:items-end justify-end text-xs text-gray-500 mt-2 sm:mt-0 whitespace-nowrap">
                 <div class="flex items-center gap-1">
                     <i class="fa-solid fa-calendar-day text-red-500"></i>
-                    <span class="font-bold">Last Donated:</span>
+                    <span class="font-bold">${t('donorLastDonated')}</span>
                     <span>${lastDate}</span>
                 </div>
                 <div class="flex items-center gap-1">
                     <i class="fa-solid fa-hand-holding-droplet text-red-500"></i>
-                    <span class="font-bold">Donations:</span>
-                    <span class="donor-donation-count">${donationCount}</span>
+                    <span class="font-bold">${t('donorDonations')}</span>
+                    <span class="donor-donation-count">${localNumber(donationCount)}</span>
                 </div>
                 ${contactDesktop}
             </div>
@@ -200,41 +205,68 @@ const SEARCH_PAGE_SIZES = [10, 20, 40, 100];
 let searchPageSize = 20;
 let searchPage = 1;
 let previousSearch = '';
+let searchSort = 'newest';
+const SEARCH_SORTS = { newest: 'searchSortNewest', donations: 'searchSortDonations', eligible: 'searchSortEligible' };
+
+// 0: can donate now, 1: still waiting, 2: unavailable. Waiting donors are ordered by who is ready first.
+function getEligibilityRank(donor) {
+    if (!isDonorActive(donor) || donor.availableForDonation === false) return 2;
+    return isDonorEligible(donor.lastDonateDate) ? 0 : 1;
+}
 
 function renderSearchResults(searchResults, matches, isAdminSearch) {
     const total = state.donorsList.length;
     let summary = '';
     if (isAdminSearch) {
         const active = state.donorsList.filter(isDonorActive).length;
-        summary = `<p class="text-sm text-gray-600">Total donor profiles: <strong class="text-red-700">${total.toLocaleString()}</strong>
-            <span class="block">Active: ${active.toLocaleString()} · Deactivated: ${(total - active).toLocaleString()}</span></p>`;
+        summary = `<p class="text-sm text-gray-600">${t('searchTotalProfiles')} <strong class="text-red-700">${localNumber(total)}</strong>
+            <span class="block">${t('searchActive')} ${localNumber(active)} · ${t('searchDeactivated')} ${localNumber(total - active)}</span></p>`;
     } else if (matches !== null) {
-        summary = `<p class="text-sm text-gray-600">Total donors: <strong class="text-red-700">${total.toLocaleString()}</strong></p>`;
+        summary = `<p class="text-sm text-gray-600">${t('searchTotalDonors')} <strong class="text-red-700">${localNumber(total)}</strong></p>`;
     }
 
     setSearchLoading(false);
     if (matches === null) {
-        searchResults.innerHTML = `${summary}<div class="text-gray-500 italic">Select a blood group or All Donors to see results.</div>`;
+        searchResults.innerHTML = `${summary}<div class="text-gray-500 italic">${t('searchPrompt')}</div>`;
         return;
     }
     if (matches.length === 0) {
         searchResults.innerHTML = summary + emptySearchState();
     } else {
+        const donationCounts = new Map(searchSort === 'donations' ? matches.map(donor => [donor, getSearchDonationCount(donor, isAdminSearch)]) : []);
         const filteredDonors = [...matches].sort((a, b) => {
             if (!isAdminSearch) {
                 const activeFirst = Number(isDonorActive(b)) - Number(isDonorActive(a));
                 if (activeFirst) return activeFirst;
             }
+            if (searchSort === 'donations') {
+                const moreDonations = donationCounts.get(b) - donationCounts.get(a);
+                if (moreDonations) return moreDonations;
+            } else if (searchSort === 'eligible') {
+                const rank = getEligibilityRank(a);
+                const difference = rank - getEligibilityRank(b) ||
+                    (rank === 1 ? new Date(a.lastDonateDate) - new Date(b.lastDonateDate) : 0);
+                if (difference) return difference;
+            }
             return (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0);
         });
         const count = filteredDonors.length;
-        const header = `<div class="record-results-toolbar"><div class="text-sm text-gray-600">Found <span class="font-bold text-red-700">${count.toLocaleString()}</span> donor(s)</div><label class="record-page-size">Show <select aria-label="Donors per page">${SEARCH_PAGE_SIZES.map(size => `<option value="${size}"${size === searchPageSize ? ' selected' : ''}>${size}</option>`).join('')}</select> per page</label></div>`;
+        const options = (values, selected, label) => values.map(value => `<option value="${value}"${value === selected ? ' selected' : ''}>${label(value)}</option>`).join('');
+        const header = `<div class="record-results-toolbar"><div class="text-sm text-gray-600">${t('searchFoundDonors')} <span class="font-bold text-red-700">${localNumber(count)}</span> ${t('searchDonorsText')}</div><div class="record-results-controls">
+            <label class="record-page-size record-sort">${t('searchSort')} <select>${options(Object.keys(SEARCH_SORTS), searchSort, value => t(SEARCH_SORTS[value]))}</select></label>
+            <label class="record-page-size">${t('searchPerPage')} <select>${options(SEARCH_PAGE_SIZES, searchPageSize, localNumber)}</select></label></div></div>`;
         const pages = Math.max(1, Math.ceil(count / searchPageSize));
         searchPage = Math.min(searchPage, pages);
         const offset = (searchPage - 1) * searchPageSize;
         const cards = filteredDonors.slice(offset, offset + searchPageSize).map(donor => renderDonorCard(donor, isAdminSearch));
-        searchResults.innerHTML = summary + header + cards.join('') + paginationMarkup(searchPage, pages, 'Donor results pagination');
-        searchResults.querySelector('.record-page-size select')?.addEventListener('change', event => {
+        searchResults.innerHTML = summary + header + cards.join('') + paginationMarkup(searchPage, pages, t('paginationDonors'));
+        searchResults.querySelector('.record-sort select').addEventListener('change', event => {
+            searchSort = event.target.value;
+            searchPage = 1;
+            renderSearchResults(searchResults, matches, isAdminSearch);
+            searchResults.querySelector('.record-sort select').focus({ preventScroll: true });
+        });
+        searchResults.querySelector('.record-page-size:not(.record-sort) select')?.addEventListener('change', event => {
             searchPageSize = Number(event.target.value);
             searchPage = 1;
             renderSearchResults(searchResults, matches, isAdminSearch);
@@ -413,6 +445,7 @@ export function initSearch(onSearch = runSearch) {
             image.src = fallback;
         }, true);
         initDonorStatusDetails(searchResults);
+        window.addEventListener('languageChanged', onSearch);
         onSearch();
     }
 }

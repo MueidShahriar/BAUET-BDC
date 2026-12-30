@@ -63,7 +63,7 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
     function renderHistory() {
         if (!donor) return;
         const records = history || [];
-        const total = Math.max(Number(donor.totalDonations) || 0, records.length);
+        const total = records.length || Number(donor.totalDonations) || 0;
         renderMilestones(root, total);
         const entries = records.map(item => ({ ...item, parsed: parseDonationDate(item.date) })).sort((a, b) => (b.parsed?.getTime() || 0) - (a.parsed?.getTime() || 0));
         const dated = entries.filter(item => item.parsed);
@@ -84,7 +84,7 @@ export function initProfileUpgrades(database, notify, onHistory, onPreference) {
                     <strong>${escapeHtml(item.parsed ? formatDateDisplay(item.parsed) : 'Date not recorded')}</strong>
                 </div><p>${escapeHtml(item.location || 'Location not recorded')} · ${escapeHtml(item.bloodGroup || 'Blood group not recorded')}</p></div>
             </li>`).join('');
-        status.textContent = historyLoading ? 'Loading donation history…' : history === undefined ? 'Donation history unavailable. Retry to load your records.' : entries.length ? `${entries.length} donation records${dated.length < entries.length ? ` · ${entries.length - dated.length} without dates` : ''}${records.length < total ? ' · older totals may not have individual records' : ''}` : 'No individual donation records yet.';
+        status.textContent = historyLoading ? 'Loading donation history…' : history === undefined ? 'Donation history unavailable. Retry to load your records.' : entries.length ? `${entries.length} donation records${dated.length < entries.length ? ` · ${entries.length - dated.length} without dates` : ''}` : 'No individual donation records yet.';
         loadMore.hidden = historyLoading || (history !== undefined && entries.length <= visibleCount);
         loadMore.textContent = history === undefined ? 'Retry' : 'Load more';
     }

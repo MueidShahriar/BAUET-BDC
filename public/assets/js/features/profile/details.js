@@ -173,7 +173,7 @@ function populateProfile(data, email) {
 
 function refreshDonationCount() {
   if (!statDonations) return;
-  const count = Math.max(Number(session.donor.totalDonations) || 0, getDonationCountForDonor(session.donor, session.donations));
+  const count = getDonationCountForDonor(session.donor, session.donations);
   statDonations.textContent = String(count);
 }
 
