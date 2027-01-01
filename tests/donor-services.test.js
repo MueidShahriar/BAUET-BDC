@@ -177,6 +177,17 @@ test('private history, idempotent reminders, device alerts, document verificatio
         assert.equal(localized.isPhoneHidden, true);
         assert.equal(localized.phone, undefined);
         assert.equal(localized.contact, undefined);
+        const searched = await call('/api/public/donors/search?limit=2&sort=donations');
+        assert.equal(searched.status, 200);
+        assert.equal(searched.data.total, 4);
+        assert.equal(searched.data.records.length, 2);
+        assert.equal(searched.data.records[0].donationCount, 1);
+        assert.equal(searched.data.records[0].isVerifiedAdmin, true);
+        assert.ok(searched.data.records.every(record => !record.phone && !record.uid && !record.role));
+        // A private phone must not leak even through the result count.
+        for (const hiddenPhone of ['01900000000', '01800000000', '01700000000', '01234567890']) {
+            assert.equal((await call(`/api/public/donors/search?phone=${hiddenPhone}`)).data.total, 0);
+        }
         assert.equal((await call('/api/donor/reminders/run')).status, 401);
     } finally { await new Promise(resolve => server.close(resolve)); }
 });

@@ -5,6 +5,11 @@ import { existsSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+const { searchPublicDonors } = createRequire(import.meta.url)('../server/donors/search');
+const searchRequests = [];
+let failNextSearch = false;
+let delayNextSearch = false;
 
 // All Firebase traffic is replaced with a local deterministic fixture; tests never
 // sign into, write to or require credentials for the production Firebase project.
@@ -180,6 +185,20 @@ const server = createServer(async (req, res) => {
         bloodRequestStatus = JSON.parse(body).status;
         bloodRequestStatusChanges.push({ id: bloodRequestId, status: bloodRequestStatus, authorization: req.headers.authorization });
         return json({ requestId: bloodRequestId, status: bloodRequestStatus, matchedDonorCount: 0 });
+    }
+    if (path === '/api/public/donors/search') {
+        const query = Object.fromEntries(new URL(req.url, 'http://fixture').searchParams);
+        searchRequests.push(query);
+        if (failNextSearch) {
+            failNextSearch = false;
+            res.writeHead(503, { 'Content-Type': 'application/json' });
+            return res.end(JSON.stringify({ error: 'Temporary fixture failure' }));
+        }
+        if (delayNextSearch) {
+            delayNextSearch = false;
+            await new Promise(resolve => setTimeout(resolve, 700));
+        }
+        return json(await searchPublicDonors(donors, query));
     }
     if (path === '/api/public/donors') {
         if (req.url.endsWith('?shared')) sharedReads++;
@@ -407,6 +426,22 @@ try {
     await updateDonor(donor.lastDonateDate, donor.totalDonations);
     await waitFor('document.querySelector("#milestone-count").textContent === "10 / 20"');
     assert.deepEqual(await nameBadges(), ['Blood Hero · 10 donations']);
+    await evaluate(`{
+        window.__fixtureDatabaseData['donorNotifications/fixture'] = Object.fromEntries(
+            ['Verified','In Progress','Fulfilled','Cancelled','Expired'].map((status,index) => [String(index), {
+                type:'verifiedBloodRequest',requestId:'BAUET BDC-1234',status,requiredUnits:1,
+                bloodGroup:'A+',createdAt:index===4?'invalid':Date.now(),read:false
+            }]));
+        window.__notifyFixturePath('donorNotifications/fixture');
+    }`);
+    await waitFor('document.querySelectorAll(".profile-request-notification").length === 5');
+    const notificationLinks = await evaluate(`[...document.querySelectorAll('.profile-request-notification')].map(card=>({
+        closed: /Fulfilled|Cancelled|Expired/.test(card.textContent),
+        href: card.querySelector('a').getAttribute('href')
+    }))`);
+    assert.ok(notificationLinks.every(item => item.href.includes(item.closed ? '?track=' : '?approved=')));
+    await evaluate(`window.__fixtureDatabaseData['donorNotifications/fixture']={};window.__notifyFixturePath('donorNotifications/fixture')`);
+    await waitFor('document.querySelector("#profile-blood-request-notifications").hidden');
     async function choosePhoto(selector) {
         await evaluate(`(async () => {
             const input = document.querySelector(${JSON.stringify(selector)});
@@ -643,6 +678,8 @@ try {
         await evaluate('window.scrollTo({top:0,behavior:"instant"})');
     }
     await navigate('/pages/search.html?bloodGroup=A%2B', 'document.querySelectorAll("#search-results .donor-card").length === 20');
+    assert.equal(await evaluate(`performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname === '/api/public/donors').length`), 0, 'Find Donors must not download the full directory');
+    assert.equal(searchRequests.at(-1).limit, '20');
     await viewports('Search');
     const availabilityReply = await evaluate(`(async () => {
         const { getDonorReply } = await import('/assets/js/features/chat/donors.js');
@@ -660,11 +697,11 @@ try {
     assert.ok(availabilityReply.includes('Available fixture'));
     assert.ok(!availabilityReply.includes('Unavailable fixture') && !availabilityReply.includes('Inactive fixture'));
 
-    const sortDonors = value => evaluate(`{
+    const sortDonors = async value => { await evaluate(`{
         const select = document.querySelector('.record-sort select');
         select.value = '${value}';
         select.dispatchEvent(new Event('change'));
-    }`);
+    }`); await waitFor('document.querySelector("#search-results").getAttribute("aria-busy") === "false"'); };
     const cardNames = () => evaluate('[...document.querySelectorAll("#search-results .donor-card__name-text")].map(el => el.textContent)');
     const newest = await cardNames();
     assert.ok(newest.includes('Fixture Donor 43'));
@@ -675,9 +712,11 @@ try {
     await sortDonors('newest');
     assert.deepEqual(await cardNames(), newest);
     await evaluate('window.toggleLanguage()');
+    await waitFor('document.querySelector("#search-results").getAttribute("aria-busy") === "false"');
     assert.ok(await evaluate('document.querySelector("#search-results .donor-card").textContent.includes("মোট রক্তদান:") && document.querySelector(".record-pagination__status").textContent === "পৃষ্ঠা ১ / ৩"'));
     await viewports('Bengali search');
     await evaluate('window.toggleLanguage()');
+    await waitFor('document.querySelector("#search-results").getAttribute("aria-busy") === "false"');
     assert.equal(await evaluate(`new Set(['blood', 'district', 'upazila'].map(id =>
         getComputedStyle(document.querySelector('#search-' + id)).fontSize)).size`), 1);
     assert.ok(await evaluate(`(() => {
@@ -704,6 +743,43 @@ try {
             mark.querySelector("path").getAttribute("fill") === '#e11d48' &&
             b.width > 0 && b.left < a.right && b.top < a.bottom && Math.abs(a.width - a.height) < 1;
     })`));
+    // Pagination sends only the requested page; filtering resets to page one.
+    await evaluate(`document.querySelector('.record-pagination button[data-page="2"]').click()`);
+    await waitFor('document.querySelector("#search-results").getAttribute("aria-busy") === "false"');
+    assert.equal(searchRequests.at(-1).offset, '20');
+    assert.ok(!(await cardNames()).includes('Fixture Donor 43'));
+    const beforeTyping = searchRequests.length;
+    await evaluate(`{
+        const district = document.querySelector('#search-district');
+        for (const value of ['Ca', 'Cam', 'Campus']) { district.value = value; district.dispatchEvent(new Event('input')); }
+    }`);
+    await waitFor('document.querySelector("#search-results").getAttribute("aria-busy") === "false"');
+    assert.equal(searchRequests.length, beforeTyping + 1, 'Typing is debounced');
+    assert.equal(searchRequests.at(-1).offset, '0');
+    assert.equal(searchRequests.at(-1).district, 'Campus');
+    delayNextSearch = true;
+    const beforeSlow = searchRequests.length;
+    await evaluate(`document.querySelector('#search-district').value = '999'; document.querySelector('#search-form').requestSubmit()`);
+    while (searchRequests.length === beforeSlow) await delay(10);
+    await evaluate(`document.querySelector('#search-district').value = ''; document.querySelector('#search-form').requestSubmit()`);
+    await waitFor('document.querySelectorAll("#search-results .donor-card").length === 20');
+    await delay(800);
+    assert.equal((await cardNames()).length, 20, 'A delayed old query cannot replace new results');
+    failNextSearch = true;
+    await evaluate(`document.querySelector('#search-form').requestSubmit()`);
+    await waitFor('!!document.querySelector("#search-results [role=alert] button")');
+    await evaluate('document.querySelector("#search-results [role=alert] button").click()');
+    await waitFor('document.querySelectorAll("#search-results .donor-card").length === 20');
+    await evaluate(`{
+        const select = document.querySelector('.record-page-size:not(.record-sort) select');
+        select.value = '10'; select.dispatchEvent(new Event('change'));
+    }`);
+    await waitFor('document.querySelectorAll("#search-results .donor-card").length === 10');
+    assert.equal(searchRequests.at(-1).limit, '10');
+    await evaluate(`document.querySelector('#search-district').value = 'No such place'; document.querySelector('#search-form').requestSubmit()`);
+    await waitFor('!!document.querySelector("#search-results .search-empty-state")');
+    await evaluate(`document.querySelector('#search-district').value = ''; document.querySelector('#search-form').requestSubmit()`);
+    await waitFor('document.querySelectorAll("#search-results .donor-card").length === 10');
     await waitFor('!!document.querySelector("#chatbot-fab")');
     for (const [width, position] of positions) {
         await cdp('Emulation.setDeviceMetricsOverride', {width,height:850,deviceScaleFactor:1,mobile:false});

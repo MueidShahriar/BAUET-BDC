@@ -2,6 +2,7 @@ const crypto = require('node:crypto');
 const { getDatabase } = require('firebase-admin/database');
 const { getAdminApp } = require('../core/firebase');
 const { normalizeId } = require('./donor-services');
+const { searchPublicDonors } = require('./search');
 
 const publicDonorFields = [
   'donorId', 'fullName', 'name', 'bloodGroup', 'blood', 'blood_group', 'location', 'area', 'address',
@@ -83,9 +84,10 @@ function servePublicRecords(databasePath, project, selectRecords = records => re
       });
     }
     try {
-      const records = selectRecords(await pending, req);
+      const records = await selectRecords(await pending, req);
       // Pages poll this every 30 seconds: let the browser revalidate (ETag -> 304) instead of re-downloading.
       res.setHeader('Cache-Control', 'no-cache');
+      if (!Array.isArray(records)) return res.json(records);
       const requestedLimit = Number(req.query.limit);
       if (Number.isInteger(requestedLimit) && requestedLimit > 0) {
         const limit = Math.min(requestedLimit, 100);
@@ -134,7 +136,8 @@ function registerDirectoryRoutes(app) {
     }
   });
 
-  app.get('/api/public/donors', servePublicRecords('donors', (donor, key, adminFlag, counts) => {
+  // Both routes share one 15-second snapshot, including concurrent requests.
+  const donorsHandler = servePublicRecords('donors', (donor, key, adminFlag, counts) => {
     const record = pickPublicFields(donor, publicDonorFields);
     const legacyTotal = Number(donor.totalDonations);
     record.donationCount = counts.get(normalizeId(donor.donorId || donor.rawDonorId)) ||
@@ -155,9 +158,11 @@ function registerDirectoryRoutes(app) {
       Object.assign(record, pickPublicFields(donor, ['phone', 'contact']));
     }
     return record;
-  }, (records, req) => req.query.activeOnly === 'true'
+  }, (records, req) => req.path.endsWith('/search') ? searchPublicDonors(records, req.query) : req.query.activeOnly === 'true'
     ? records.filter(donor => donor.isActive !== false)
-    : records));
+    : records);
+  app.get('/api/public/donors', donorsHandler);
+  app.get('/api/public/donors/search', donorsHandler);
   app.get('/api/public/recent-donations', servePublicRecords('recentDonations', donation =>
     pickPublicFields(donation, publicDonationFields)
   ));

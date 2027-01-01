@@ -4,6 +4,7 @@ const { trackingProjection, approvedProjection } = require('./projections');
 const { pushBloodRequest } = require('../notifications/web-push-service');
 const { validateRequestId, cleanText } = require('./validation');
 const crypto = require('node:crypto');
+const { nextReminderDate, todayInDhaka } = require('../donors/donor-services');
 
 const REQUEST_STATUSES = new Set(['Pending', 'Verified', 'In Progress', 'Fulfilled', 'Cancelled', 'Expired']);
 const STATUS_TRANSITIONS = Object.freeze({
@@ -18,8 +19,12 @@ async function findEligibleDonors(db, request) {
   const snapshot = await db.ref('donors').orderByChild('bloodGroup').equalTo(request.bloodGroup).get();
   const donors = snapshot.val() || {};
   const district = String(request.hospitalInformation?.district || '').toLowerCase();
+  const today = todayInDhaka();
   return Object.entries(donors).filter(([, donor]) => {
     if (!donor || donor.isActive === false || donor.availableForDonation === false || donor.bloodGroup !== request.bloodGroup) return false;
+    // Use the same existing calendar-month waiting rule as donor reminders.
+    const eligibleDate = nextReminderDate(donor.lastDonateDate);
+    if (eligibleDate && eligibleDate > today) return false;
     const location = [donor.district, donor.location, donor.currentLocation, donor.address]
       .filter(Boolean).join(' ').toLowerCase();
     return !district || location.includes(district);
@@ -143,4 +148,4 @@ async function expireRequests(req) {
   return markExpiredRequests();
 }
 
-module.exports = { expireRequests, updateStatus };
+module.exports = { expireRequests, updateStatus, findEligibleDonors };

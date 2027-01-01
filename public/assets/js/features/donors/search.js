@@ -196,6 +196,7 @@ function renderDonorCard(d, isAdminSearch) {
 }
 
 export function setSearchLoading(isLoading) {
+    document.getElementById('search-results')?.setAttribute('aria-busy', String(isLoading));
     if (!state.searchLoaderEl) return;
     state.searchLoaderEl.classList.toggle('hidden', !isLoading);
     state.searchLoaderEl.setAttribute('aria-hidden', String(!isLoading));
@@ -207,6 +208,45 @@ let searchPage = 1;
 let previousSearch = '';
 let searchSort = 'newest';
 const SEARCH_SORTS = { newest: 'searchSortNewest', donations: 'searchSortDonations', eligible: 'searchSortEligible' };
+let fetchSearchPage;
+let searchController;
+let requestSequence = 0;
+let searchTimer;
+
+function cancelSearch() {
+    clearTimeout(searchTimer);
+    searchController?.abort();
+    requestSequence++;
+}
+
+async function runRemoteSearch(searchResults, query, background = false) {
+    cancelSearch();
+    const sequence = requestSequence;
+    searchController = new AbortController();
+    const focused = document.activeElement;
+    const focusSelector = focused?.matches('.record-sort select') ? '.record-sort select' :
+        focused?.matches('.record-page-size select') ? '.record-page-size:not(.record-sort) select' :
+        focused?.closest('.record-pagination') ? '.record-pagination [aria-current]' : null;
+    setSearchLoading(true);
+    // Do not leave cards from a different filter visible while loading.
+    if (!background) searchResults.replaceChildren();
+    try {
+        const page = await fetchSearchPage({ ...query, sort: searchSort, limit: searchPageSize,
+            offset: (searchPage - 1) * searchPageSize }, searchController.signal);
+        if (sequence !== requestSequence) return;
+        searchPage = Math.floor(page.offset / page.limit) + 1;
+        renderSearchResults(searchResults, page.records, false, page);
+        if (focusSelector && (document.activeElement === document.body || document.activeElement === focused)) {
+            const target = searchResults.querySelector(focusSelector);
+            (target?.offsetWidth ? target : searchResults.querySelector('.record-pagination__step:not(:disabled)'))?.focus({ preventScroll: true });
+        }
+    } catch (error) {
+        if (sequence !== requestSequence) return;
+        setSearchLoading(false);
+        searchResults.innerHTML = `<div role="alert"><p>${t('searchLoadError')}</p><button type="button" class="ui-button">${t('searchRetry')}</button></div>`;
+        searchResults.querySelector('button').addEventListener('click', runSearch);
+    }
+}
 
 // 0: can donate now, 1: still waiting, 2: unavailable. Waiting donors are ordered by who is ready first.
 function getEligibilityRank(donor) {
@@ -214,8 +254,8 @@ function getEligibilityRank(donor) {
     return isDonorEligible(donor.lastDonateDate) ? 0 : 1;
 }
 
-function renderSearchResults(searchResults, matches, isAdminSearch) {
-    const total = state.donorsList.length;
+function renderSearchResults(searchResults, matches, isAdminSearch, remotePage = null) {
+    const total = remotePage?.totalDonors ?? state.donorsList.length;
     let summary = '';
     if (isAdminSearch) {
         const active = state.donorsList.filter(isDonorActive).length;
@@ -234,7 +274,7 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
         searchResults.innerHTML = summary + emptySearchState();
     } else {
         const donationCounts = new Map(searchSort === 'donations' ? matches.map(donor => [donor, getSearchDonationCount(donor, isAdminSearch)]) : []);
-        const filteredDonors = [...matches].sort((a, b) => {
+        const filteredDonors = remotePage ? matches : [...matches].sort((a, b) => {
             if (!isAdminSearch) {
                 const activeFirst = Number(isDonorActive(b)) - Number(isDonorActive(a));
                 if (activeFirst) return activeFirst;
@@ -250,7 +290,7 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
             }
             return (getDonorIdNumber(b.donorId) ?? 0) - (getDonorIdNumber(a.donorId) ?? 0);
         });
-        const count = filteredDonors.length;
+        const count = remotePage?.total ?? filteredDonors.length;
         const options = (values, selected, label) => values.map(value => `<option value="${value}"${value === selected ? ' selected' : ''}>${label(value)}</option>`).join('');
         const header = `<div class="record-results-toolbar"><div class="text-sm text-gray-600">${t('searchFoundDonors')} <span class="font-bold text-red-700">${localNumber(count)}</span> ${t('searchDonorsText')}</div><div class="record-results-controls">
             <label class="record-page-size record-sort">${t('searchSort')} <select>${options(Object.keys(SEARCH_SORTS), searchSort, value => t(SEARCH_SORTS[value]))}</select></label>
@@ -258,28 +298,31 @@ function renderSearchResults(searchResults, matches, isAdminSearch) {
         const pages = Math.max(1, Math.ceil(count / searchPageSize));
         searchPage = Math.min(searchPage, pages);
         const offset = (searchPage - 1) * searchPageSize;
-        const cards = filteredDonors.slice(offset, offset + searchPageSize).map(donor => renderDonorCard(donor, isAdminSearch));
+        const cards = (remotePage ? filteredDonors : filteredDonors.slice(offset, offset + searchPageSize)).map(donor => renderDonorCard(donor, isAdminSearch));
         searchResults.innerHTML = summary + header + cards.join('') + paginationMarkup(searchPage, pages, t('paginationDonors'));
         searchResults.querySelector('.record-sort select').addEventListener('change', event => {
             searchSort = event.target.value;
             searchPage = 1;
+            if (remotePage) { runSearch(); return; }
             renderSearchResults(searchResults, matches, isAdminSearch);
             searchResults.querySelector('.record-sort select').focus({ preventScroll: true });
         });
         searchResults.querySelector('.record-page-size:not(.record-sort) select')?.addEventListener('change', event => {
             searchPageSize = Number(event.target.value);
             searchPage = 1;
+            if (remotePage) { runSearch(); return; }
             renderSearchResults(searchResults, matches, isAdminSearch);
         });
         bindPagination(searchResults, page => {
             searchPage = page;
+            if (remotePage) { runSearch(); return; }
             renderSearchResults(searchResults, matches, isAdminSearch);
         });
         if (window.registerFloatEls) window.registerFloatEls(searchResults);
     }
 }
 
-export function runSearch() {
+export function runSearch(options = {}) {
     const searchResults = document.getElementById('search-results');
     const searchBlood = document.getElementById('search-blood');
     const searchPhone = document.getElementById('search-phone');
@@ -299,8 +342,13 @@ export function runSearch() {
     if (query !== previousSearch) { searchPage = 1; previousSearch = query; }
     const hasNonBloodFilter = Boolean(phoneQuery || gender || district || upazila || showEligibleOnly);
     if (blood === 'select' && !hasNonBloodFilter) {
+        if (fetchSearchPage) cancelSearch();
         renderSearchResults(searchResults, null, isAdminSearch);
         return;
+    }
+    if (fetchSearchPage && !isAdminSearch) {
+        return runRemoteSearch(searchResults, { bloodGroup: blood || 'all', phone: phoneQuery,
+            gender, district, upazila, eligibleOnly: String(Boolean(showEligibleOnly)) }, options.background === true);
     }
     const normalized = normalizeBloodGroup(blood);
     let filtered = (blood && blood !== 'all' && blood !== 'select')
@@ -406,7 +454,15 @@ function initDonorStatusDetails(results) {
     }).observe(results, { childList: true });
 }
 
-export function initSearch(onSearch = runSearch) {
+export function initSearch(onSearch = runSearch, { fetchPage } = {}) {
+    fetchSearchPage = fetchPage;
+    const onInput = () => {
+        if (!fetchSearchPage) return onSearch();
+        cancelSearch();
+        setSearchLoading(true);
+        document.getElementById('search-results')?.replaceChildren();
+        searchTimer = setTimeout(onSearch, 250);
+    };
     const searchForm = document.getElementById('search-form');
     const searchBlood = document.getElementById('search-blood');
     const searchPhone = document.getElementById('search-phone');
@@ -427,15 +483,15 @@ export function initSearch(onSearch = runSearch) {
     });
     eligibleOnlyCheckbox?.addEventListener('change', onSearch);
     searchBlood?.addEventListener('change', onSearch);
-    searchPhone?.addEventListener('input', onSearch);
+    searchPhone?.addEventListener('input', onInput);
     searchGender?.addEventListener('change', onSearch);
-    searchDistrict?.addEventListener('input', onSearch);
+    searchDistrict?.addEventListener('input', onInput);
     searchDistrict?.addEventListener('change', () => {
         if (searchUpazila) searchUpazila.value = '';
         populateUpazilaSuggestions(searchUpazilaSuggestions, searchDistrict.value);
         onSearch();
     });
-    searchUpazila?.addEventListener('input', onSearch);
+    searchUpazila?.addEventListener('input', onInput);
     if (searchResults) {
         searchResults.addEventListener('error', event => {
             const image = event.target;

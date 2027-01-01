@@ -10,7 +10,6 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 import { firebaseConfig } from "../core/firebase-config.js";
-import state from "../core/state.js";
 import { initPreloader } from "../shared/layout/preloader.js?v=14";
 import { initHeader, initMobileMenu } from "../shared/layout/header.js?v=24";
 import { initFloatObserver } from "../shared/layout/float-observer.js";
@@ -19,9 +18,9 @@ import { openModal, closeModal, showModalMessage } from "../shared/modals.js";
 import { updateLoginButtonState, initAuth } from "../features/auth/auth.js?v=27";
 import { initLanguageSystem } from "../core/i18n/language-ui.js?v=10";
 import { initVisitorTracker } from "../features/community/visitor-tracker.js?v=3";
-import { buildDonorIndex, normalizeBloodGroup } from "../shared/utils.js?v=1";
-import { initSearch, runSearch, setSearchLoading } from "../features/donors/search.js?v=52";
-import { watchPublicRecords } from "../core/public-records.js?v=8";
+import { normalizeBloodGroup } from "../shared/utils.js?v=1";
+import { initSearch, runSearch } from "../features/donors/search.js?v=53";
+import { readDonorSearchPage } from "../core/public-records.js?v=9";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -34,21 +33,21 @@ const requestedGroup = normalizeBloodGroup(new URLSearchParams(window.location.s
 if ([...searchBlood.options].some(option => option.value === requestedGroup)) {
     searchBlood.value = requestedGroup;
 }
-let donorsReady = false;
-initSearch(() => {
-    if (donorsReady) runSearch();
-});
-results.replaceChildren();
-setSearchLoading(true);
-watchPublicRecords('donors', donors => {
-    state.donorsList = donors.filter(donor => donor && typeof donor === 'object' && !Array.isArray(donor));
-    buildDonorIndex(state.donorsList, state);
-    donorsReady = true;
-    runSearch();
-}, err => {
-    console.error('Failed to load donors:', err);
-    setSearchLoading(false);
-    results.textContent = 'Donor data could not be loaded right now.';
+initSearch(undefined, { fetchPage: readDonorSearchPage });
+
+// Refresh only the displayed page; hidden/offline tabs do not poll.
+function refreshSearch() {
+    if (document.hidden || !navigator.onLine ||
+        document.documentElement.hasAttribute('data-maintenance') ||
+        results.getAttribute('aria-busy') === 'true') return;
+    runSearch({ background: true });
+}
+setInterval(refreshSearch, 30000);
+document.addEventListener('visibilitychange', refreshSearch);
+window.addEventListener('online', refreshSearch);
+window.addEventListener('bdc:maintenance-change', refreshSearch);
+navigator.serviceWorker?.addEventListener('message', event => {
+    if (event.data?.type === 'PUBLIC_SHELL_REFRESHED') refreshSearch();
 });
 
 function callUpdateLogin() {

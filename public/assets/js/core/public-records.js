@@ -11,14 +11,16 @@ function getApiOrigins() {
     return [...new Set(origins)];
 }
 
-async function getPublicResponse(dataset) {
+async function getPublicResponse(dataset, signal) {
+    const timeout = AbortSignal.timeout?.(10000);
+    const requestSignal = signal && timeout ? AbortSignal.any([signal, timeout]) : signal || timeout;
     let lastError;
     for (const origin of getApiOrigins()) {
         let response;
         try {
             response = await fetch(`${origin}/api/public/${dataset}`, {
                 headers: { Accept: 'application/json' },
-                signal: AbortSignal.timeout?.(10000)
+                signal: requestSignal
             });
         } catch (error) {
             if (error?.name === 'AbortError' || error?.name === 'TimeoutError') throw error;
@@ -64,6 +66,20 @@ function fetchRecords(dataset) {
 export async function readPublicRecords(dataset) {
     const { data, url } = await fetchRecords(dataset);
     return parsePublicRecords(data, dataset, url);
+}
+
+export async function readDonorSearchPage(query, signal) {
+    const params = new URLSearchParams(query);
+    const response = await getPublicResponse(`donors/search?${params}`, signal);
+    const page = await response.json();
+    if (!Array.isArray(page.records) || !Number.isSafeInteger(page.total) || page.total < 0 ||
+        !Number.isSafeInteger(page.totalDonors) || page.totalDonors < page.total ||
+        !Number.isSafeInteger(page.offset) || page.offset < 0 ||
+        !Number.isSafeInteger(page.limit) || page.limit < 1 || page.limit > 100 || page.records.length > page.limit) {
+        throw new Error('Invalid donor search response.');
+    }
+    page.records = parsePublicRecords(JSON.stringify(page.records), 'donors', response.url);
+    return page;
 }
 
 export function watchPublicRecords(dataset, onRecords, onError) {

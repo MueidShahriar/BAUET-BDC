@@ -150,6 +150,8 @@ export default {
     searchEligibleOnly: "Show only eligible donors",
     searchLoading: "Loading donors...",
     searchNoResults: "No results yet. Perform a search to display donor entries here.",
+    searchLoadError: "Donor data could not be loaded. Please try again.",
+    searchRetry: "Retry",
     searchNoDonors: "No donors found.",
     searchFoundDonors: "Found",
     searchDonorsText: "donor(s)",

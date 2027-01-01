@@ -19,11 +19,19 @@ function escapeHtml(value) {
 
 function formatNotificationDate(timestamp) {
   if (!timestamp) return "—";
+  const date = new Date(timestamp);
+  if (!Number.isFinite(date.getTime())) return "—";
   return new Intl.DateTimeFormat("en-BD", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Dhaka",
-  }).format(new Date(timestamp));
+  }).format(date);
+}
+
+function notificationAction(item) {
+  const closed = ["Fulfilled", "Cancelled", "Expired"].includes(item.status);
+  const query = closed ? "track" : "approved";
+  return `<a href="request-blood.html?${query}=${encodeURIComponent(item.requestId)}">${closed ? "View status" : "View Request"}</a>`;
 }
 
 function initDonorBloodRequestNotifications(uid) {
@@ -51,10 +59,10 @@ function initDonorBloodRequestNotifications(uid) {
               <div><strong>${escapeHtml(item.requiredUnits)} RBC unit${Number(item.requiredUnits) === 1 ? "" : "s"} needed</strong><span>${escapeHtml(item.urgency || "")}</span></div>
               <p><i class="fa-solid fa-hospital"></i> ${escapeHtml(item.hospitalName || "—")}, ${escapeHtml(item.district || "—")}</p>
               <p><i class="fa-regular fa-calendar"></i> ${escapeHtml(item.requiredDate || "—")} at ${escapeHtml(item.requiredTime || "—")}</p>
-              <small>Verified ${escapeHtml(formatNotificationDate(item.createdAt))}</small>
+              <small>${escapeHtml(item.status || "Verified")} · ${escapeHtml(formatNotificationDate(item.createdAt))}</small>
             </div>
             <div class="profile-request-notification__actions">
-              <a href="request-blood.html?approved=${encodeURIComponent(item.requestId)}">View Request</a>
+              ${notificationAction(item)}
               ${item.read ? "" : `<button type="button" data-donor-notification-id="${escapeHtml(item.id)}">Mark read</button>`}
             </div>
           </article>`).join("")

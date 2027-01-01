@@ -1,3 +1,5 @@
+import { getDistrictSearchAliases, normalizeLocationText } from './location-search.mjs';
+export { getDistrictSearchAliases, normalizeLocationText };
 // District and upazila names are adapted from Open Admin Data's Bangladesh administrative divisions dataset (CC BY 4.0).
 // https://github.com/open-admin-data/bangladesh-administrative-divisions
 export const BD_DISTRICT_GROUPS = [
@@ -637,16 +639,6 @@ const BD_UPAZILAS_BY_DISTRICT = {
   ]
 };
 
-const DISTRICT_ALIASES = {
-    Barishal: ['Barishal', 'Barisal'],
-    Bogura: ['Bogura', 'Bogra'],
-    'Chapai Nawabganj': ['Chapai Nawabganj', 'Chapainawabganj', 'Nawabganj'],
-    Chattogram: ['Chattogram', 'Chittagong'],
-    Cumilla: ['Cumilla', 'Comilla'],
-    Jashore: ['Jashore', 'Jessore'],
-    Moulvibazar: ['Moulvibazar', 'Maulvibazar']
-};
-
 export function populateDistrictSuggestions(datalist) {
     if (!datalist) return;
     datalist.replaceChildren();
@@ -692,21 +684,6 @@ export function populateUpazilaSuggestions(datalist, district = '') {
         option.value = upazila;
         datalist.append(option);
     });
-}
-
-export function getDistrictSearchAliases(district) {
-    const name = String(district || '').trim();
-    return DISTRICT_ALIASES[name] || [name];
-}
-
-export function normalizeLocationText(value) {
-    return String(value || '')
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLocaleLowerCase()
-        .replace(/[’']/g, '')
-        .replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ')
-        .trim();
 }
 
 export function formatCurrentLocation(upazila, district) {

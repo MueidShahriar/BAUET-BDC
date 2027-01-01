@@ -150,6 +150,8 @@ export default {
     searchEligibleOnly: "শুধুমাত্র যোগ্য দাতা দেখান",
     searchLoading: "দাতা লোড হচ্ছে...",
     searchNoResults: "এখনও কোন ফলাফল নেই। এখানে দাতা এন্ট্রি প্রদর্শন করতে একটি অনুসন্ধান করুন।",
+    searchLoadError: "দাতাদের তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।",
+    searchRetry: "আবার চেষ্টা করুন",
     searchNoDonors: "কোন দাতা পাওয়া যায়নি।",
     searchFoundDonors: "পাওয়া গেছে",
     searchDonorsText: "জন দাতা",

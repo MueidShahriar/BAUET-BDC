@@ -234,6 +234,8 @@ Server settings live in `.env` (copy it from [`.env.example`](.env.example)). Ne
 <br>
 
 - The RBC request form uses the same Firebase project, but every submission and status change goes through the Node.js backend. The backend also serves the public donor directory and recent-donation summaries without exposing private fields.
+- Find Donors uses `GET /api/public/donors/search` with `bloodGroup`, `district`, `upazila`, `eligibleOnly`, `sort` (`newest`, `donations`, `eligible`), `limit` and `offset`. The API also supports public `phone` and normalized `gender` filters. Responses contain `records`, filtered `total`, `totalDonors`, `offset`, `limit` and `nextOffset`; pages default to 20 records and are capped at 100. Hidden contacts are excluded before filtering. The browser debounces typing and cancels stale requests, and only refreshes the current page.
+  - Search shares the directory's 15-second server snapshot and reuses normalized/sorted indexes. It still reads the Firebase collections when that snapshot expires; it does not introduce database-level full-text indexing. Home statistics and authenticated admin lists retain their existing data flows. Deploy frontend and backend together for the new search endpoint.
 - On an existing site, deploy the updated website and backend **before** the new rules, so Search and Home can switch to the public APIs.
 - For App Check, register your deployed domain with reCAPTCHA v3 and set `FIREBASE_APP_CHECK_SITE_KEY` and `FIREBASE_APP_CHECK_ENFORCED=true`.
 - Request expiry: have your host or Cloud Scheduler call `POST /api/blood-requests/expire` with `Authorization: Bearer <CRON_SECRET>`. The admin dashboard also checks for expired requests when an admin opens it.
